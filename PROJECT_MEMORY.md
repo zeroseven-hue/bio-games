@@ -148,3 +148,18 @@
    - 🍱 **【暖心工坊食堂風】** (bio-digestive-game, boba-reaction-game, bio-five-kingdoms-game)：日系暖木紋、米白點據
 2. **首尾連動鐵則**：開局登入視窗（身分選擇＋數位公約）與結尾結算視窗（自動上傳＋交回平板4大檢核）必須 100% 繼承同一個主題外觀！
 3. **未來新遊戲自動套用**：新增遊戲時，AI 自動對齊 5 大主題之一，開局與結尾視窗同步變換。
+
+
+---
+
+## 9. 題庫發布與防快取鐵律 (Deployment & Cache-Busting Checklist)
+1. **單元檔案與 manifest 必須同步連動**：
+   - 於 `questions/` 新增單元 JSON 後，必須同步登錄至 `questions/manifest.json`。
+   - 若冊別原本有 `status: "placeholder"` 或 `statusText: "(預留擴充 / 暫無試題)"`，必須徹底清除，改為真正的單元陣列。
+2. **動態破除快取（Cache-Busting）**：
+   - 大廳首頁 `index.html` 引用的 `lobby.js?v=...` 必須遞增為最新時間戳記。
+   - `lobby.js` fetch `manifest.json` 時必須帶時間戳記 `fetch("questions/manifest.json?t=" + Date.now())`。
+3. **刪除所有 Scratch 暫存檔**：
+   - 提交前必須清除 `C:\Users\zeroj\.gemini\antigravity\scratch\` 中本次產生的臨時指令碼與抽題快取。
+4. **線上真實端點 HTTP 驗證**：
+   - Git push 後，AI 必須以程式對線上 GitHub Pages 發出請求實測單元數量，絕不可僅憑本地終端機輸出就判定發布成功。
