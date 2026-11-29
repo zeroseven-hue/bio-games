@@ -15,7 +15,7 @@ async function loadManifest() {
   const container = document.getElementById("publisherSectionsContainer");
 
   try {
-    const res = await fetch("questions/manifest.json");
+    const res = await fetch(`questions/manifest.json?t=${Date.now()}`);
     if (!res.ok) throw new Error("無法載入 questions/manifest.json");
     const data = await res.json();
 
