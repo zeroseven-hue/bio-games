@@ -1126,5 +1126,9 @@ body {
 
 .hall-chip-5:hover { border-color: #f59e0b; color: #f59e0b; box-shadow: 0 4px 14px rgba(245,158,11,0.25); }
 .hall-chip-5.active { background: #f59e0b !important; color: #ffffff !important; border-color: #d97706 !important; box-shadow: 0 4px 14px rgba(245,158,11,0.4) !important; }
+.hall-chip-6:hover { border-color: #3b7062; color: #224a3e; box-shadow: 0 4px 14px rgba(59,112,98,0.25); }
+.hall-chip-6.active { background: #224a3e !important; color: #ffffff !important; border-color: #16362d !important; box-shadow: 0 4px 14px rgba(34,74,62,0.4) !important; }
+.hall-chip-7:hover { border-color: #0d9488; color: #0d9488; box-shadow: 0 4px 14px rgba(13,148,136,0.25); }
+.hall-chip-7.active { background: #0d9488 !important; color: #ffffff !important; border-color: #0f766e !important; box-shadow: 0 4px 14px rgba(13,148,136,0.4) !important; }
 
 .hall-chip-timer:hover { border-color: #0284c7; color: #0284c7; box-shadow: 0 4px 14px rgba(2,132,199,0.25); }
