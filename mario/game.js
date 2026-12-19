@@ -138,14 +138,6 @@ const btnDiscardSnapshot = document.getElementById("btnDiscardSnapshot");
 
 // 頁面初始化
 window.addEventListener("DOMContentLoaded", async () => {
-  const urlParams = new URLSearchParams(window.location.search);
-  const unitParam = urlParams.get("unit") || urlParams.get("file");
-
-  if (!unitParam) {
-    showNoDispatchBlocker();
-    return;
-  }
-
   initEventListeners();
   await loadManifestAndUnits();
   setupTeacherDropdowns();
@@ -154,44 +146,6 @@ window.addEventListener("DOMContentLoaded", async () => {
     startNewGame();
   }
 });
-
-function showNoDispatchBlocker() {
-  const wrapper = document.querySelector(".game-wrapper") || document.body;
-  const overlay = document.createElement("div");
-  overlay.className = "modal-overlay";
-  overlay.id = "noDispatchBlockerOverlay";
-  overlay.style.zIndex = "999999";
-  overlay.innerHTML = `
-    <div class="modal-box" style="text-align:center; padding:32px 24px; max-width:440px; background:#ffffff; border:3px solid #d97706; border-radius:18px; box-shadow:0 20px 45px rgba(0,0,0,0.3);">
-      <div style="font-size:3.2rem; margin-bottom:12px;">🔒</div>
-      <h2 style="font-size:1.45rem; color:#451a03; margin-bottom:12px; font-weight:900;">課堂測驗守門員</h2>
-      <p style="font-size:1rem; color:#78350f; line-height:1.6; margin-bottom:20px;">
-        本遊戲為<b>國中生物課堂專屬評量平台</b>。<br>
-        目前尚未帶入派卷參數，學生請掃描教室白板上的 QR Code 進入作答！
-      </p>
-      <div style="display:flex; flex-direction:column; gap:10px;">
-        <button id="btnTeacherFreePlay" class="btn-action" style="background:linear-gradient(135deg, #16a34a, #15803d); color:#ffffff; font-weight:800; padding:12px 20px; border-radius:12px; border:none; cursor:pointer;">
-          👩‍🏫 教師免派卷快速體驗 / 備課測試 ➜
-        </button>
-        <a href="../index.html" class="btn-action" style="display:inline-block; text-decoration:none; background:linear-gradient(135deg, #ea580c, #c2410c); color:#ffffff; font-weight:800; padding:12px 20px; border-radius:12px;">
-          🏠 返回生物遊戲大廳
-        </a>
-      </div>
-    </div>
-  `;
-  wrapper.appendChild(overlay);
-
-  document.getElementById("btnTeacherFreePlay")?.addEventListener("click", async () => {
-    overlay.remove();
-    initEventListeners();
-    await loadManifestAndUnits();
-    setupTeacherDropdowns();
-    const hasSnapshot = checkSnapshotOnLoad();
-    if (!hasSnapshot) {
-      startNewGame();
-    }
-  });
-}
 
 // 1. 初始化事件監聽
 function initEventListeners() {
