@@ -356,6 +356,7 @@ function initEventListeners() {
         gameTitle: "侏羅紀公園 (逃生挑戰)",
         score: w ? w.pos : 36,
         scoreDisplay: (w ? w.name : "小組") + "：第 " + (w ? w.pos : 36) + " 格",
+        groupMode: currentMode !== "solo",
         duration: "叢林生存"
       });
     }

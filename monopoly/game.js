@@ -1462,6 +1462,7 @@ function triggerMonopolyScoreSubmit() {
       gameTitle: "動物城生物大富翁",
       score: topVal,
       scoreDisplay: (top ? top.name : "隊伍") + "：" + topVal + " 分 (" + (top ? (top.buildingsCount || 0) : 0) + " 棟生態建築)",
+      groupMode: gameMode === "group",
       duration: "小組競賽領地戰"
     });
   }

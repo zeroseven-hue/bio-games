@@ -160,22 +160,68 @@ body {
   font-weight: 500;
 }
 
-.btn-play {
-  display: block;
+.card-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: nowrap;
+  align-items: stretch;
   width: 100%;
+  margin-top: auto;
+}
+
+.btn-play {
+  flex: 1 1 0;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
   text-align: center;
   background: var(--primary-color);
   color: white;
-  padding: 12px 20px;
+  padding: 11px 10px;
   border-radius: var(--radius-md);
   text-decoration: none;
-  font-weight: bold;
-  font-size: 1.05rem;
-  transition: background 0.2s ease;
+  font-weight: 800;
+  font-size: 0.92rem;
+  white-space: nowrap;
+  transition: background 0.2s ease, transform 0.2s ease;
 }
 
 .btn-play:hover {
   background: var(--primary-hover);
+  transform: translateY(-1px);
+}
+
+.btn-card-qr {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 11px 12px;
+  background: #f0fdf4;
+  color: #15803d;
+  border: 1.5px solid #16a34a;
+  border-radius: var(--radius-md);
+  font-size: 0.92rem;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.btn-card-qr:hover {
+  background: #dcfce7;
+  border-color: #15803d;
+  transform: translateY(-1px);
+}
+
+@media (max-width: 390px) {
+  .btn-play, .btn-card-qr {
+    font-size: 0.84rem;
+    padding: 10px 8px;
+  }
 }
 
 .btn-play.btn-orange {
@@ -1130,3 +1176,221 @@ body {
 .hall-chip-6.active { background: #0d9488 !important; color: #ffffff !important; border-color: #0f766e !important; box-shadow: 0 4px 14px rgba(13,148,136,0.4) !important; }
 
 .hall-chip-timer:hover { border-color: #0284c7; color: #0284c7; box-shadow: 0 4px 14px rgba(2,132,199,0.25); }
+
+/* ==================== 派發 QR Code 快速彈窗 (Hall 1) ==================== */
+[data-theme="dark"] .btn-card-qr {
+  background: rgba(22, 163, 74, 0.16);
+  color: #4ade80;
+  border-color: #22c55e;
+}
+[data-theme="dark"] .btn-card-qr:hover {
+  background: rgba(22, 163, 74, 0.28);
+  color: #86efac;
+}
+
+.qd-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.72);
+  backdrop-filter: blur(6px);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 9998;
+}
+.qd-modal-overlay.active {
+  display: flex;
+}
+.qd-modal-card {
+  width: 100%;
+  max-width: 540px;
+  max-height: 92vh;
+  overflow-y: auto;
+  background: #ffffff;
+  color: #0f172a;
+  border-radius: 22px;
+  padding: 24px 22px 22px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.3);
+  border: 2px solid #bbf7d0;
+  position: relative;
+}
+[data-theme="dark"] .qd-modal-card {
+  background: #111827;
+  color: #f8fafc;
+  border-color: rgba(34, 197, 94, 0.35);
+}
+.qd-close-btn {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  border: 1.5px solid #cbd5e1;
+  background: #f8fafc;
+  color: #334155;
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.qd-close-btn:hover {
+  background: #fee2e2;
+  border-color: #ef4444;
+  color: #b91c1c;
+}
+[data-theme="dark"] .qd-close-btn {
+  background: #1e293b;
+  color: #e2e8f0;
+  border-color: #475569;
+}
+.qd-header {
+  text-align: center;
+  padding: 0 32px 14px;
+  border-bottom: 1.5px dashed #cbd5e1;
+  margin-bottom: 14px;
+}
+.qd-badge {
+  display: inline-block;
+  background: #dcfce7;
+  color: #15803d;
+  border: 1px solid #86efac;
+  font-size: 0.78rem;
+  font-weight: 800;
+  padding: 3px 10px;
+  border-radius: 999px;
+  margin-bottom: 6px;
+}
+.qd-title {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: inherit;
+}
+.qd-controls {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.qd-control-full {
+  grid-column: 1 / -1;
+}
+.qd-label {
+  display: block;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #475569;
+  margin-bottom: 4px;
+}
+[data-theme="dark"] .qd-label {
+  color: #cbd5e1;
+}
+.qd-select {
+  width: 100%;
+  padding: 9px 10px;
+  border-radius: 10px;
+  border: 1.5px solid #cbd5e1;
+  background: #f8fafc;
+  color: #0f172a;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+[data-theme="dark"] .qd-select {
+  background: #1e293b;
+  color: #f8fafc;
+  border-color: #475569;
+}
+.qd-check-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: #334155;
+  cursor: pointer;
+}
+[data-theme="dark"] .qd-check-label {
+  color: #e2e8f0;
+}
+.qd-qr-stage {
+  background: #ffffff;
+  border: 2px solid #bbf7d0;
+  border-radius: 16px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 12px;
+}
+#qdQrcode img, #qdQrcode canvas {
+  display: block;
+  margin: 0 auto;
+  max-width: 100%;
+  height: auto;
+}
+.qd-qr-hint {
+  margin: 10px 0 0;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #15803d;
+  text-align: center;
+}
+.qd-url-input {
+  width: 100%;
+  padding: 9px 11px;
+  border-radius: 10px;
+  border: 1.5px solid #cbd5e1;
+  background: #f1f5f9;
+  color: #0f172a;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.78rem;
+  margin-bottom: 12px;
+}
+[data-theme="dark"] .qd-url-input {
+  background: #0f172a;
+  color: #e2e8f0;
+  border-color: #334155;
+}
+.qd-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.qd-btn {
+  flex: 1 1 160px;
+  padding: 11px 14px;
+  border-radius: 12px;
+  font-size: 0.92rem;
+  font-weight: 800;
+  border: none;
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: transform 0.15s ease, opacity 0.15s ease;
+}
+.qd-btn:hover {
+  transform: translateY(-1px);
+  opacity: 0.95;
+}
+.qd-btn-copy {
+  background: #16a34a;
+  color: #ffffff;
+}
+.qd-btn-student {
+  background: #0284c7;
+  color: #ffffff;
+}
+@media (max-width: 480px) {
+  .qd-controls {
+    grid-template-columns: 1fr;
+  }
+}

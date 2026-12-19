@@ -6,6 +6,7 @@ document.addEventListener("DOMContentLoaded", () => {
   initGameCategoryAccordion();
   loadManifest();
   initDispatchEvents();
+  initQuickDispatchModal();
 });
 
 let qrcodeObj = null;
@@ -20,6 +21,8 @@ async function loadManifest() {
     const data = await res.json();
 
     selectUnit.innerHTML = "";
+    const qdSelectUnit = document.getElementById("qdSelectUnit");
+    if (qdSelectUnit) qdSelectUnit.innerHTML = "";
     if (container) container.innerHTML = "";
 
     if (data.publishers && Array.isArray(data.publishers)) {
@@ -37,6 +40,7 @@ async function loadManifest() {
             group.appendChild(opt);
           });
           selectUnit.appendChild(group);
+          if (qdSelectUnit) qdSelectUnit.appendChild(group.cloneNode(true));
         });
       });
 
@@ -49,7 +53,27 @@ async function loadManifest() {
         opt.value = unit.file;
         opt.textContent = unit.title;
         selectUnit.appendChild(opt);
+        if (qdSelectUnit) qdSelectUnit.appendChild(opt.cloneNode(true));
       });
+    }
+
+    // 恢復老師上次選用的單元
+    try {
+      const lastUnit = localStorage.getItem("bio_hall1_last_unit");
+      if (lastUnit) {
+        if (Array.from(selectUnit.options).some(o => o.value === lastUnit)) {
+          selectUnit.value = lastUnit;
+        }
+        if (qdSelectUnit && Array.from(qdSelectUnit.options).some(o => o.value === lastUnit)) {
+          qdSelectUnit.value = lastUnit;
+        }
+      }
+    } catch (_) {}
+    if (qdSelectUnit && !qdSelectUnit.value && selectUnit.value) {
+      qdSelectUnit.value = selectUnit.value;
+    }
+    if (typeof refreshQuickDispatchQR === "function" && currentQuickDispatchGame) {
+      refreshQuickDispatchQR();
     }
   } catch (err) {
     console.error("載入題庫清單失敗:", err);
@@ -400,22 +424,232 @@ function getSelectedQCount() {
   return selectQCount.value;
 }
 
-function buildDispatchUrl() {
-  const selectGame = document.getElementById("selectGame").value;
-  const selectUnit = document.getElementById("selectUnit").value;
-  const selectMode = document.getElementById("selectMode").value;
-  const checkTimerOff = document.getElementById("checkTimerOff").checked;
-  const qcount = getSelectedQCount();
+function buildDispatchUrl(overrides) {
+  const opts = overrides || {};
+  const selectGame = opts.game || document.getElementById("selectGame").value;
+  const selectUnit = opts.unit !== undefined ? opts.unit : document.getElementById("selectUnit").value;
+  const selectMode = opts.mode !== undefined ? opts.mode : document.getElementById("selectMode").value;
+  const checkTimerOff = opts.timerOff !== undefined ? opts.timerOff : document.getElementById("checkTimerOff").checked;
+  const qcount = opts.qcount !== undefined ? opts.qcount : getSelectedQCount();
 
   const baseUrl = new URL(selectGame, window.location.href);
 
   if (selectUnit) baseUrl.searchParams.set("unit", selectUnit);
   if (selectMode) baseUrl.searchParams.set("mode", selectMode);
   if (checkTimerOff) baseUrl.searchParams.set("timer", "off");
+  else baseUrl.searchParams.delete("timer");
   if (qcount) baseUrl.searchParams.set("qcount", qcount);
-  baseUrl.searchParams.set("student", "1"); // ⭐ 課堂派發二維碼一律為學生版本，隱藏教師跳關設定
+  baseUrl.searchParams.delete("preview");
+  baseUrl.searchParams.set("student", "1"); // ⭐ 課堂派發二維碼一律為學生版本，強制實名登入
 
   return baseUrl.toString();
+}
+
+let currentQuickDispatchGame = "";
+
+function renderQRCodeToContainer(container, url, size, darkColor) {
+  if (!container) return;
+  container.innerHTML = "";
+  let qrRendered = false;
+  try {
+    if (window.QRCode) {
+      const correctLevel = (window.QRCode.CorrectLevel && window.QRCode.CorrectLevel.M !== undefined)
+        ? window.QRCode.CorrectLevel.M
+        : 0;
+      new QRCode(container, {
+        text: url,
+        width: size,
+        height: size,
+        colorDark: darkColor || "#14532d",
+        colorLight: "#ffffff",
+        correctLevel
+      });
+      if (container.querySelector("canvas, img")) {
+        qrRendered = true;
+      }
+    }
+  } catch (err) {
+    console.warn("本機 QRCode.js 生成異常，切換至備用圖庫生成器:", err);
+  }
+  if (!qrRendered) {
+    container.innerHTML = `<img src="https://api.qrserver.com/v1/create-qr-code/?size=${size}x${size}&margin=8&data=${encodeURIComponent(url)}" alt="派發 QR Code" style="width:${size}px; height:${size}px; max-width:100%; border-radius:8px; display:block; margin:0 auto;" onerror="this.outerHTML='<div style=\\'color:#15803d;font-weight:700;padding:12px;text-align:center;\\'>📲 二維碼圖庫暫時無法載入，請點擊「複製派發網址」分享給學生！</div>'">`;
+  }
+}
+
+function refreshQuickDispatchQR() {
+  if (!currentQuickDispatchGame) return;
+  const qdSelectUnit = document.getElementById("qdSelectUnit");
+  const qdSelectMode = document.getElementById("qdSelectMode");
+  const qdSelectQCount = document.getElementById("qdSelectQCount");
+  const qdCheckTimerOff = document.getElementById("qdCheckTimerOff");
+  const qdQrcode = document.getElementById("qdQrcode");
+  const qdUrlInput = document.getElementById("qdUrlInput");
+  const qdOpenStudentLink = document.getElementById("qdOpenStudentLink");
+
+  const unitVal = qdSelectUnit ? qdSelectUnit.value : "";
+  const url = buildDispatchUrl({
+    game: currentQuickDispatchGame,
+    unit: unitVal,
+    mode: qdSelectMode ? qdSelectMode.value : "group-tablet",
+    qcount: qdSelectQCount ? qdSelectQCount.value : "10",
+    timerOff: qdCheckTimerOff ? qdCheckTimerOff.checked : false
+  });
+
+  if (qdUrlInput) qdUrlInput.value = url;
+  if (qdOpenStudentLink) qdOpenStudentLink.href = url;
+  renderQRCodeToContainer(qdQrcode, url, 260, "#14532d");
+}
+
+function openQuickDispatchModal(gamePath, gameTitle) {
+  const modal = document.getElementById("quickDispatchModal");
+  if (!modal || !gamePath) return;
+
+  currentQuickDispatchGame = gamePath;
+
+  // 同步主派發區下拉選單
+  const mainGame = document.getElementById("selectGame");
+  if (mainGame && Array.from(mainGame.options).some(o => o.value === gamePath)) {
+    mainGame.value = gamePath;
+  }
+
+  const qdTitle = document.getElementById("qdGameTitle");
+  if (qdTitle) qdTitle.textContent = gameTitle || gamePath;
+
+  const qdSelectUnit = document.getElementById("qdSelectUnit");
+  const mainUnit = document.getElementById("selectUnit");
+  if (qdSelectUnit) {
+    let savedUnit = "";
+    try { savedUnit = localStorage.getItem("bio_hall1_last_unit") || ""; } catch (_) {}
+    if (savedUnit && Array.from(qdSelectUnit.options).some(o => o.value === savedUnit)) {
+      qdSelectUnit.value = savedUnit;
+    } else if (mainUnit && mainUnit.value && Array.from(qdSelectUnit.options).some(o => o.value === mainUnit.value)) {
+      qdSelectUnit.value = mainUnit.value;
+    } else if (!qdSelectUnit.value && qdSelectUnit.options.length > 0) {
+      const firstValid = Array.from(qdSelectUnit.options).find(o => o.value);
+      if (firstValid) qdSelectUnit.value = firstValid.value;
+    }
+  }
+
+  const qdSelectMode = document.getElementById("qdSelectMode");
+  const mainMode = document.getElementById("selectMode");
+  if (qdSelectMode && mainMode) qdSelectMode.value = mainMode.value;
+
+  const qdSelectQCount = document.getElementById("qdSelectQCount");
+  const mainQCount = document.getElementById("selectQCount");
+  if (qdSelectQCount && mainQCount && Array.from(qdSelectQCount.options).some(o => o.value === mainQCount.value)) {
+    qdSelectQCount.value = mainQCount.value;
+  }
+
+  const qdCheckTimerOff = document.getElementById("qdCheckTimerOff");
+  const mainTimerOff = document.getElementById("checkTimerOff");
+  if (qdCheckTimerOff && mainTimerOff) qdCheckTimerOff.checked = mainTimerOff.checked;
+
+  refreshQuickDispatchQR();
+  modal.classList.add("active");
+}
+
+function closeQuickDispatchModal() {
+  const modal = document.getElementById("quickDispatchModal");
+  if (modal) modal.classList.remove("active");
+}
+
+function copyTextWithFallback(text, btn) {
+  const showOk = () => {
+    if (!btn) return;
+    if (!btn.dataset.origText) btn.dataset.origText = btn.textContent;
+    btn.textContent = "✅ 已複製網址！";
+    clearTimeout(btn._copyTimer);
+    btn._copyTimer = setTimeout(() => {
+      btn.textContent = btn.dataset.origText;
+    }, 2000);
+  };
+  const fallback = () => {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    let ok = false;
+    try { ok = document.execCommand("copy"); } catch (_) { ok = false; }
+    document.body.removeChild(ta);
+    if (ok) showOk();
+    else prompt("請手動複製以下派發網址：", text);
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(showOk).catch(fallback);
+  } else {
+    fallback();
+  }
+}
+
+function initQuickDispatchModal() {
+  document.querySelectorAll(".btn-card-qr").forEach(btn => {
+    btn.addEventListener("click", () => {
+      openQuickDispatchModal(btn.dataset.game || "", btn.dataset.title || "");
+    });
+  });
+
+  const modal = document.getElementById("quickDispatchModal");
+  const closeBtn = document.getElementById("qdBtnClose");
+  const copyBtn = document.getElementById("qdBtnCopy");
+  const qdSelectUnit = document.getElementById("qdSelectUnit");
+  const qdSelectMode = document.getElementById("qdSelectMode");
+  const qdSelectQCount = document.getElementById("qdSelectQCount");
+  const qdCheckTimerOff = document.getElementById("qdCheckTimerOff");
+
+  if (closeBtn) closeBtn.addEventListener("click", closeQuickDispatchModal);
+  if (modal) {
+    modal.addEventListener("click", (e) => {
+      if (e.target === modal) closeQuickDispatchModal();
+    });
+  }
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && modal && modal.classList.contains("active")) {
+      closeQuickDispatchModal();
+    }
+  });
+
+  if (qdSelectUnit) {
+    qdSelectUnit.addEventListener("change", () => {
+      try { localStorage.setItem("bio_hall1_last_unit", qdSelectUnit.value); } catch (_) {}
+      const mainUnit = document.getElementById("selectUnit");
+      if (mainUnit && Array.from(mainUnit.options).some(o => o.value === qdSelectUnit.value)) {
+        mainUnit.value = qdSelectUnit.value;
+      }
+      refreshQuickDispatchQR();
+    });
+  }
+  if (qdSelectMode) {
+    qdSelectMode.addEventListener("change", () => {
+      const mainMode = document.getElementById("selectMode");
+      if (mainMode) mainMode.value = qdSelectMode.value;
+      refreshQuickDispatchQR();
+    });
+  }
+  if (qdSelectQCount) {
+    qdSelectQCount.addEventListener("change", () => {
+      const mainQCount = document.getElementById("selectQCount");
+      if (mainQCount && Array.from(mainQCount.options).some(o => o.value === qdSelectQCount.value)) {
+        mainQCount.value = qdSelectQCount.value;
+      }
+      refreshQuickDispatchQR();
+    });
+  }
+  if (qdCheckTimerOff) {
+    qdCheckTimerOff.addEventListener("change", () => {
+      const mainTimerOff = document.getElementById("checkTimerOff");
+      if (mainTimerOff) mainTimerOff.checked = qdCheckTimerOff.checked;
+      refreshQuickDispatchQR();
+    });
+  }
+  if (copyBtn) {
+    copyBtn.addEventListener("click", () => {
+      const input = document.getElementById("qdUrlInput");
+      if (input && input.value) copyTextWithFallback(input.value, copyBtn);
+    });
+  }
 }
 
 function generateDispatchUrlAndQR() {
