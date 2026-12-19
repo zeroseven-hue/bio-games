@@ -1,0 +1,104 @@
+/* RPG presentation only. Existing equipment slots and combat classes remain the API. */
+body.rpg-polished { background: #edf3e8; }
+.rpg-polished .game-wrapper { border: 1px solid #b9c8ad; box-shadow: 0 14px 48px #1c382d24; }
+.rpg-polished .battle-scene { background-image: url('assets/forest-arena.webp'); overflow: hidden; }
+.rpg-polished .battle-scene[data-stage='3'], .rpg-polished .battle-scene[data-stage='4'] { background-image: url('assets/throne-arena.webp'); }
+.rpg-polished .camp-scene { background-image: linear-gradient(#f8f5e9f5,#edeedeea),url('assets/forest-arena.webp'); }
+.rpg-polished .slime-blob, .rpg-polished .boss-blob, .rpg-polished .goblin-blob { background-image: url('assets/enemy-atlas.webp'); }
+.rpg-polished .battle-scene::before { background: linear-gradient(180deg,#123e3029,transparent 44%,#153d2833 75%,#122c258a); }
+.rpg-polished .hero-fullbody {
+  background: none; transform-origin: 50% 95%;
+  animation: rpgReady 3.4s ease-in-out infinite;
+}
+.rpg-polished .rpg-rig { position:absolute; inset:0; pointer-events:none; }
+.rpg-polished .rpg-rig > span {
+  position:absolute; inset:0; background:url('assets/panda-rig.webp') center bottom / contain no-repeat;
+  transform-origin:50% 74%;
+}
+.rpg-polished .rpg-rig .rig-cape { clip-path:polygon(0 0,36% 0,36% 74%,0 74%); transform-origin:36% 33%; animation:rpgCapeBreeze 4s ease-in-out infinite; }
+.rpg-polished .rpg-rig .rig-core { clip-path:polygon(34% 0,100% 0,100% 74%,34% 74%); }
+.rpg-polished .rpg-rig .rig-leg-back { clip-path:polygon(0 72%,59% 72%,59% 100%,0 100%); transform-origin:49% 74%; }
+.rpg-polished .rpg-rig .rig-leg-front { clip-path:polygon(57% 72%,100% 72%,100% 100%,57% 100%); transform-origin:66% 74%; }
+.rpg-polished .hero-avatar-wrapper::before { filter:blur(5px); height:20px; bottom:0; opacity:.32; }
+.rpg-polished .enemy-avatar-wrapper::before { filter:blur(5px); height:20px; opacity:.3; }
+.rpg-polished .hero-name-badge { font-size:.82rem; padding:7px 15px; letter-spacing:.03em; }
+.rpg-polished .enemy-info-card { border-color:#c8b270; box-shadow:0 4px 18px #1d322d2b,inset 0 0 0 3px #fffaf0; }
+.rpg-polished .enemy-hp-fill, .rpg-polished #heroHpFill { transition:width .28s ease-out; }
+.rpg-polished .center-action-box { border-radius:10px; border-color:#c8b77f; background:linear-gradient(100deg,#fffbedf5,#eee7d4f5); }
+.rpg-polished .encounter-track { grid-column:1; display:flex; gap:8px; align-items:center; color:#526048; font-size:11px; letter-spacing:.06em; }
+.rpg-polished .encounter-track span { padding:3px 8px; border-radius:4px; border:1px solid #d2d7c0; background:#fffdf2; }
+.rpg-polished [data-phase='question'] .encounter-track span:first-child,
+.rpg-polished [data-phase='attack'] .encounter-track span:nth-child(2),
+.rpg-polished [data-phase='impact'] .encounter-track span:nth-child(3) { color:#fff8dc; background:#345941; border-color:#345941; }
+.rpg-polished .battle-controls { grid-row:1 / 5; }
+.rpg-polished .btn-battle-launch { transition:transform .15s,box-shadow .15s; }
+.rpg-polished .btn-battle-launch::after { content:' ›'; font-size:1.25em; }
+.rpg-polished .hero-character-box.hero-dash-attack { animation:none !important; }
+/* Contact at 33% of .84s = 277ms, matching the existing 280ms damage event. */
+.rpg-polished .hero-dash-attack .hero-fullbody { animation:rpgHeroLeap .84s linear both !important; z-index:12; }
+.rpg-polished .hero-dash-attack .rig-cape { animation:rpgCapeDash .84s ease-out both; }
+.rpg-polished .hero-dash-attack .rig-leg-back { animation:rpgBackLeg .84s ease-in-out both; }
+.rpg-polished .hero-dash-attack .rig-leg-front { animation:rpgFrontLeg .84s ease-in-out both; }
+.rpg-polished .hero-dash-attack .hero-weapon-slot { animation:rpgSwordStrike .84s linear both !important; }
+.rpg-polished .hero-dash-attack .hero-avatar-wrapper::before { animation:rpgGroundShadow .84s ease-out; }
+.rpg-polished .enemy-avatar.enemy-hit-heavy { transform-origin:50% 90%; animation:rpgEnemyRecoil .48s ease-out both !important; }
+.rpg-polished .battle-scene.screen-shake { animation:rpgImpactCamera .22s ease-out; }
+.rpg-polished .hero-fullbody.rpg-hurt { animation:rpgHeroHurt .4s ease-out; }
+.rpg-polished .enemy-avatar.rpg-retaliate { animation:rpgEnemyLunge .45s ease-out; }
+.rpg-polished .slash-effect { width:150px; height:5px; box-shadow:0 0 9px #f6e8a7; background:linear-gradient(90deg,transparent,#fffde6,#e6c779,transparent); }
+.rpg-polished .slash-effect.slash-crit { height:8px; box-shadow:0 0 14px #f0cf7c; }
+.rpg-polished .damage-popup { font-size:2rem; text-shadow:2px 2px #50351c,-1px -1px #50351c,0 3px 10px #1b2c2844; }
+.rpg-polished .damage-popup.crit-popup { font-size:2.3rem; text-shadow:2px 3px #654119,-1px -1px #654119; }
+.rpg-polished .rpg-impact { position:absolute; left:50%; top:42%; width:0; height:0; pointer-events:none; z-index:14; }
+.rpg-polished .rpg-impact i { position:absolute; width:5px; height:5px; border-radius:1px; background:#f8df9d; animation:rpgImpactMote .45s ease-out both; }
+.rpg-polished .rpg-impact::after { content:''; position:absolute; width:34px; height:34px; left:-17px; top:-17px; border:2px solid #fff5c6; border-radius:50%; animation:rpgImpactRing .38s ease-out both; }
+.rpg-polished .rpg-dust { position:absolute; left:50%; bottom:4px; pointer-events:none; z-index:3; }
+.rpg-polished .rpg-dust i { position:absolute; width:7px; height:5px; border-radius:50%; background:#e4d9a2b0; animation:rpgDust .35s ease-out both; }
+.rpg-polished .rpg-air { position:absolute; inset:0; pointer-events:none; z-index:0; overflow:hidden; }
+.rpg-polished .rpg-air i { position:absolute; left:var(--x); top:var(--y); width:3px; height:3px; border-radius:50%; background:#fff2bf; opacity:.25; animation:rpgAir 7s ease-in-out infinite; animation-delay:var(--delay); }
+.rpg-polished .rpg-air i:nth-child(3n) { width:7px; height:3px; border-radius:80% 10%; background:#c2d391; }
+.rpg-polished .battle-scene[data-stage='3'] .rpg-air i,
+.rpg-polished .battle-scene[data-stage='4'] .rpg-air i { background:#efbc7e; }
+body.rpg-polished:has(#teacherFreezeModal:not(.hidden)) .battle-scene *,
+body.rpg-polished:has(#teacherFreezeModal:not(.hidden)) .battle-scene::before { animation-play-state:paused !important; }
+#quizModal .quiz-box { overflow-y:auto; overscroll-behavior:contain; }
+#quizModal .quiz-stem img, #quizModal .btn-option img { max-width:100%; height:auto; }
+#quizModal .btn-option { touch-action:manipulation; }
+#quizModal .btn-option.correct::after { content:' ✓'; font-weight:900; }
+#quizModal .btn-option.incorrect::after { content:' ×'; font-weight:900; }
+@keyframes rpgReady { 0%,100% { transform:translateY(0) rotate(-.4deg); } 50% { transform:translateY(-2px) rotate(.4deg); } }
+@keyframes rpgCapeBreeze { 0%,100% { transform:rotate(0); } 50% { transform:rotate(1.2deg); } }
+@keyframes rpgHeroLeap {
+  0%,100% { transform:translate(0,0) scale(1) rotate(0); }
+  12% { transform:translate(-9px,3px) scale(1.04,.94) rotate(-3deg); }
+  25% { transform:translate(calc(var(--rpg-travel,190px) * .68),-44px) scale(.97,1.03) rotate(5deg); }
+  33%,40% { transform:translate(var(--rpg-travel,190px),-17px) scale(1.02) rotate(7deg); }
+  65% { transform:translate(calc(var(--rpg-travel,190px) * .45),-34px) scale(.99,1.02) rotate(-3deg); }
+  88% { transform:translate(0,3px) scale(1.05,.93) rotate(0); }
+}
+@keyframes rpgCapeDash { 0%,100% { transform:rotate(0); } 20%,50% { transform:rotate(5deg); } 75% { transform:rotate(-2deg); } }
+@keyframes rpgBackLeg { 0%,100% { transform:rotate(0); } 25%,43% { transform:rotate(9deg); } 65% { transform:rotate(-5deg); } }
+@keyframes rpgFrontLeg { 0%,100% { transform:rotate(0); } 25%,43% { transform:rotate(-7deg); } 65% { transform:rotate(5deg); } }
+@keyframes rpgSwordStrike { 0%,100% { transform:rotate(18deg); } 16% { transform:rotate(-38deg); } 30% { transform:rotate(-58deg); } 34%,40% { transform:rotate(65deg); } 65% { transform:rotate(25deg); } }
+@keyframes rpgGroundShadow { 0%,100% { transform:scaleX(1); opacity:.32; } 30% { transform:scaleX(.65); opacity:.14; } 88% { transform:scaleX(1.12); opacity:.4; } }
+@keyframes rpgEnemyRecoil { 0%,100% { transform:translateX(0) scale(1); } 15%,25% { transform:translateX(12px) scale(.96,1.035) rotate(3deg); } 55% { transform:translateX(-3px) scale(1.015,.985); } }
+@keyframes rpgImpactCamera { 0%,100% { transform:translateX(0); } 30% { transform:translateX(-2px); } 65% { transform:translateX(2px); } }
+@keyframes rpgHeroHurt { 0%,100% { transform:translateX(0); } 25% { transform:translateX(-10px) rotate(-3deg); } 65% { transform:translateX(2px); } }
+@keyframes rpgEnemyLunge { 0%,100% { transform:translateX(0); } 40% { transform:translate(-20px,-5px) scale(1.035); } }
+@keyframes rpgImpactMote { from { opacity:1; transform:translate(0,0); } to { opacity:0; transform:translate(var(--dx),var(--dy)) rotate(90deg) scale(.2); } }
+@keyframes rpgImpactRing { from { opacity:.9; transform:scale(.3); } to { opacity:0; transform:scale(2.7); } }
+@keyframes rpgDust { from { opacity:.5; transform:translate(0,0); } to { opacity:0; transform:translate(var(--dx),-12px) scale(1.6); } }
+@keyframes rpgAir { 0%,100% { transform:translate(0,0); opacity:.12; } 50% { transform:translate(12px,-14px); opacity:.45; } }
+@media (max-width:760px) {
+  .rpg-polished .center-action-box { gap:7px; padding:14px; }
+  .rpg-polished .encounter-track { justify-content:center; }
+  .rpg-polished .battle-controls { grid-row:auto; }
+  .rpg-polished .hero-weapon-slot { filter:drop-shadow(1px 2px 2px #142a2850); }
+}
+@media (prefers-reduced-motion:reduce) {
+  .rpg-polished .battle-scene *, .rpg-polished .battle-scene::before, .rpg-polished .battle-scene::after { animation:none !important; transition:none !important; }
+  .rpg-polished .rpg-impact, .rpg-polished .rpg-dust, .rpg-polished .rpg-air { display:none; }
+  .rpg-polished .hero-dash-attack .hero-fullbody,
+  .rpg-polished .hero-dash-attack .hero-weapon-slot,
+  .rpg-polished .enemy-avatar.enemy-hit-heavy { animation:none !important; }
+}

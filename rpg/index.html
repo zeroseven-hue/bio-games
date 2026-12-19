@@ -5,8 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>樂透大冒險：生物勇者傳奇 - RPG Bio-Quest</title>
   <link rel="stylesheet" href="style.css?v=5.3">
+  <link rel="stylesheet" href="rpg-polish.css?v=1.0">
 </head>
-<body>
+<body class="rpg-polished">
 
   <!-- 平板直向提醒標籤 -->
   <div class="portrait-warning">👉 最佳冒險體驗：請將 iPad / 螢幕旋轉為「橫向模式」！</div>
@@ -88,7 +89,7 @@
             <div class="companion-avatar hidden companion-lele-box" id="avatarLele" title="守護犬樂樂"><div class="companion-ring ring-lele"></div><div class="companion-badge-icon">🐶</div><div class="companion-glow-tag">守護盾</div></div>
             
             <!-- 🐼 超級熊貓勇者 全身組件 (純黑白 SVG 熊貓與手持雕刻木劍) -->
-            <div class="hero-fullbody" id="heroFullbody">
+            <div class="hero-fullbody" id="heroFullbody"><div class="rpg-rig" aria-hidden="true"><span class="rig-cape"></span><span class="rig-leg-back"></span><span class="rig-leg-front"></span><span class="rig-core"></span></div>
               <div class="hero-cape"></div>
               <div class="hero-panda-head">🐼</div>
               <div class="hero-suit-body"><span class="hero-star">⭐</span></div>
@@ -128,6 +129,7 @@
           <h2 class="quest-heading">讓知識成為你的武器</h2>
           <div class="battle-log-banner" id="battleBanner">遭遇野外怪獸！準備進入作答戰鬥！</div>
 
+          <div class="encounter-track" aria-hidden="true"><span>01 知識蓄力</span><span>02 躍進出擊</span><span>03 命中突破</span></div>
           <div class="battle-controls">
             <button id="btnStartBattle" class="btn-battle-launch">⚔️ 勇者出擊 ‧ 展開答題戰鬥！</button>
           </div>
@@ -417,7 +419,8 @@
     </div>
   </div>
 
-  <script src="../score-submit-modal.js?v=5.0"></script>
+  <script src="../score-submit-modal.js?v=20261209_v1"></script>
   <script src="game.js?v=5.3"></script>
+  <script src="rpg-polish.js?v=1.0"></script>
 </body>
 </html>
