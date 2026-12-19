@@ -689,7 +689,7 @@ function initPlayerTokens() {
   });
 }
 
-function updateTokenPosition(player) {
+function updateTokenPosition(player, movement = null) {
   const tokenEl = document.getElementById(`token-${player.id}`);
   if (!tokenEl) return;
 
@@ -703,7 +703,7 @@ function updateTokenPosition(player) {
 
   const finalX = coords.x - 1.75 + player.offset.x;
   const finalY = coords.y - 3.5 + player.offset.y;
-  if (window.JurassicPresentation?.positionToken(tokenEl, player, finalX, finalY)) return;
+  if (window.JurassicPresentation?.positionToken(tokenEl, player, finalX, finalY, movement)) return;
   tokenEl.style.left = `${finalX}%`;
   tokenEl.style.top = `${finalY}%`;
 }
@@ -818,10 +818,10 @@ function movePlayer(player, steps) {
   }
 
   player.pos = targetPos;
-  updateTokenPosition(player);
+  updateTokenPosition(player, { origin: originPos, steps });
   updateLeaderboard();
 
-  setTimeout(() => {
+  const completeMove = () => {
     if (tokenEl) tokenEl.classList.remove("running");
 
     if (player.pos === TOTAL_CELLS) {
@@ -831,7 +831,12 @@ function movePlayer(player, steps) {
 
     triggerTileQuizEvent(player, originPos);
 
-  }, 700);
+  };
+  if (window.JurassicPresentation?.afterMove) {
+    window.JurassicPresentation.afterMove(tokenEl, completeMove);
+  } else {
+    setTimeout(completeMove, 700);
+  }
 }
 
 // 7. 題目高亮與不重複洗牌抽題演算法
