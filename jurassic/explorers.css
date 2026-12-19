@@ -1,0 +1,89 @@
+/* Readable controls, height-aware landscape layout and the explorer atlas. */
+.game-wrapper .btn-tool { color: #214938 !important; }
+.game-wrapper .btn-reset { color: #fffdf2 !important; }
+.game-wrapper .btn-freeze { color: #59451d !important; }
+.game-wrapper #btnQuizHelp, .game-wrapper #btnQuizAddTime { color: #214938 !important; background: #e4ebe0 !important; min-height: 44px; font-weight: 800; }
+.game-wrapper .token.has-explorer-art > .stick-part { visibility: hidden; }
+.game-wrapper .board-container { padding-left: 70px; }
+.game-wrapper .explorer-camp-label { position: absolute; left: 9px; top: 34%; writing-mode: vertical-rl; letter-spacing: .2em; font-size: 10px; font-weight: 800; color: #3e5a3f; }
+.game-wrapper .explorer-sprite, .game-wrapper .explorer-team-badge { display: none; }
+.game-wrapper .token.has-explorer-art .explorer-sprite {
+  display: block; position: absolute; width: 230%; aspect-ratio: 3 / 4;
+  left: 50%; bottom: 0; transform: translateX(-50%);
+  background: url('assets/explorer-atlas-v1.webp') 0 0 / 300% 100% no-repeat;
+  filter: drop-shadow(0 1px 1px #fff6db) drop-shadow(0 3px 2px #193d3266);
+}
+.game-wrapper .board-frame[data-explorer-density="compact"] .explorer-sprite { width: 190%; }
+.game-wrapper .token.has-explorer-art .explorer-team-badge {
+  display: grid; place-items: center; position: absolute; right: -7px; bottom: -4px;
+  min-width: 18px; height: 18px; padding: 0 2px; border-radius: 50%;
+  background: #fffdf0; color: #183d35; border: 3px solid var(--explorer-team, #24573f);
+  font: 900 10px/1 system-ui;
+  box-shadow: 0 1px 3px #153e3260;
+}
+.game-wrapper .token.has-explorer-art.running, .game-wrapper .token.has-explorer-art.climbing { animation: none !important; }
+.game-wrapper .token.has-explorer-art.is-current-explorer::before {
+  content: ''; position: absolute; width: 210%; height: 36%; left: 50%; bottom: -6%;
+  transform: translateX(-50%); border: 2px solid var(--explorer-team); border-radius: 50%;
+  background: #fff7cf70; box-shadow: 0 0 0 3px #fffce880, 0 0 12px var(--explorer-team);
+  animation: expedition-active-ring 2.2s ease-in-out infinite;
+}
+.game-wrapper .explorer-arrival {
+  position: absolute; left: 50%; bottom: 130%; transform: translateX(-50%);
+  padding: 6px 10px; border-radius: 7px; white-space: nowrap;
+  background: #1c503b; border: 1px solid #e6cf83; color: #fff9d8;
+  font: 800 12px/1.3 system-ui; box-shadow: 0 4px 10px #15382940;
+  animation: expedition-arrival 1.2s ease-out both;
+}
+@keyframes expedition-active-ring { 0%,100% { opacity: .65; } 50% { opacity: 1; } }
+@keyframes expedition-arrival { 0% { opacity: 0; margin-bottom: -7px; } 18%,70% { opacity: 1; margin-bottom: 0; } 100% { opacity: 0; margin-bottom: 12px; } }
+.game-wrapper .quiz-dialog[data-expedition-feedback="correct"] { border-top-color: #507a3d; }
+.game-wrapper .quiz-dialog[data-expedition-feedback="wrong"] { border-top-color: #ad6241; }
+.game-wrapper .quiz-dialog[data-expedition-feedback] .quiz-feedback-box { animation: expedition-feedback-enter .22s ease-out both; }
+.game-wrapper .quiz-dialog[data-expedition-feedback="correct"] .feedback-banner { color: #215133 !important; }
+.game-wrapper .quiz-dialog[data-expedition-feedback="wrong"] .feedback-banner { color: #803d2a !important; }
+@keyframes expedition-feedback-enter { from { opacity: .5; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+.game-wrapper .token.has-explorer-art.climbing { transition: none !important; z-index: 18; }
+.game-wrapper .token.has-explorer-art.climbing .explorer-sprite { animation: expedition-explorer-climb .4s steps(1, end) infinite; }
+.game-wrapper .token.has-explorer-art.running .explorer-sprite { animation: expedition-explorer-jog .24s ease-in-out infinite alternate; }
+@keyframes expedition-explorer-climb { 0%,49.9% { background-position: 50% 0; } 50%,100% { background-position: 100% 0; } }
+@keyframes expedition-explorer-jog { from { transform: translateX(-50%) translateY(0) rotate(-3deg); } to { transform: translateX(-50%) translateY(-3px) rotate(3deg); } }
+.game-wrapper:has(#teacherFreezeModal:not(.hidden)) .explorer-sprite { animation-play-state: paused !important; }
+
+@media (min-width: 900px) and (min-height: 500px) and (orientation: landscape) {
+  body:has(> .game-wrapper) { padding: 8px; }
+  .game-wrapper { height: calc(100svh - 16px); min-height: 0; padding: 12px; gap: 10px; }
+  .game-wrapper .game-header { flex: 0 0 auto; display: grid; grid-template-columns: minmax(195px, .8fr) minmax(0, 2fr); align-items: center; padding: 0 0 10px; gap: 14px; }
+  .game-wrapper .header-titles { min-width: 0; gap: 3px; }
+  .game-wrapper .header-titles::before { font-size: 8px; letter-spacing: .16em; }
+  .game-wrapper .header-titles h1 { font-size: clamp(19px, 2vw, 27px); }
+  .game-wrapper .unit-subtitle { width: 100%; max-width: 300px; font-size: 12px; }
+  .game-wrapper .header-controls { display: grid; grid-template-columns: 92px minmax(115px, 1fr) minmax(160px, 1fr); gap: 6px 10px; justify-content: stretch; min-width: 0; }
+  .game-wrapper .control-group { display: flex; flex-direction: column; align-items: stretch; gap: 3px; min-width: 0; font-size: 11px; }
+  .game-wrapper .styled-select { min-width: 0; width: 100%; max-width: none; min-height: 44px; padding: 7px 8px; font-size: 12px; text-overflow: ellipsis; }
+  .game-wrapper .control-buttons { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; }
+  .game-wrapper .control-buttons .btn-tool { flex: 1 1 auto; min-height: 44px; padding: 7px 8px; font-size: 12px; white-space: nowrap; }
+  .game-wrapper .game-main { flex: 1 1 0; min-height: 0; grid-template-columns: minmax(0, 1fr) 264px; gap: 12px; align-items: stretch; }
+  .game-wrapper .board-container { min-height: 0; height: 100%; box-sizing: border-box; padding: 26px 18px 18px 70px; }
+  .game-wrapper .board-frame { width: min(100%, var(--expedition-board-size, calc(100svh - 220px))); height: auto; flex-shrink: 0; max-width: 720px; }
+  .game-wrapper .dashboard-panel { min-height: 0; height: 100%; overflow-y: auto; overscroll-behavior: contain; gap: 8px; padding-right: 3px; scrollbar-width: thin; }
+  .game-wrapper .dashboard-panel > * { flex-shrink: 0; }
+  .game-wrapper .timer-card { padding: 10px 14px; }
+  .game-wrapper .timer-clock { font-size: 34px; line-height: 1.1; margin-top: 3px; }
+  .game-wrapper .turn-status-card { padding: 10px 12px; }
+  .game-wrapper .turn-team-name { font-size: 20px; line-height: 1.2; }
+  .game-wrapper .turn-role-note { font-size: 12px; }
+  .game-wrapper .btn-dice { min-height: 52px; padding: 11px 8px; font-size: 17px; }
+  .game-wrapper .dice-result-val { width: 52px; height: 52px; }
+  .game-wrapper .event-msg-box { min-height: 48px; padding: 9px 10px; font-size: 12px; }
+  .game-wrapper .leaderboard-card { padding: 10px; }
+  .game-wrapper .leaderboard-card h3 { font-size: 13px; margin-bottom: 8px; }
+  .game-wrapper .team-rank-list { gap: 5px; }
+  .game-wrapper .rank-item { min-height: 32px; padding: 6px; font-size: 11px; }
+  .game-wrapper .btn-download { min-height: 44px; padding: 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .game-wrapper .token.has-explorer-art :is(.explorer-sprite,.explorer-team-badge) { animation: none !important; }
+  .game-wrapper .token.has-explorer-art.is-current-explorer::before, .game-wrapper .explorer-arrival,
+  .game-wrapper .quiz-dialog[data-expedition-feedback] .quiz-feedback-box { animation: none !important; }
+}

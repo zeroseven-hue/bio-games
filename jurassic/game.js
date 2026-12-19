@@ -683,6 +683,7 @@ function initPlayerTokens() {
       tokenEl.appendChild(partEl);
     });
 
+    window.JurassicPresentation?.decorateToken(tokenEl, p);
     boardFrame.appendChild(tokenEl);
     updateTokenPosition(p);
   });
@@ -702,6 +703,7 @@ function updateTokenPosition(player) {
 
   const finalX = coords.x - 1.75 + player.offset.x;
   const finalY = coords.y - 3.5 + player.offset.y;
+  if (window.JurassicPresentation?.positionToken(tokenEl, player, finalX, finalY)) return;
   tokenEl.style.left = `${finalX}%`;
   tokenEl.style.top = `${finalY}%`;
 }
@@ -919,7 +921,7 @@ function triggerTileQuizEvent(player, originPos) {
         updateMessage(`✅ 【${player.name}】 解答正確！順著發光藤蔓攀爬上升至第 ${jumpTarget} 格！`);
         addLog(`  -> 🌿 攀升成功：解答正確，攀爬升至第 ${jumpTarget} 格。`);
 
-        setTimeout(() => {
+        const completeClimb = () => {
           if (tokenEl) tokenEl.classList.remove("climbing");
           if (vineFg) {
             vineFg.setAttribute("stroke", "#8bc34a");
@@ -927,7 +929,12 @@ function triggerTileQuizEvent(player, originPos) {
             vineFg.style.filter = "drop-shadow(1px 1px 2px rgba(0,0,0,0.5))";
           }
           finishTurn();
-        }, 1200);
+        };
+        if (window.JurassicPresentation?.afterClimb) {
+          window.JurassicPresentation.afterClimb(tokenEl, completeClimb);
+        } else {
+          setTimeout(completeClimb, 1200);
+        }
       } else {
         handleWrongAnswerRetreat(
           player,
