@@ -8,8 +8,9 @@
   if (!scene || !hero || !heroBox || !enemy) return;
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
   const refreshDistance = () => {
+    if (!scene.clientWidth || !enemy.offsetParent || !hero.offsetWidth) return;
     // Offset coordinates remain stable while transforms are animating.
-    const gap = enemy.offsetParent?.getBoundingClientRect().left + enemy.offsetLeft + enemy.offsetWidth * .45
+    const gap = enemy.offsetParent.getBoundingClientRect().left + enemy.offsetLeft + enemy.offsetWidth * .45
       - (hero.parentElement.getBoundingClientRect().left + hero.offsetLeft + hero.offsetWidth * .65);
     hero.style.setProperty('--rpg-travel', Math.max(20, Math.min(scene.clientWidth * .6, gap || 190)) + 'px');
   };
@@ -49,8 +50,15 @@
     scene.dataset.phase = quiz && !quiz.classList.contains('hidden') ? 'question' : 'ready';
   });
   new MutationObserver(() => {
-    if (reduced.matches) heroBox.classList.remove('hero-dash-attack');
+    if (reduced.matches) {
+      heroBox.classList.remove('hero-dash-attack');
+    } else if (heroBox.classList.contains('hero-dash-attack')) {
+      refreshDistance();
+    }
   }).observe(heroBox, {attributes:true, attributeFilter:['class']});
+  new MutationObserver(() => {
+    if (!scene.classList.contains('hidden')) requestAnimationFrame(refreshDistance);
+  }).observe(scene, {attributes:true, attributeFilter:['class']});
   new MutationObserver(records => {
     if (enemy.classList.contains('enemy-hit-heavy') && records.some(r => !(r.oldValue || '').includes('enemy-hit-heavy'))) {
       scene.dataset.phase = 'impact'; particles(enemy, 'rpg-impact', 8);

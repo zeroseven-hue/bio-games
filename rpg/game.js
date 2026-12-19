@@ -668,10 +668,10 @@ function openBattleQuiz() {
   const unitObj = allManifestUnits.find(u => u.file === unitFile);
   quizUnitBadge.textContent = unitObj ? `${unitObj.id.toUpperCase()} ‧ ${unitObj.title}` : "國中生物單元";
 
+  currentActiveQuestion = getNextQuestionFromPool(unitFile);
+
   const pool = questionPoolByUnit[unitFile] || [];
   poolLeftBadge.textContent = `題庫佇列剩餘: ${pool.length} 題`;
-
-  currentActiveQuestion = getNextQuestionFromPool(unitFile);
 
   quizStem.textContent = currentActiveQuestion.question;
   quizOptions.innerHTML = "";
