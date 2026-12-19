@@ -6,6 +6,7 @@
   if (!frame || !shell) return;
   const climbs = new Map();
   const runs = new Map();
+  const runTrackers = new Map();
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   let artReady = false;
   const image = new Image();
@@ -14,8 +15,17 @@
     frame.querySelectorAll('.token').forEach(token => token.classList.add('has-explorer-art'));
   };
   image.src = 'assets/explorer-atlas-v1.webp';
+  const preloadRun = document.createElement('img');
+  preloadRun.className = 'explorer-run-preload';
+  preloadRun.src = 'assets/explorer-run-v1.webp';
+  preloadRun.alt = '';
+  preloadRun.setAttribute('aria-hidden', 'true');
+  frame.appendChild(preloadRun);
   const runImage = new Image();
-  runImage.onload = () => frame.classList.add('has-running-art');
+  runImage.onload = () => {
+    (runImage.decode ? runImage.decode().catch(() => {}) : Promise.resolve())
+      .then(() => frame.classList.add('has-running-art'));
+  };
   runImage.src = 'assets/explorer-run-v1.webp';
 
   const decorateToken = (token, player) => {
@@ -26,11 +36,18 @@
       const sprite = document.createElement('span');
       sprite.className = 'explorer-sprite';
       sprite.setAttribute('aria-hidden', 'true');
+      const runWrap = document.createElement('span');
+      runWrap.className = 'explorer-run-wrap';
+      runWrap.setAttribute('aria-hidden', 'true');
+      const runSprite = document.createElement('span');
+      runSprite.className = 'explorer-run-sprite';
+      runSprite.setAttribute('aria-hidden', 'true');
+      runWrap.appendChild(runSprite);
       const badge = document.createElement('span');
       badge.className = 'explorer-team-badge';
       badge.textContent = String(player.id + 1);
       badge.setAttribute('aria-hidden', 'true');
-      token.append(sprite, badge);
+      token.append(sprite, runWrap, badge);
     }
     if (artReady) token.classList.add('has-explorer-art');
     token.querySelector('.explorer-team-badge').style.borderColor = player.color;
@@ -42,12 +59,39 @@
     if (player.pos <= 0) {
       token.dataset.atCamp = 'true';
       const count = document.getElementById('gameModeSelect')?.value === 'solo' ? 1 : Number(document.getElementById('teamCountSelect')?.value || 4);
-      const columns = Math.min(3, Math.max(1, Math.ceil(count / 4)));
-      token.style.left = `${-3.8 - (player.id % columns) * 4.7}%`;
-      token.style.top = `${92 - Math.floor(player.id / columns) * 8}%`;
+      frame.dataset.campDensity = count >= 7 ? 'compact' : count >= 5 ? 'medium' : 'normal';
+      let left, top, row = 0;
+      if (count === 1) {
+        left = -12.6;
+        top = 89.2;
+      } else if (count === 2) {
+        const col = player.id % 2;
+        left = -8.5 - col * 8.3;
+        top = 89.2;
+      } else if (count <= 4) {
+        const col = player.id % 2;
+        row = Math.floor(player.id / 2);
+        left = -8.5 - col * 8.3;
+        top = 84.5 + row * 7.3;
+      } else if (count <= 6) {
+        const col = player.id % 3;
+        row = Math.floor(player.id / 3);
+        left = -7.2 - col * 6.3;
+        top = 84.6 + row * 7.2;
+      } else {
+        const cols = count <= 9 ? 3 : 4;
+        const col = player.id % cols;
+        row = Math.floor(player.id / cols);
+        left = cols === 3 ? (-7.2 - col * 6.3) : (-6.2 - col * 5.0);
+        top = 83.4 + row * 4.5;
+      }
+      token.style.left = `${left}%`;
+      token.style.top = `${top}%`;
+      token.style.zIndex = String(10 + row);
       return true;
     }
     delete token.dataset.atCamp;
+    token.style.zIndex = '';
     if (movement && token.classList.contains('running') && !reducedMotion.matches) {
       if (animateRun(token, movement, player.pos, finalX, finalY)) return true;
     }
@@ -76,12 +120,35 @@
     return true;
   };
 
+  function spawnDust(x, y, dustDir) {
+    const dust = document.createElement('span');
+    dust.className = 'explorer-dust';
+    dust.setAttribute('aria-hidden', 'true');
+    dust.style.left = `${x}%`;
+    dust.style.top = `${y}%`;
+    dust.style.setProperty('--dust-dir', String(dustDir));
+    frame.appendChild(dust);
+    const cleanup = () => dust.remove();
+    dust.addEventListener('animationend', cleanup, { once: true });
+    setTimeout(cleanup, 460);
+  }
+
+  function pulseCell(cellNum) {
+    if (cellNum < 1) return;
+    const cellEl = document.getElementById(`cell-${cellNum}`);
+    if (!cellEl) return;
+    cellEl.classList.remove('cell-step-pulse');
+    void cellEl.offsetWidth;
+    cellEl.classList.add('cell-step-pulse');
+    setTimeout(() => cellEl.classList.remove('cell-step-pulse'), 400);
+  }
+
   function animateRun(token, movement, destination, finalX, finalY) {
     if (typeof token.animate !== 'function') return false;
     const start = { x: parseFloat(token.style.left), y: parseFloat(token.style.top) };
     if (!Number.isFinite(start.x) || !Number.isFinite(start.y)) return false;
-    const points = [start];
-    if (movement.origin === 0) points.push({ x: -2, y: 92 });
+    const points = [{ x: start.x, y: start.y, cell: movement.origin }];
+    if (movement.origin === 0) points.push({ x: -2, y: 92, cell: 0 });
     let cell = movement.origin;
     let direction = movement.steps >= 0 ? 1 : -1;
     for (let i = 0; i < Math.min(72, Math.abs(movement.steps)); i++) {
@@ -94,23 +161,71 @@
       if (cell < 1 || cell > 36) break;
       const row = Math.floor((cell - 1) / 6);
       const col = row % 2 === 0 ? (cell - 1) % 6 : 5 - (cell - 1) % 6;
-      points.push({ x: (col + .5) * 100 / 6 - 1.75, y: (5 - row + .5) * 100 / 6 - 3.5 });
+      points.push({ x: (col + .5) * 100 / 6 - 1.75, y: (5 - row + .5) * 100 / 6 - 3.5, cell });
     }
-    points.push({ x: finalX, y: finalY });
+    points.push({ x: finalX, y: finalY, cell: destination });
     let distance = 0;
     const frames = points.map((p, i) => {
       if (i) distance += Math.hypot(p.x - points[i - 1].x, p.y - points[i - 1].y);
-      return { left: `${p.x}%`, top: `${p.y}%`, offset: distance,
-        '--explorer-facing': i && p.x < points[i - 1].x ? '-1' : '1' };
+      return { left: `${p.x}%`, top: `${p.y}%`, offset: distance };
     });
     if (distance < .01) return false;
-    frames.forEach(frame => { frame.offset /= distance; });
+    frames.forEach(frameData => { frameData.offset /= distance; });
+
+    const prevRaf = runTrackers.get(token);
+    if (prevRaf) cancelAnimationFrame(prevRaf);
+    runTrackers.delete(token);
     runs.get(token)?.cancel();
+
     token.style.left = `${finalX}%`;
     token.style.top = `${finalY}%`;
-    const duration = Math.min(1500, Math.max(550, Math.abs(movement.steps) * 150 + (movement.origin === 0 ? 250 : 150)));
+    const firstDx = points.length > 1 ? points[1].x - points[0].x : 0;
+    token.style.setProperty('--explorer-facing', firstDx < -0.2 ? '-1' : '1');
+
+    const duration = Math.min(2200, Math.max(750, Math.abs(movement.steps) * 240 + (movement.origin === 0 ? 320 : 180)));
     const animation = token.animate(frames, { duration, easing: 'linear', fill: 'none' });
     runs.set(token, animation);
+
+    const pulsedSegments = new Set();
+    let lastDustAt = 0;
+    const track = (now) => {
+      if (runs.get(token) !== animation || !token.isConnected) {
+        runTrackers.delete(token);
+        return;
+      }
+      const t = Math.min(1, Math.max(0, (Number(animation.currentTime) || 0) / duration));
+      let seg = 0;
+      for (let i = 0; i < frames.length - 1; i++) {
+        if (t >= frames[i].offset) seg = i;
+      }
+      const p0 = points[seg];
+      const p1 = points[Math.min(seg + 1, points.length - 1)];
+      const segSpan = Math.max(0.0001, frames[Math.min(seg + 1, frames.length - 1)].offset - frames[seg].offset);
+      const localT = Math.min(1, Math.max(0, (t - frames[seg].offset) / segSpan));
+      const curX = p0.x + (p1.x - p0.x) * localT;
+      const curY = p0.y + (p1.y - p0.y) * localT;
+      const dx = p1.x - p0.x;
+      if (Math.abs(dx) > 0.5) {
+        token.style.setProperty('--explorer-facing', dx < -0.5 ? '-1' : '1');
+      }
+      const dustDir = dx < -0.5 ? 1 : -1;
+      if (p1.cell >= 1 && !pulsedSegments.has(seg)) {
+        pulsedSegments.add(seg);
+        pulseCell(p1.cell);
+        spawnDust(curX + 1.75, curY + 6.2, dustDir);
+        lastDustAt = now;
+      } else if (animation.playState === 'running' && now - lastDustAt >= 190) {
+        spawnDust(curX + 1.75, curY + 6.2, dustDir);
+        lastDustAt = now;
+      }
+      if (t < 1 && animation.playState !== 'finished' && animation.playState !== 'idle') {
+        runTrackers.set(token, requestAnimationFrame(track));
+      } else {
+        runTrackers.delete(token);
+      }
+    };
+    runTrackers.set(token, requestAnimationFrame(track));
+
     if (!document.getElementById('teacherFreezeModal')?.classList.contains('hidden')) animation.pause();
     return true;
   }
@@ -119,9 +234,21 @@
     const animation = runs.get(token);
     if (!animation) return setTimeout(callback, 700);
     animation.finished.then(() => {
+      const raf = runTrackers.get(token);
+      if (raf) cancelAnimationFrame(raf);
+      runTrackers.delete(token);
       if (runs.get(token) === animation) runs.delete(token);
-      if (token.isConnected) callback();
-    }).catch(() => { /* A reset cancelled this visual move. */ });
+      if (token.isConnected) {
+        token.style.setProperty('--explorer-facing', '1');
+        token.classList.add('just-landed');
+        setTimeout(() => token.classList.remove('just-landed'), 300);
+        callback();
+      }
+    }).catch(() => {
+      const raf = runTrackers.get(token);
+      if (raf) cancelAnimationFrame(raf);
+      runTrackers.delete(token);
+    });
   };
 
   const afterClimb = (token, callback) => {
@@ -158,27 +285,17 @@
   // Size the square against the actual space beneath the wrapped header.
   const scene = frame.closest('.board-container');
   const main = shell.querySelector('.game-main');
-  const camp = document.createElement('span');
-  camp.className = 'explorer-camp-label';
-  camp.textContent = '入口待命';
-  camp.setAttribute('aria-hidden', 'true');
-  scene.appendChild(camp);
   const road = document.createElement('div');
   road.className = 'explorer-entry-road';
   road.setAttribute('aria-hidden', 'true');
-  const roadSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  roadSvg.setAttribute('viewBox', '0 0 100 100');
-  roadSvg.setAttribute('preserveAspectRatio', 'none');
-  for (const [stroke, width] of [['#8a8864', 16], ['#d7c596', 12], ['#eee0b8', 1]]) {
-    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-    path.setAttribute('d', 'M60 26V88Q60 98 72 98H78Q86 98 90 90L100 80M18 38H60M18 58H60M18 78H60M18 98H72');
-    path.setAttribute('fill', 'none');
-    path.setAttribute('stroke', stroke);
-    path.setAttribute('stroke-width', String(width));
-    path.setAttribute('stroke-linecap', 'round');
-    roadSvg.appendChild(path);
-  }
-  road.appendChild(roadSvg);
+  const badge = document.createElement('span');
+  badge.className = 'explorer-dock-badge';
+  badge.textContent = 'START 起點';
+  const arrow = document.createElement('span');
+  arrow.className = 'explorer-dock-arrow';
+  arrow.setAttribute('aria-hidden', 'true');
+  arrow.innerHTML = '<svg viewBox="0 0 18 24"><path d="M3 5l6 7-6 7M10 5l6 7-6 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  road.append(badge, arrow);
   frame.prepend(road);
 
   let markerQueued = false;
