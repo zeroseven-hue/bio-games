@@ -33,6 +33,7 @@
       token.append(sprite, badge);
     }
     if (artReady) token.classList.add('has-explorer-art');
+    token.querySelector('.explorer-team-badge').style.borderColor = player.color;
     requestActiveMarker();
   };
 
@@ -170,7 +171,7 @@
   roadSvg.setAttribute('preserveAspectRatio', 'none');
   for (const [stroke, width] of [['#8a8864', 16], ['#d7c596', 12], ['#eee0b8', 1]]) {
     const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-    path.setAttribute('d', 'M18 8V70Q18 80 30 80H100');
+    path.setAttribute('d', 'M60 26V88Q60 98 72 98H78Q86 98 90 90L100 80M18 38H60M18 58H60M18 78H60M18 98H72');
     path.setAttribute('fill', 'none');
     path.setAttribute('stroke', stroke);
     path.setAttribute('stroke-width', String(width));
@@ -188,10 +189,10 @@
       markerQueued = false;
       const current = document.getElementById('turnStatusCard');
       if (!current) return;
-      const color = getComputedStyle(current).borderLeftColor;
+      const color = current.style.borderLeftColor;
       frame.querySelectorAll('.token').forEach(token => {
         const badge = token.querySelector('.explorer-team-badge');
-        token.classList.toggle('is-current-explorer', !!badge && getComputedStyle(badge).borderTopColor === color);
+        token.classList.toggle('is-current-explorer', !!badge && badge.style.borderTopColor === color);
       });
     });
   }
