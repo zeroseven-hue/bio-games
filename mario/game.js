@@ -38,11 +38,20 @@ const STAGE_CONFIG = [
 // 關鍵字高亮正則
 const HIGHLIGHT_KEYWORDS = ["不屬於", "錯誤的是", "錯誤", "缺乏", "最小", "最大", "不包含", "最不可能", "無法"];
 
+// 每關專屬世界標題與怪物互動演出設定
+const STAGE_PRESENTATION = [
+  { caption: "WORLD 1-1 / MUSHROOM FOREST", defeatClass: "enemy-stomped", winText: "完美踩踏！", hurtText: "哇！踩到毒菇", pipeTip: "提示：看清楚關鍵字再答題喔！" },
+  { caption: "WORLD 2-1 / CRYSTAL CAVERN", defeatClass: "enemy-spun", winText: "神級閃避！", hurtText: "哎呀！被老鼠撞了", pipeTip: "洞穴晶鼠怕高跳，答對就能彈飛牠！" },
+  { caption: "WORLD 3-1 / CORAL REEF", defeatClass: "enemy-bubbled", winText: "破浪前進！", hurtText: "刺球充氣反擊！", pipeTip: "深海河豚氣鼓鼓，答對吹出大水泡！" },
+  { caption: "WORLD 4-1 / LAVA FORTRESS", defeatClass: "enemy-extinguished", winText: "烈焰終結！", hurtText: "好燙！快閃火球", pipeTip: "最後一關！衝向城堡終點旗桿吧！" }
+];
+
 // 全域狀態
 let currentStageIndex = 0; // 0=森林, 1=洞穴, 2=海底, 3=城堡
 let currentStepInStage = 0; // 0~5
 let hearts = 3;
 let coins = 0;
+let comboStreak = 0;
 let isAnsweringLocked = false;
 let isTextZoomed = false;
 let isTeacherFrozen = false;
@@ -54,6 +63,8 @@ let targetQCount = 20; // 4關每關5題 = 20題，全破4關
 let totalAnsweredCount = 0;
 let activeFeedbackTimer = null;
 let activeAnimTimer = null;
+let activeTimers = [];
+let reactionTimer = null;
 
 let allManifestUnits = [];
 let rawQuestionsByUnit = {}; // 原始題庫字典
@@ -67,8 +78,16 @@ const heartBox = document.getElementById("heartBox");
 const stageBadge = document.getElementById("stageBadge");
 const coinCount = document.getElementById("coinCount");
 const stageScene = document.getElementById("stageScene");
+const sceneCaption = document.getElementById("sceneCaption");
+const worldProgressMap = document.getElementById("worldProgressMap");
+const comboBadge = document.getElementById("comboBadge");
 const bgDecor = document.getElementById("bgDecor");
+const warpPipe = document.getElementById("warpPipe");
+const goalFlagpole = document.getElementById("goalFlagpole");
+const stageEnemy = document.getElementById("stageEnemy");
+const stageFxLayer = document.getElementById("stageFxLayer");
 const marioChar = document.getElementById("marioChar");
+const heroReactionEl = marioChar ? marioChar.querySelector(".explorer-reaction") : null;
 const steppedPath = document.getElementById("steppedPath");
 
 const quizContainer = document.getElementById("quizContainer");
@@ -180,11 +199,27 @@ function initEventListeners() {
   document.addEventListener("touchstart", unlockAudioContext, { once: true });
 
   window.addEventListener("keydown", (e) => {
-    if (e.code === "Space" && e.target.tagName !== "INPUT" && e.target.tagName !== "SELECT") {
+    if (e.target.tagName === "INPUT" || e.target.tagName === "SELECT") return;
+    if (e.code === "Space") {
       e.preventDefault();
       toggleTeacherFreeze();
+    } else if (e.code === "ArrowUp") {
+      e.preventDefault();
+      triggerPlayfulHeroHop();
     }
   });
+
+  window.addEventListener("resize", () => {
+    syncHeroToStep(currentStepInStage, false);
+  });
+
+  if (marioChar) {
+    marioChar.addEventListener("click", triggerPlayfulHeroHop);
+  }
+
+  if (warpPipe) {
+    warpPipe.addEventListener("click", triggerWarpPipePeek);
+  }
 
   btnZoomText.addEventListener("click", () => {
     isTextZoomed = !isTextZoomed;
@@ -227,6 +262,7 @@ function initEventListeners() {
     closeModal(failModal);
     clearAllActiveTimers();
     hearts = 3;
+    comboStreak = 0;
     currentStepInStage = 0;
     updateUI();
     renderCurrentQuestion();
@@ -293,19 +329,67 @@ function playTone(freq, type, duration, delay = 0, vol = 0.1) {
   } catch (e) {}
 }
 
-function playCoinSound() {
-  playTone(987.77, "square", 0.08, 0, 0.12);
-  playTone(1318.51, "square", 0.25, 0.08, 0.15);
+function playJumpSound() {
+  if (isSoundMuted || isTeacherFrozen) return;
+  unlockAudioContext();
+  try {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = "square";
+    const t = audioCtx.currentTime;
+    osc.frequency.setValueAtTime(240, t);
+    osc.frequency.exponentialRampToValueAtTime(640, t + 0.13);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    gain.gain.setValueAtTime(0.09, t);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.15);
+    osc.start(t);
+    osc.stop(t + 0.16);
+  } catch (e) {}
+}
+
+function playCoinSound(streak = 1) {
+  playTone(987.77, "square", 0.08, 0, 0.11);
+  playTone(1318.51, "square", 0.24, 0.075, 0.13);
+  if (streak >= 3) {
+    playTone(1567.98, "triangle", 0.2, 0.16, 0.11);
+  }
+}
+
+function playStompSound() {
+  if (isSoundMuted || isTeacherFrozen) return;
+  unlockAudioContext();
+  try {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = "triangle";
+    const t = audioCtx.currentTime;
+    osc.frequency.setValueAtTime(340, t);
+    osc.frequency.exponentialRampToValueAtTime(120, t + 0.08);
+    osc.frequency.exponentialRampToValueAtTime(520, t + 0.15);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    gain.gain.setValueAtTime(0.14, t);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.17);
+    osc.start(t);
+    osc.stop(t + 0.18);
+  } catch (e) {}
+}
+
+function playPipeSound() {
+  playTone(392, "square", 0.07, 0, 0.07);
+  playTone(293.66, "square", 0.09, 0.06, 0.07);
 }
 
 function playWrongSound() {
-  playTone(220, "sawtooth", 0.12, 0, 0.15);
-  playTone(180, "sawtooth", 0.2, 0.1, 0.15);
+  playTone(330, "sawtooth", 0.11, 0, 0.12);
+  playTone(247, "sawtooth", 0.13, 0.09, 0.12);
+  playTone(165, "sawtooth", 0.22, 0.19, 0.13);
 }
 
 function playStageClearSound() {
-  [523, 659, 784, 1046, 784, 1046].forEach((freq, idx) => {
-    playTone(freq, "square", 0.12, idx * 0.1, 0.15);
+  [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5].forEach((freq, idx) => {
+    playTone(freq, "square", idx === 5 ? 0.34 : 0.11, idx * 0.095, 0.12);
   });
 }
 
@@ -472,6 +556,15 @@ function getFallbackQuestions() {
 }
 
 // 5. 遊戲主流程與 UI / 背景裝飾動態更新
+function scheduleStageTimer(fn, ms) {
+  const id = setTimeout(() => {
+    activeTimers = activeTimers.filter(t => t !== id);
+    fn();
+  }, ms);
+  activeTimers.push(id);
+  return id;
+}
+
 function clearAllActiveTimers() {
   if (activeFeedbackTimer) {
     clearTimeout(activeFeedbackTimer);
@@ -481,6 +574,225 @@ function clearAllActiveTimers() {
     clearTimeout(activeAnimTimer);
     activeAnimTimer = null;
   }
+  activeTimers.forEach(id => clearTimeout(id));
+  activeTimers = [];
+}
+
+function setHeroPose(pose) {
+  if (marioChar) marioChar.dataset.pose = pose;
+}
+
+function showHeroReaction(text, type = "correct", durationMs = 1100) {
+  if (!marioChar || !heroReactionEl) return;
+  if (reactionTimer) {
+    clearTimeout(reactionTimer);
+    reactionTimer = null;
+  }
+  if (!text) {
+    delete marioChar.dataset.feedback;
+    heroReactionEl.textContent = "";
+    return;
+  }
+  marioChar.dataset.feedback = type;
+  heroReactionEl.textContent = text;
+  if (durationMs > 0) {
+    reactionTimer = setTimeout(() => {
+      delete marioChar.dataset.feedback;
+      heroReactionEl.textContent = "";
+      reactionTimer = null;
+    }, durationMs);
+  }
+}
+
+function updateWorldProgressMap() {
+  if (!worldProgressMap) return;
+  const nodes = worldProgressMap.querySelectorAll(".world-node");
+  nodes.forEach((node, idx) => {
+    node.classList.toggle("is-current", idx === currentStageIndex);
+    node.classList.toggle("is-cleared", idx < currentStageIndex);
+  });
+}
+
+function updateComboBadge() {
+  if (!comboBadge) return;
+  if (comboStreak >= 2) {
+    comboBadge.textContent = `🔥 連擊 x${comboStreak}`;
+    comboBadge.classList.remove("hidden");
+  } else {
+    comboBadge.classList.add("hidden");
+  }
+  if (marioChar) {
+    if (comboStreak >= 3) {
+      marioChar.dataset.streak = "super";
+    } else {
+      delete marioChar.dataset.streak;
+    }
+  }
+}
+
+function getStepCenterX(stepIdx) {
+  if (!stageScene || !steppedPath) return null;
+  const clamped = Math.max(0, Math.min(5, stepIdx));
+  const stepEl = steppedPath.querySelector(`.step[data-step="${clamped}"]`);
+  if (!stepEl) return null;
+  const sceneRect = stageScene.getBoundingClientRect();
+  const stepRect = stepEl.getBoundingClientRect();
+  if (!sceneRect.width) return null;
+  return stepRect.left - sceneRect.left + stepRect.width / 2;
+}
+
+function computeJumpHeightForStep(stepIdx) {
+  if (!stageScene || !marioChar || !steppedPath) return -76;
+  const stepEl = steppedPath.querySelector(`.step[data-step="${Math.max(0, Math.min(5, stepIdx))}"]`);
+  const qBlock = stepEl ? stepEl.querySelector(".q-block") : null;
+  if (!qBlock) return -76;
+  const blockRect = qBlock.getBoundingClientRect();
+  const heroRect = marioChar.getBoundingClientRect();
+  if (!blockRect.height || !heroRect.height) return -76;
+  // Make the hero's raised fist physically touch the bottom of the ? block
+  const delta = blockRect.bottom - heroRect.top;
+  return Math.max(-116, Math.min(-52, Math.round(delta - 6)));
+}
+
+function syncHeroToStep(stepIdx, animateRun = false) {
+  if (!marioChar || !stageScene) return;
+  const centerX = getStepCenterX(stepIdx);
+  if (centerX !== null) {
+    marioChar.style.setProperty("--hero-x", `${Math.round(centerX)}px`);
+  } else {
+    const fallbackPct = Math.min(88, Math.max(12, stepIdx * 15 + 12));
+    marioChar.style.setProperty("--hero-x", `${fallbackPct}%`);
+  }
+  const parallaxPct = Math.min(100, Math.max(0, stepIdx * 20));
+  stageScene.style.setProperty("--parallax-x", `${parallaxPct}%`);
+
+  if (animateRun) {
+    setHeroPose("run");
+    marioChar.classList.add("running");
+  }
+}
+
+function positionEnemyForStep(heroStepIdx) {
+  if (!stageEnemy) return;
+  const enemyTargetStep = heroStepIdx + 1;
+  stageEnemy.dataset.enemy = String(currentStageIndex);
+  stageEnemy.classList.remove("enemy-attack", "enemy-defeated", "enemy-stomped", "enemy-spun", "enemy-bubbled", "enemy-extinguished");
+  if (enemyTargetStep > 4) {
+    stageEnemy.classList.add("is-hidden");
+    return;
+  }
+  stageEnemy.classList.remove("is-hidden");
+  const cx = getStepCenterX(enemyTargetStep);
+  if (cx !== null) {
+    stageEnemy.style.setProperty("--enemy-x", `${Math.round(cx)}px`);
+  } else {
+    stageEnemy.style.setProperty("--enemy-x", `${Math.min(84, enemyTargetStep * 16 + 18)}%`);
+  }
+}
+
+function spawnDustPuffs(xPx, yBottomPx = 28, count = 4) {
+  if (!stageFxLayer || xPx === null) return;
+  for (let i = 0; i < count; i++) {
+    const puff = document.createElement("span");
+    puff.className = "dust-puff";
+    puff.style.left = `${Math.round(xPx + (Math.random() - 0.5) * 20)}px`;
+    puff.style.bottom = `${yBottomPx}px`;
+    puff.style.setProperty("--dx", `${Math.round((Math.random() - 0.5) * 34)}px`);
+    puff.style.setProperty("--dy", `${Math.round(-8 - Math.random() * 14)}px`);
+    stageFxLayer.appendChild(puff);
+    setTimeout(() => puff.remove(), 460);
+  }
+}
+
+function spawnBlockHitRing(stepIdx) {
+  if (!stageFxLayer || !stageScene || !steppedPath) return;
+  const stepEl = steppedPath.querySelector(`.step[data-step="${stepIdx}"]`);
+  const qBlock = stepEl ? stepEl.querySelector(".q-block") : null;
+  if (!qBlock) return;
+  const sceneRect = stageScene.getBoundingClientRect();
+  const blockRect = qBlock.getBoundingClientRect();
+  const ring = document.createElement("span");
+  ring.className = "block-hit-ring";
+  ring.style.left = `${Math.round(blockRect.left - sceneRect.left + blockRect.width / 2)}px`;
+  ring.style.top = `${Math.round(blockRect.top - sceneRect.top + blockRect.height / 2)}px`;
+  stageFxLayer.appendChild(ring);
+  setTimeout(() => ring.remove(), 460);
+}
+
+function spawnArcadePopup(text, xPx, yTopPx, variant = "score") {
+  if (!stageFxLayer || xPx === null) return;
+  const el = document.createElement("span");
+  el.className = `arcade-popup${variant === "combo" ? " combo" : variant === "hurt" ? " hurt" : ""}`;
+  el.textContent = text;
+  el.style.left = `${Math.round(xPx)}px`;
+  el.style.top = `${Math.round(yTopPx)}px`;
+  stageFxLayer.appendChild(el);
+  setTimeout(() => el.remove(), 980);
+}
+
+function spawnFlagFireworks() {
+  if (!stageFxLayer || !stageScene) return;
+  const w = stageScene.clientWidth || 800;
+  const colors = ["#fde047", "#f97316", "#38bdf8", "#4ade80", "#f43f5e"];
+  const origins = [
+    { x: w * 0.72, y: 58 },
+    { x: w * 0.84, y: 46 },
+    { x: w * 0.56, y: 66 }
+  ];
+  origins.forEach((orig, oIdx) => {
+    scheduleStageTimer(() => {
+      const fw = document.createElement("span");
+      fw.className = "stage-firework";
+      fw.style.left = `${Math.round(orig.x)}px`;
+      fw.style.top = `${Math.round(orig.y)}px`;
+      for (let i = 0; i < 10; i++) {
+        const spark = document.createElement("i");
+        const ang = (i / 10) * Math.PI * 2;
+        const dist = 34 + (i % 2) * 14;
+        spark.style.setProperty("--dx", `${Math.round(Math.cos(ang) * dist)}px`);
+        spark.style.setProperty("--dy", `${Math.round(Math.sin(ang) * dist)}px`);
+        spark.style.setProperty("--fw-color", colors[(i + oIdx) % colors.length]);
+        fw.appendChild(spark);
+      }
+      stageFxLayer.appendChild(fw);
+      setTimeout(() => fw.remove(), 900);
+    }, oIdx * 180);
+  });
+}
+
+function triggerStageShake() {
+  if (!stageScene) return;
+  stageScene.classList.remove("stage-shake");
+  void stageScene.offsetWidth;
+  stageScene.classList.add("stage-shake");
+  setTimeout(() => stageScene.classList.remove("stage-shake"), 240);
+}
+
+function triggerPlayfulHeroHop() {
+  if (isAnsweringLocked || isTeacherFrozen || !marioChar) return;
+  marioChar.classList.remove("mini-hop");
+  void marioChar.offsetWidth;
+  setHeroPose("jump");
+  marioChar.classList.add("mini-hop");
+  playJumpSound();
+  showHeroReaction("出發吧！", "tip", 850);
+  scheduleStageTimer(() => {
+    if (!isAnsweringLocked) {
+      marioChar.classList.remove("mini-hop");
+      setHeroPose("idle");
+    }
+  }, 430);
+}
+
+function triggerWarpPipePeek() {
+  if (!warpPipe || isTeacherFrozen) return;
+  const pres = STAGE_PRESENTATION[currentStageIndex] || STAGE_PRESENTATION[0];
+  warpPipe.classList.add("is-peeking");
+  playPipeSound();
+  showHeroReaction(pres.pipeTip, "tip", 1800);
+  scheduleStageTimer(() => {
+    warpPipe.classList.remove("is-peeking");
+  }, 1500);
 }
 
 function startNewGame() {
@@ -490,14 +802,19 @@ function startNewGame() {
   totalAnsweredCount = 0;
   hearts = 3;
   coins = 0;
+  comboStreak = 0;
   isAnsweringLocked = false;
   questionPoolByUnit = {};
+  if (goalFlagpole) goalFlagpole.classList.remove("flag-lowered");
+  showHeroReaction("", "correct", 0);
   updateUI();
   renderCurrentQuestion();
 }
 
-function updateUI() {
+function updateUI(options = {}) {
+  const { skipHeroMove = false, skipEnemyReset = false } = options;
   const currentStage = STAGE_CONFIG[currentStageIndex];
+  const pres = STAGE_PRESENTATION[currentStageIndex] || STAGE_PRESENTATION[0];
 
   // 生命值
   heartBox.innerHTML = "";
@@ -508,34 +825,51 @@ function updateUI() {
   // 關卡標籤與主題背景
   stageBadge.textContent = currentStage.badge;
   stageScene.className = `mario-stage-scene ${currentStage.bgClass}`;
+  stageScene.dataset.world = String(currentStageIndex);
+  if (sceneCaption) sceneCaption.textContent = pres.caption;
   coinCount.textContent = coins;
+
+  updateWorldProgressMap();
+  updateComboBadge();
 
   // 更新關卡專屬裝飾
   updateStageDecorations(currentStageIndex);
 
-  // 階梯地圖與方塊狀態
+  // 階梯地圖與方塊狀態（正確清除舊關的 bumped 狀態！）
   const steps = steppedPath.querySelectorAll(".step");
-
   steps.forEach((st, idx) => {
     const qBlock = st.querySelector(".q-block");
     if (idx < currentStepInStage) {
       st.classList.add("active");
-      if (qBlock && !qBlock.classList.contains("castle-block")) qBlock.classList.add("bumped");
+      if (qBlock && idx > 0 && !qBlock.classList.contains("castle-block")) {
+        qBlock.classList.add("bumped");
+      }
     } else if (idx === currentStepInStage) {
       st.classList.add("active");
+      if (qBlock && idx > 0 && !qBlock.classList.contains("castle-block")) {
+        qBlock.classList.remove("bumped", "do-bump");
+      }
     } else {
       st.classList.remove("active");
+      if (qBlock && idx > 0 && !qBlock.classList.contains("castle-block")) {
+        qBlock.classList.remove("bumped", "do-bump");
+      }
     }
   });
 
-  // 計算火柴人位置並啟動手腳跑步動態 (`.running`)
-  const leftPercent = Math.min(90, Math.max(5, currentStepInStage * 18 + 5));
-  marioChar.style.left = `${leftPercent}%`;
-  
-  marioChar.classList.add("running");
-  setTimeout(() => {
-    marioChar.classList.remove("running");
-  }, 650);
+  if (goalFlagpole && currentStepInStage < 5) {
+    goalFlagpole.classList.remove("flag-lowered");
+  }
+
+  if (!skipHeroMove) {
+    marioChar.classList.remove("mario-arc-jump", "mario-hurt-knockback", "mini-hop", "jumping", "running");
+    setHeroPose("idle");
+    syncHeroToStep(currentStepInStage, false);
+  }
+
+  if (!skipEnemyReset) {
+    positionEnemyForStep(currentStepInStage);
+  }
 
   saveSnapshot();
 }
@@ -606,74 +940,158 @@ function renderCurrentQuestion() {
   });
 }
 
-// 7. 選擇答案與頂擊方塊動態
+// 7. 選擇答案與三段式馬力歐跳躍頂磚 + 怪物互動演出
 function handleOptionSelect(selectedIndex, btnEl) {
   if (isAnsweringLocked || isTeacherFrozen) return;
   isAnsweringLocked = true;
   clearAllActiveTimers();
 
   const isCorrect = (selectedIndex === currentActiveQuestion.answer);
+  const pres = STAGE_PRESENTATION[currentStageIndex] || STAGE_PRESENTATION[0];
 
   if (isCorrect) {
-    btnEl.classList.add("correct");
-    playCoinSound();
+    const prevStep = currentStepInStage;
+    const nextStep = Math.min(5, prevStep + 1);
+    const targetX = getStepCenterX(nextStep);
+    const startX = getStepCenterX(prevStep);
 
-    // 1. 火柴人向上躍進與肢體伸展動畫
-    marioChar.classList.add("jumping", "running");
-    activeAnimTimer = setTimeout(() => {
-      marioChar.classList.remove("jumping", "running");
-      activeAnimTimer = null;
-    }, 600);
-
-    // 2. 頂擊 ❓ 問號方塊
-    const currentStepEl = steppedPath.querySelector(`.step[data-step="${currentStepInStage + 1}"]`);
-    if (currentStepEl) {
-      const qBlock = currentStepEl.querySelector(".q-block");
-      if (qBlock) {
-        qBlock.classList.add("do-bump");
-        setTimeout(() => {
-          qBlock.classList.remove("do-bump");
-          qBlock.classList.add("bumped");
-        }, 300);
-
-        spawnPopItem(currentStepEl, Math.random() > 0.3 ? "🪙" : "🍄");
-      }
-    }
-
+    // 立即更新核心分數與進度（避免凍結於跳躍中途導致漏計分）
+    comboStreak += 1;
     coins += 10;
     currentStepInStage += 1;
     totalAnsweredCount += 1;
-    updateUI();
+    saveSnapshot();
 
-    activeFeedbackTimer = setTimeout(() => {
+    btnEl.classList.add("correct");
+    playJumpSound();
+
+    // 階段 1 (0ms)：衝刺跑向目標方塊正下方
+    marioChar.classList.remove("mario-arc-jump", "mario-hurt-knockback", "mini-hop", "jumping");
+    spawnDustPuffs(startX, 28, 4);
+    syncHeroToStep(nextStep, true);
+
+    // 階段 2 (260ms)：動態量測目標方塊高度，起跳揮拳！
+    activeAnimTimer = scheduleStageTimer(() => {
+      const jumpH = computeJumpHeightForStep(nextStep);
+      marioChar.style.setProperty("--jump-height", `${jumpH}px`);
+      marioChar.classList.remove("running");
+      setHeroPose("jump");
+      marioChar.classList.add("mario-arc-jump", "jumping");
+    }, 260);
+
+    // 階段 3 (470ms)：拳頭精準頂擊方塊 + 怪物敗退演出 + 金幣噴出！
+    scheduleStageTimer(() => {
+      const currentStepEl = steppedPath.querySelector(`.step[data-step="${nextStep}"]`);
+      if (currentStepEl) {
+        const qBlock = currentStepEl.querySelector(".q-block");
+        if (qBlock) {
+          qBlock.classList.remove("do-bump");
+          void qBlock.offsetWidth;
+          qBlock.classList.add("do-bump");
+          scheduleStageTimer(() => {
+            qBlock.classList.remove("do-bump");
+            if (nextStep < 5 && !qBlock.classList.contains("castle-block")) {
+              qBlock.classList.add("bumped");
+            }
+          }, 340);
+        }
+        spawnPopItem(currentStepEl, Math.random() > 0.25 ? "🪙" : "🍄");
+      }
+
+      spawnBlockHitRing(nextStep);
+      triggerStageShake();
+      playCoinSound(comboStreak);
+      playStompSound();
+
+      // 怪物專屬敗退動畫
+      if (stageEnemy && !stageEnemy.classList.contains("is-hidden")) {
+        stageEnemy.classList.add("enemy-defeated", pres.defeatClass);
+      }
+
+      const fxX = targetX !== null ? targetX : (stageScene ? stageScene.clientWidth * 0.5 : 300);
+      spawnArcadePopup("+10 🪙", fxX, 82, "score");
+      if (comboStreak >= 2) {
+        spawnArcadePopup(`🔥 連擊 x${comboStreak}!`, fxX, 56, "combo");
+      }
+      showHeroReaction(pres.winText, "correct", 950);
+
+      updateUI({ skipHeroMove: true, skipEnemyReset: true });
+    }, 470);
+
+    // 階段 4 (860ms)：落地收招；若達第 5 步觸發終點旗桿下降與煙火！
+    scheduleStageTimer(() => {
+      marioChar.classList.remove("mario-arc-jump", "jumping", "running");
+      setHeroPose("idle");
+      spawnDustPuffs(targetX, 28, 3);
+      if (currentStepInStage >= 5) {
+        if (goalFlagpole) goalFlagpole.classList.add("flag-lowered");
+        spawnFlagFireworks();
+      }
+    }, 860);
+
+    const endDelay = currentStepInStage >= 5 ? 1450 : 1180;
+    activeFeedbackTimer = scheduleStageTimer(() => {
       activeFeedbackTimer = null;
       if (totalAnsweredCount >= targetQCount || currentStepInStage >= 5) {
         handleStageComplete();
       } else {
+        positionEnemyForStep(currentStepInStage);
         renderCurrentQuestion();
         isAnsweringLocked = false;
       }
-    }, 1100);
+    }, endDelay);
 
   } else {
-    btnEl.classList.add("incorrect");
-    playWrongSound();
-
-    const currentStepEl = steppedPath.querySelector(`.step[data-step="${currentStepInStage}"]`);
-    if (currentStepEl) spawnPopItem(currentStepEl, "🟣");
-
+    // 立即更新核心生命值與連擊（避免凍結中途逃過扣心）
+    comboStreak = 0;
     hearts -= 1;
-    updateUI();
+    saveSnapshot();
 
-    activeFeedbackTimer = setTimeout(() => {
+    btnEl.classList.add("incorrect");
+    updateComboBadge();
+
+    // 怪物衝撞攻擊動畫
+    if (stageEnemy && !stageEnemy.classList.contains("is-hidden")) {
+      stageEnemy.classList.remove("enemy-attack");
+      void stageEnemy.offsetWidth;
+      stageEnemy.classList.add("enemy-attack");
+    }
+
+    // 0.22s 受擊彈飛與音效
+    activeAnimTimer = scheduleStageTimer(() => {
+      playWrongSound();
+      triggerStageShake();
+      marioChar.classList.remove("mario-arc-jump", "mario-hurt-knockback", "mini-hop", "jumping", "running");
+      void marioChar.offsetWidth;
+      setHeroPose("hurt");
+      marioChar.classList.add("mario-hurt-knockback");
+      showHeroReaction(pres.hurtText, "incorrect", 1000);
+
+      const heroX = getStepCenterX(currentStepInStage);
+      spawnArcadePopup("💔 -1", heroX !== null ? heroX : 120, 118, "hurt");
+
+      // 更新愛心顯示
+      heartBox.innerHTML = "";
+      for (let i = 0; i < hearts; i++) {
+        heartBox.innerHTML += '<span class="heart">❤️</span>';
+      }
+
+      const currentStepEl = steppedPath.querySelector(`.step[data-step="${currentStepInStage}"]`);
+      if (currentStepEl) spawnPopItem(currentStepEl, "💥");
+    }, 220);
+
+    activeFeedbackTimer = scheduleStageTimer(() => {
       activeFeedbackTimer = null;
+      if (stageEnemy) stageEnemy.classList.remove("enemy-attack");
+      marioChar.classList.remove("mario-hurt-knockback");
+      setHeroPose("idle");
       if (hearts <= 0) {
         openModal(failModal);
       } else {
         memoText.textContent = currentActiveQuestion.explanation || "請仔細審題，注意題目中的關鍵字喔！";
         openModal(memoModal);
       }
-    }, 800);
+    }, 900);
   }
 }
 
@@ -707,6 +1125,8 @@ function handleStageComplete() {
 function advanceToNextStage() {
   currentStageIndex += 1;
   currentStepInStage = 0;
+  if (goalFlagpole) goalFlagpole.classList.remove("flag-lowered");
+  showHeroReaction("", "correct", 0);
   updateUI();
   renderCurrentQuestion();
   isAnsweringLocked = false;
@@ -751,12 +1171,17 @@ function toggleTeacherFreeze() {
     openModal(teacherFreezeModal);
   } else {
     closeModal(teacherFreezeModal);
+    marioChar.classList.remove("mario-arc-jump", "mario-hurt-knockback", "mini-hop", "jumping", "running");
+    setHeroPose("idle");
+    if (stageEnemy) stageEnemy.classList.remove("enemy-attack");
     if (isAnsweringLocked) {
       if (hearts <= 0) {
         openModal(failModal);
       } else if (currentStepInStage >= 5 || totalAnsweredCount >= targetQCount) {
         handleStageComplete();
       } else {
+        positionEnemyForStep(currentStepInStage);
+        updateUI();
         isAnsweringLocked = false;
         renderCurrentQuestion();
       }

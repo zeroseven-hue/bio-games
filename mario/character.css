@@ -1,17 +1,348 @@
-/* Original stickman anatomy and animations are supplied by style.css. */
-.game-wrapper .mario-character { width: 46px; height: 58px; bottom: 24px; margin-left: -12px; }
-.game-wrapper .stickman-svg { display: block; width: 46px; height: 58px; overflow: visible; }
-.game-wrapper .explorer-shadow { position: absolute; width: 30px; height: 5px; left: 8px; bottom: -1px; border-radius: 50%; background: #183e3b35; pointer-events: none; }
-.game-wrapper .explorer-reaction {
-  position: absolute; left: 50%; bottom: calc(100% + 2px); translate: -50% 0;
-  min-width: 54px; padding: 4px 8px; border: 1px solid #92ac7d; border-radius: 8px 8px 8px 0;
-  background: #fffbe5; color: #23462f; text-align: center;
-  font-size: 12px; font-weight: 800; white-space: nowrap; opacity: 0; pointer-events: none;
+/* Mario Bio-Quest Painted Sprite Hero & 4-Stage Enemies (v4.0) */
+
+/* ==========================================================================
+   Hero Sprite Actor (assets/hero-atlas.webp: 4 poses x 256px)
+   0%: idle | 33.333%: run | 66.666%: jump-punch | 100%: hurt recoil
+   ========================================================================== */
+.game-wrapper .mario-character {
+  position: absolute;
+  left: var(--hero-x, 12%);
+  bottom: 26px;
+  width: 82px;
+  height: 82px;
+  margin-left: 0;
+  transform: translateX(-50%);
+  transition: left 0.34s cubic-bezier(0.22, 0.85, 0.32, 1);
+  z-index: 6;
+  filter: none;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
 }
-.game-wrapper .mario-character[data-feedback] .explorer-reaction { opacity: 1; }
-.game-wrapper .mario-character[data-feedback="incorrect"] .explorer-reaction { color: #7d3b2d; border-color: #cba08a; }
+
+.game-wrapper .hero-sprite-rig {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% 94%;
+  will-change: transform;
+}
+
+.game-wrapper .hero-sprite {
+  width: 100%;
+  height: 100%;
+  background-image: url('assets/hero-atlas.webp');
+  background-size: 400% 100%;
+  background-repeat: no-repeat;
+  background-position: 0% 0%;
+  filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.32));
+}
+
+/* Pose switching */
+.game-wrapper .mario-character[data-pose="idle"] .hero-sprite {
+  background-position: 0% 0%;
+}
+.game-wrapper .mario-character[data-pose="run"] .hero-sprite {
+  background-position: 33.333% 0%;
+}
+.game-wrapper .mario-character[data-pose="jump"] .hero-sprite {
+  background-position: 66.666% 0%;
+}
+.game-wrapper .mario-character[data-pose="hurt"] .hero-sprite {
+  background-position: 100% 0%;
+}
+
+/* Soft golden star aura when combo streak >= 3 */
+.game-wrapper .mario-character[data-streak="super"] .hero-sprite {
+  filter: drop-shadow(0 0 8px rgba(250, 204, 21, 0.9)) drop-shadow(0 3px 3px rgba(0, 0, 0, 0.28));
+}
+
+/* Ground contact shadow shrinks & fades inversely with jump height */
+.game-wrapper .explorer-shadow {
+  position: absolute;
+  left: 50%;
+  bottom: -2px;
+  transform: translateX(-50%);
+  width: 44px;
+  height: 10px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(15, 23, 42, 0.42) 0%, rgba(15, 23, 42, 0) 75%);
+  pointer-events: none;
+  transform-origin: center;
+}
+
+/* Idle gentle breathing */
+.game-wrapper .mario-character[data-pose="idle"]:not(.mario-arc-jump):not(.mario-hurt-knockback):not(.mini-hop) .hero-sprite-rig {
+  animation: heroIdleBreath 2.6s ease-in-out infinite;
+}
+
+@keyframes heroIdleBreath {
+  0%, 100% { transform: translateY(0) scale(1, 1); }
+  50% { transform: translateY(-2px) scale(1.02, 0.985); }
+}
+
+/* Energetic forward sprint bob */
+.game-wrapper .mario-character[data-pose="run"]:not(.mario-arc-jump) .hero-sprite-rig {
+  animation: heroSprintBob 0.18s ease-in-out infinite alternate;
+}
+
+@keyframes heroSprintBob {
+  0% { transform: translateY(0) rotate(3deg) scale(1.02, 0.98); }
+  100% { transform: translateY(-6px) rotate(6deg) scale(0.98, 1.03); }
+}
+
+/* True Mario parabolic jump-to-block arc (override legacy style.css jump) */
+.game-wrapper .mario-character.jumping {
+  animation: none !important;
+}
+
+.game-wrapper .mario-character.mario-arc-jump .hero-sprite-rig {
+  animation: marioArcJump 0.62s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+.game-wrapper .mario-character.mario-arc-jump .explorer-shadow {
+  animation: marioJumpShadow 0.62s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+@keyframes marioArcJump {
+  0%   { transform: translateY(0) scale(1.1, 0.88) rotate(-2deg); }
+  12%  { transform: translateY(2px) scale(1.14, 0.82) rotate(0deg); }
+  44%  { transform: translateY(var(--jump-height, -76px)) scale(0.93, 1.08) rotate(3deg); }
+  53%  { transform: translateY(calc(var(--jump-height, -76px) + 3px)) scale(1.05, 0.96) rotate(2deg); }
+  84%  { transform: translateY(0) scale(0.96, 1.05) rotate(-1deg); }
+  92%  { transform: translateY(2px) scale(1.12, 0.86) rotate(0deg); }
+  100% { transform: translateY(0) scale(1, 1) rotate(0deg); }
+}
+
+@keyframes marioJumpShadow {
+  0%, 100% { transform: translateX(-50%) scaleX(1); opacity: 0.9; }
+  44%, 53% { transform: translateX(-50%) scaleX(0.45); opacity: 0.32; }
+  92% { transform: translateX(-50%) scaleX(1.12); opacity: 1; }
+}
+
+/* Cute idle mini-hop when tapping the hero */
+.game-wrapper .mario-character.mini-hop .hero-sprite-rig {
+  animation: heroMiniHop 0.42s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+.game-wrapper .mario-character.mini-hop .explorer-shadow {
+  animation: heroMiniShadow 0.42s ease-out both;
+}
+@keyframes heroMiniHop {
+  0% { transform: translateY(0) scale(1.08, 0.9); }
+  45% { transform: translateY(-34px) scale(0.95, 1.06); }
+  85% { transform: translateY(0) scale(1.08, 0.9); }
+  100% { transform: translateY(0) scale(1, 1); }
+}
+@keyframes heroMiniShadow {
+  0%, 100% { transform: translateX(-50%) scaleX(1); opacity: 0.85; }
+  45% { transform: translateX(-50%) scaleX(0.6); opacity: 0.4; }
+}
+
+/* Hurt recoil knockback + classic arcade brief invincibility blink */
+.game-wrapper .mario-character.mario-hurt-knockback .hero-sprite-rig {
+  animation: marioHurtKnockback 0.62s ease-out both;
+}
+
+@keyframes marioHurtKnockback {
+  0%   { transform: translate(0, 0) rotate(0deg); opacity: 1; }
+  20%  { transform: translate(-18px, -22px) rotate(-14deg); opacity: 0.55; }
+  40%  { transform: translate(-24px, 0) rotate(-10deg); opacity: 1; }
+  60%  { transform: translate(-12px, -6px) rotate(-4deg); opacity: 0.6; }
+  80%  { transform: translate(-4px, 0) rotate(0deg); opacity: 1; }
+  100% { transform: translate(0, 0) rotate(0deg); opacity: 1; }
+}
+
+/* Hero Speech Reaction Bubble */
+.game-wrapper .explorer-reaction {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 4px);
+  translate: -50% 0;
+  padding: 4px 10px;
+  border: 2px solid #16a34a;
+  border-radius: 999px;
+  background: #fffef5;
+  color: #14532d;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 900;
+  white-space: nowrap;
+  opacity: 0;
+  transform: scale(0.8);
+  transition: opacity 0.18s ease, transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+  pointer-events: none;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.18);
+  z-index: 12;
+}
+
+.game-wrapper .mario-character[data-feedback] .explorer-reaction {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.game-wrapper .mario-character[data-feedback="incorrect"] .explorer-reaction {
+  color: #7f1d1d;
+  background: #fef2f2;
+  border-color: #dc2626;
+}
+
+.game-wrapper .mario-character[data-feedback="tip"] .explorer-reaction {
+  color: #78350f;
+  background: #fef9c3;
+  border-color: #d97706;
+}
+
+/* ==========================================================================
+   4-Stage Interactive Enemy Sprite (assets/enemies-atlas.webp: 4 x 256px)
+   0%: Forest Shroom | 33.333%: Cave Rat | 66.666%: Pufferfish | 100%: Lava Imp
+   ========================================================================== */
+.game-wrapper .stage-enemy {
+  position: absolute;
+  left: var(--enemy-x, 58%);
+  bottom: 26px;
+  width: 62px;
+  height: 62px;
+  transform: translateX(-50%);
+  transition: left 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+  z-index: 5;
+  pointer-events: none;
+}
+
+.game-wrapper .stage-enemy.is-hidden {
+  opacity: 0;
+  transform: translateX(-50%) scale(0.5);
+}
+
+.game-wrapper .enemy-sprite-rig {
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% 92%;
+}
+
+.game-wrapper .enemy-sprite {
+  width: 100%;
+  height: 100%;
+  background-image: url('assets/enemies-atlas.webp');
+  background-size: 400% 100%;
+  background-repeat: no-repeat;
+  background-position: 0% 0%;
+  filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.34));
+}
+
+.game-wrapper .stage-enemy[data-enemy="0"] .enemy-sprite { background-position: 0% 0%; }
+.game-wrapper .stage-enemy[data-enemy="1"] .enemy-sprite { background-position: 33.333% 0%; }
+.game-wrapper .stage-enemy[data-enemy="2"] .enemy-sprite { background-position: 66.666% 0%; }
+.game-wrapper .stage-enemy[data-enemy="3"] .enemy-sprite { background-position: 100% 0%; }
+
+.game-wrapper .enemy-shadow {
+  position: absolute;
+  left: 50%;
+  bottom: -2px;
+  transform: translateX(-50%);
+  width: 40px;
+  height: 8px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(15, 23, 42, 0.4) 0%, transparent 75%);
+}
+
+/* Patrol ambient motion per stage enemy */
+.game-wrapper .stage-enemy[data-enemy="0"]:not(.enemy-defeated):not(.enemy-attack) .enemy-sprite-rig {
+  animation: enemyWaddle 0.65s ease-in-out infinite alternate;
+}
+.game-wrapper .stage-enemy[data-enemy="1"]:not(.enemy-defeated):not(.enemy-attack) .enemy-sprite-rig {
+  animation: enemyScurry 0.36s ease-in-out infinite alternate;
+}
+.game-wrapper .stage-enemy[data-enemy="2"]:not(.enemy-defeated):not(.enemy-attack) .enemy-sprite-rig {
+  animation: enemyFloat 2.1s ease-in-out infinite;
+}
+.game-wrapper .stage-enemy[data-enemy="3"]:not(.enemy-defeated):not(.enemy-attack) .enemy-sprite-rig {
+  animation: enemyFlameBob 1.3s ease-in-out infinite;
+}
+
+@keyframes enemyWaddle {
+  0% { transform: translateX(-4px) rotate(-5deg); }
+  100% { transform: translateX(4px) rotate(5deg); }
+}
+@keyframes enemyScurry {
+  0% { transform: translateX(-6px) translateY(0) scaleX(1); }
+  100% { transform: translateX(6px) translateY(-2px) scaleX(1.04); }
+}
+@keyframes enemyFloat {
+  0%, 100% { transform: translateY(-10px) rotate(-3deg); }
+  50% { transform: translateY(-26px) rotate(3deg); }
+}
+@keyframes enemyFlameBob {
+  0%, 100% { transform: translateY(0) scale(1, 1); }
+  50% { transform: translateY(-8px) scale(0.96, 1.07); }
+}
+
+/* Wrong answer: enemy lunges aggressively left toward hero */
+.game-wrapper .stage-enemy.enemy-attack .enemy-sprite-rig {
+  animation: enemyAttackLunge 0.56s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.game-wrapper .stage-enemy[data-enemy="2"].enemy-attack .enemy-sprite-rig {
+  animation: pufferInflateAttack 0.56s ease-out both;
+}
+
+@keyframes enemyAttackLunge {
+  0%   { transform: translateX(0) scale(1); }
+  22%  { transform: translateX(10px) scale(1.1, 0.92); }
+  55%  { transform: translateX(-56px) translateY(-12px) scale(1.18); }
+  100% { transform: translateX(0) scale(1); }
+}
+
+@keyframes pufferInflateAttack {
+  0%   { transform: translateY(-12px) scale(1); }
+  35%  { transform: translateX(-36px) translateY(-16px) scale(1.48); }
+  70%  { transform: translateX(-48px) translateY(-12px) scale(1.36); }
+  100% { transform: translateY(-12px) scale(1); }
+}
+
+/* Correct answer: 4 distinct defeat choreographies */
+.game-wrapper .stage-enemy.enemy-stomped .enemy-sprite-rig {
+  animation: enemyStompFlat 0.62s ease-out both;
+}
+@keyframes enemyStompFlat {
+  0%   { transform: scale(1, 1); opacity: 1; }
+  25%  { transform: scale(1.45, 0.28) translateY(10px); opacity: 1; }
+  65%  { transform: scale(1.35, 0.22) translateY(12px); opacity: 0.9; }
+  100% { transform: scale(1.2, 0.1) translateY(14px); opacity: 0; }
+}
+
+.game-wrapper .stage-enemy.enemy-spun .enemy-sprite-rig {
+  animation: enemySpinOut 0.65s ease-out both;
+}
+@keyframes enemySpinOut {
+  0%   { transform: translate(0, 0) rotate(0deg) scale(1); opacity: 1; }
+  45%  { transform: translate(26px, -32px) rotate(360deg) scale(0.9); opacity: 1; }
+  100% { transform: translate(58px, -10px) rotate(720deg) scale(0.25); opacity: 0; }
+}
+
+.game-wrapper .stage-enemy.enemy-bubbled .enemy-sprite-rig {
+  animation: enemyBubbleFloat 0.68s ease-out both;
+}
+@keyframes enemyBubbleFloat {
+  0%   { transform: translateY(-12px) scale(1); opacity: 1; }
+  35%  { transform: translate(18px, -38px) scale(0.9) rotate(12deg); opacity: 1; }
+  100% { transform: translate(40px, -96px) scale(0.45) rotate(-18deg); opacity: 0; }
+}
+
+.game-wrapper .stage-enemy.enemy-extinguished .enemy-sprite-rig {
+  animation: enemyExtinguish 0.65s ease-out both;
+}
+@keyframes enemyExtinguish {
+  0%   { transform: scale(1); filter: brightness(1.3); opacity: 1; }
+  35%  { transform: scale(1.18, 0.65); filter: grayscale(0.75) brightness(0.9); opacity: 0.9; }
+  100% { transform: scale(0.25) translateY(-18px); filter: grayscale(1); opacity: 0; }
+}
+
+/* SVG item polish inside blocks & popups */
 .game-wrapper .quest-item { display: inline-block; width: 100%; height: 100%; object-fit: contain; }
 .game-wrapper .q-block > .quest-item { width: 34px; height: 34px; }
-.game-wrapper .pop-item-anim > .quest-item { width: 36px; height: 36px; }
+.game-wrapper .pop-item-anim > .quest-item { width: 38px; height: 38px; }
 
-@media (max-width:600px) { .game-wrapper .q-block > .quest-item { width: 28px; height: 28px; } }
+@media (max-width: 600px) {
+  .game-wrapper .mario-character { width: 62px; height: 62px; bottom: 26px; }
+  .game-wrapper .stage-enemy { width: 46px; height: 46px; bottom: 26px; }
+  .game-wrapper .q-block > .quest-item { width: 26px; height: 26px; }
+}

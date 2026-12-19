@@ -1,13 +1,204 @@
-/* Decorative effects only; original stickman animation is unchanged. */
-.game-wrapper .q-block:not(.bumped):not(.do-bump):not(.castle-block) { animation: cute-block-float 3.6s ease-in-out infinite; }
-.game-wrapper .step:nth-child(even) .q-block { animation-delay: -.9s; }
-.game-wrapper .cute-burst { position: absolute; left: 50%; top: 35%; width: 0; height: 0; pointer-events: none; z-index: 8; }
-.game-wrapper .cute-spark { position: absolute; width: 7px; height: 7px; background: var(--spark-color, #f5ce6b); border: 1px solid #ad853c; border-radius: 2px; animation: cute-spark .65s ease-out both; }
-.game-wrapper .cute-confetti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; border-radius: inherit; }
-.game-wrapper .cute-confetti i { position: absolute; left: var(--x); top: -14px; width: 7px; height: 12px; background: var(--spark-color); animation: cute-confetti 1.4s ease-out both; animation-delay: var(--delay); }
-.game-wrapper .clear-box, .game-wrapper .cert-card { position: relative; }
-@keyframes cute-block-float { 0%,100% { translate: 0 0; } 50% { translate: 0 -3px; } }
-@keyframes cute-spark { from { transform: translate(0,0) rotate(0); opacity: 1; } to { transform: translate(var(--dx),var(--dy)) rotate(100deg) scale(.3); opacity: 0; } }
-@keyframes cute-confetti { from { transform: translateY(0) rotate(0); opacity: 0; } 15% { opacity: 1; } to { transform: translateY(260px) rotate(260deg); opacity: 0; } }
+/* Mario Bio-Quest Decorative FX, Arcade Popups & Pause-on-Freeze (v4.0) */
 
-@media (prefers-reduced-motion: reduce) { .game-wrapper .cute-spark, .game-wrapper .cute-confetti { display: none; } .game-wrapper .q-block { animation: none !important; } }
+.game-wrapper .stage-fx-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 15;
+}
+
+/* Gentle float on un-hit ? blocks */
+.game-wrapper .q-block:not(.bumped):not(.do-bump):not(.castle-block):not(.start-marker) {
+  animation: cute-block-float 2.8s ease-in-out infinite;
+}
+.game-wrapper .step:nth-child(even) .q-block {
+  animation-delay: -0.9s;
+}
+@keyframes cute-block-float {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -4px; }
+}
+
+/* Pop-out coin / mushroom above bumped block */
+.game-wrapper .pop-item-anim {
+  position: absolute;
+  left: 50%;
+  bottom: 162px;
+  translate: -50% 0;
+  font-size: 2rem;
+  pointer-events: none;
+  animation: popCoinArc 0.72s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  z-index: 14;
+}
+
+@keyframes popCoinArc {
+  0%   { opacity: 1; transform: translateY(0) scale(0.75) rotateY(0deg); }
+  45%  { opacity: 1; transform: translateY(-64px) scale(1.25) rotateY(360deg); }
+  100% { opacity: 0; transform: translateY(-86px) scale(0.95) rotateY(720deg); }
+}
+
+/* Golden impact ring when hitting a ? block */
+.game-wrapper .block-hit-ring {
+  position: absolute;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 3px solid #fde047;
+  box-shadow: 0 0 12px rgba(250, 204, 21, 0.8);
+  transform: translate(-50%, -50%) scale(0.4);
+  animation: blockHitRing 0.42s ease-out forwards;
+}
+
+@keyframes blockHitRing {
+  0%   { opacity: 1; transform: translate(-50%, -50%) scale(0.4); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(2.4); }
+}
+
+/* Arcade floating score / combo / hurt popups */
+.game-wrapper .arcade-popup {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  font-family: "Segoe UI", system-ui, sans-serif;
+  font-size: 16px;
+  font-weight: 900;
+  color: #fef08a;
+  text-shadow: 0 2px 0 #78350f, 1px 1px 0 #78350f, -1px -1px 0 #78350f, 0 4px 10px rgba(0, 0, 0, 0.35);
+  white-space: nowrap;
+  animation: arcadePopupRise 0.95s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.game-wrapper .arcade-popup.combo {
+  font-size: 19px;
+  color: #ffedd5;
+  text-shadow: 0 2px 0 #9a3412, 1px 1px 0 #9a3412, -1px -1px 0 #9a3412, 0 4px 12px rgba(154, 52, 18, 0.45);
+}
+
+.game-wrapper .arcade-popup.hurt {
+  font-size: 17px;
+  color: #fecaca;
+  text-shadow: 0 2px 0 #7f1d1d, 1px 1px 0 #7f1d1d, -1px -1px 0 #7f1d1d;
+}
+
+@keyframes arcadePopupRise {
+  0%   { opacity: 0; transform: translate(-50%, -20%) scale(0.75); }
+  20%  { opacity: 1; transform: translate(-50%, -55%) scale(1.15); }
+  80%  { opacity: 1; transform: translate(-50%, -130%) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -165%) scale(0.9); }
+}
+
+/* Boot dust puffs on sprint takeoff & landing */
+.game-wrapper .dust-puff {
+  position: absolute;
+  width: 11px;
+  height: 9px;
+  border-radius: 50%;
+  background: rgba(254, 249, 231, 0.85);
+  transform: translate(-50%, -50%);
+  animation: dustPuffOut 0.42s ease-out forwards;
+}
+
+@keyframes dustPuffOut {
+  0%   { opacity: 0.9; transform: translate(-50%, -50%) scale(0.6); }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--dx, -16px)), calc(-50% + var(--dy, -12px))) scale(1.8); }
+}
+
+/* Spark / bubble / steam bursts */
+.game-wrapper .cute-burst {
+  position: absolute;
+  left: 50%;
+  top: 40%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  z-index: 12;
+}
+.game-wrapper .cute-spark {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  background: var(--spark-color, #fde047);
+  border: 1.5px solid #92400e;
+  border-radius: 2px;
+  animation: cute-spark 0.65s ease-out both;
+}
+.game-wrapper .cute-confetti {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  border-radius: inherit;
+}
+.game-wrapper .cute-confetti i {
+  position: absolute;
+  left: var(--x);
+  top: -14px;
+  width: 8px;
+  height: 13px;
+  border-radius: 2px;
+  background: var(--spark-color);
+  animation: cute-confetti 1.4s ease-out both;
+  animation-delay: var(--delay);
+}
+
+/* Flagpole celebratory fireworks */
+.game-wrapper .stage-firework {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+.game-wrapper .stage-firework i {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--fw-color, #fde047);
+  box-shadow: 0 0 8px var(--fw-color, #fde047);
+  animation: fireworkBurst 0.85s ease-out forwards;
+}
+
+@keyframes fireworkBurst {
+  0%   { opacity: 1; transform: translate(0, 0) scale(1); }
+  100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(0.25); }
+}
+
+.game-wrapper .clear-box,
+.game-wrapper .cert-card {
+  position: relative;
+}
+
+@keyframes cute-spark {
+  from { transform: translate(0, 0) rotate(0); opacity: 1; }
+  to   { transform: translate(var(--dx), var(--dy)) rotate(120deg) scale(0.3); opacity: 0; }
+}
+@keyframes cute-confetti {
+  from { transform: translateY(0) rotate(0); opacity: 0; }
+  15%  { opacity: 1; }
+  to   { transform: translateY(280px) rotate(280deg); opacity: 0; }
+}
+
+/* Pause ALL stage animations cleanly when teacher freeze modal is open */
+.game-wrapper:has(#teacherFreezeModal:not(.hidden)) .mario-stage-scene *,
+.game-wrapper:has(#teacherFreezeModal:not(.hidden)) .mario-stage-scene *::before,
+.game-wrapper:has(#teacherFreezeModal:not(.hidden)) .mario-stage-scene *::after {
+  animation-play-state: paused !important;
+}
+
+@media (max-width: 600px) {
+  .game-wrapper .pop-item-anim { bottom: 132px; font-size: 1.65rem; }
+  .game-wrapper .arcade-popup { font-size: 14px; }
+  .game-wrapper .arcade-popup.combo { font-size: 16px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .game-wrapper .cute-spark,
+  .game-wrapper .cute-confetti,
+  .game-wrapper .dust-puff,
+  .game-wrapper .stage-firework,
+  .game-wrapper .block-hit-ring {
+    display: none;
+  }
+  .game-wrapper .q-block {
+    animation: none !important;
+  }
+}
