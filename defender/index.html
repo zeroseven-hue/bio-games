@@ -6,34 +6,60 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <title>生物小蜜蜂：星際防衛隊 V6.0 (Bio Defender)</title>
-  <link rel="stylesheet" href="style.css?v=6.0" />
+  <title>生物小蜜蜂：星際防衛隊 V7.0 (Bio Defender)</title>
+  <link rel="stylesheet" href="style.css?v=20261220_v3" />
 </head>
 <body>
 
   <div id="game-container">
-    <div class="masthead">
+    <!-- Row 1：星艦指揮列（品牌 ＋ 單元切換 ＋ 教師工具） -->
+    <div class="command-bar">
       <div class="brand">
         <span class="brand-symbol" aria-hidden="true">🛸</span>
-        <div>
-          <p class="eyebrow">BIO DEFENDER · SCIENCE MISSION</p>
+        <div class="brand-text">
+          <p class="eyebrow">BIO DEFENDER · V7.0</p>
           <h1>生物星際防衛隊</h1>
         </div>
       </div>
-      <span class="live-tag">星艦通訊 · 已連線</span>
+
+      <div class="unit-picker">
+        <span class="unit-title" id="unit-display-name" title="目前挑戰單元">📚 載入題庫中...</span>
+        <select aria-label="挑戰單元" id="unit-select" class="styled-select" onchange="onUnitChange(this.value)">
+          <option value="">載入單元清單中...</option>
+        </select>
+      </div>
+
+      <div class="header-tools">
+        <button type="button" class="btn-tool btn-zoom" id="btn-zoom" onclick="toggleZoom()" title="放大題目字體">🔍 放大</button>
+        <button type="button" class="btn-tool btn-freeze" id="btn-freeze" onclick="togglePause()" title="老師講解全場凍結 (快捷鍵：P)">⏸️ 暫停</button>
+        <button type="button" class="btn-sound" id="sound-btn" onclick="toggleSound()" title="切換音效">🔊</button>
+      </div>
     </div>
 
-    <!-- 頂部 HUD 資訊列 (支援 20 分鐘課堂活動節奏) -->
-    <header>
-      <div class="hud-item">🛡️ 護盾 <span id="lives-val">3</span></div>
-      <div class="hud-item">🏆 戰分 <span id="score-val">0</span></div>
-      <div class="hud-item">🔥 連擊 <span id="combo-val">0</span></div>
-      <div class="hud-item hud-session" title="課堂活動進行時間">⏱️ 歷時 <span id="session-time-val">00:00</span></div>
-      <div class="hud-item hud-round" title="20分鐘累計挑戰輪數">🛸 第 <span id="round-val">1</span> 輪</div>
-      <div class="header-tools">
-        <button type="button" class="btn-tool btn-zoom" id="btn-zoom" onclick="toggleZoom()" title="放大題目字體">🔍 放大題目</button>
-        <button type="button" class="btn-tool btn-freeze" id="btn-freeze" onclick="togglePause()" title="老師講解全場凍結 (快捷鍵：P)">⏸️ 暫停講解</button>
-        <button type="button" class="btn-sound" id="sound-btn" onclick="toggleSound()">🔊 音效</button>
+    <!-- Row 2：精簡 HUD 戰術數據列 -->
+    <header class="hud-bar">
+      <div class="hud-item hud-shields" id="hud-shields" title="護盾耐久度">
+        <span class="hud-visual" id="shields-visual" aria-hidden="true">🛡️🛡️🛡️</span>
+        <span class="hud-num" id="lives-val">3</span>
+      </div>
+      <div class="hud-item hud-score" title="累計戰分">
+        <span class="hud-label">🏆 戰分</span>
+        <span class="hud-num" id="score-val">0</span>
+      </div>
+      <div class="hud-item hud-combo" id="hud-combo" title="連續答對數">
+        <span class="hud-label">🔥 連擊</span>
+        <span class="hud-num" id="combo-val">0</span>
+        <em id="fever-badge" class="fever-pill" aria-hidden="true"></em>
+      </div>
+      <div class="hud-item hud-rank" title="目前艦隊階級">
+        <span class="hud-rank-text" id="rank-val">🌱 實習領航員</span>
+      </div>
+      <div class="hud-item hud-round" title="累計挑戰輪數">
+        <span class="hud-label">🛸 第 <span class="hud-num" id="round-val">1</span> 輪</span>
+      </div>
+      <div class="hud-item hud-session" title="課堂活動進行時間">
+        <span class="hud-label">⏱️</span>
+        <span class="hud-num" id="session-time-val">00:00</span>
       </div>
     </header>
 
@@ -43,20 +69,12 @@
         <div class="pause-icon">👨‍🏫</div>
         <h2>全場暫停 · 老師重點講解</h2>
         <p>作答計時、戰機巡航與星際音效已全數凍結！<br>請全班抬頭看黑板，專心聆聽老師重點解說。</p>
-        <button type="button" class="primary-btn" onclick="togglePause(false)" style="margin-top: 18px; max-width: 220px; margin-left: auto; margin-right: auto;">▶️ 解除凍結，繼續任務</button>
+        <button type="button" class="primary-btn" onclick="togglePause(false)">▶️ 解除凍結，繼續任務</button>
       </div>
     </div>
 
-    <!-- 📚 單元切換列 (動態載入中央題庫) -->
-    <div class="unit-bar">
-      <span class="unit-title" id="unit-display-name">📚 載入題庫單元中...</span>
-      <select aria-label="挑戰單元" id="unit-select" class="styled-select" onchange="onUnitChange(this.value)">
-        <option value="">載入單元清單中...</option>
-      </select>
-    </div>
-
-    <!-- 上方生物題目閱讀板 (教室抗眩光護眼明亮版) -->
-    <div id="question-panel">
+    <!-- 上方生物題目閱讀板（教室抗眩光護眼明亮冰川白） -->
+    <section id="question-panel" aria-label="生物題目區">
       <div class="question-meta">
         <span id="question-progress">MISSION / 1 · 10</span>
         <span id="session-stats-tag">第 1 輪 · 累計答對 0 題</span>
@@ -66,31 +84,43 @@
         <div class="time-bar-fill" id="time-fill"></div>
       </div>
       <div id="q-text">戰機通訊系統連線中...</div>
-      <div class="options-grid" onclick="onOptionGridClick()" title="題目情報看板">
-        <div class="opt-card A" id="opt-A">A. --</div>
-        <div class="opt-card B" id="opt-B">B. --</div>
-        <div class="opt-card C" id="opt-C">C. --</div>
-        <div class="opt-card D" id="opt-D">D. --</div>
+      <div class="options-grid" role="group" aria-label="選項鎖定航道">
+        <button type="button" class="opt-card A" id="opt-A" onclick="lockOptionLane('A')">
+          <span class="opt-key">A</span>
+          <span class="opt-body">--</span>
+        </button>
+        <button type="button" class="opt-card B" id="opt-B" onclick="lockOptionLane('B')">
+          <span class="opt-key">B</span>
+          <span class="opt-body">--</span>
+        </button>
+        <button type="button" class="opt-card C" id="opt-C" onclick="lockOptionLane('C')">
+          <span class="opt-key">C</span>
+          <span class="opt-body">--</span>
+        </button>
+        <button type="button" class="opt-card D" id="opt-D" onclick="lockOptionLane('D')">
+          <span class="opt-key">D</span>
+          <span class="opt-body">--</span>
+        </button>
       </div>
-      <div class="question-note">🎮 <b>星際作答：</b>直接戳天上的外星怪開火，或拖曳戰機瞄準後放手射擊！</div>
-    </div>
+    </section>
 
-    <!-- 戰鬥主畫布 -->
+    <!-- 戰鬥主畫布（深空生醫星雲舞台） -->
     <div id="canvas-wrap">
-      <span class="arena-label">SECTOR 07 / 生物觀測星域</span>
-      <canvas id="gameCanvas" aria-label="戰機射擊區：點按發射，拖曳移動。亦可使用答案卡或鍵盤。"></canvas>
+      <span class="arena-label" id="arena-label">SECTOR 07 / 生物觀測星域</span>
+      <canvas id="gameCanvas" aria-label="戰機射擊區：直接點擊外星怪獸開火，拖曳戰機瞄準放手射擊，或點選選項卡鎖定航道。"></canvas>
       <div id="combat-feedback" role="status" aria-live="polite"></div>
-      <span class="arena-status">守住好奇心 · 用知識突破星際</span>
+      <span class="arena-status" id="arena-status">點選選項卡鎖定航道 · 直接戳怪獸開火！</span>
       <div id="hint-banner" role="status" aria-live="polite"></div>
     </div>
 
     <div class="mission-progress" aria-hidden="true"><span id="mission-fill"></span></div>
     <footer class="control-guide">
-      <span><strong>快捷鎖定</strong> <kbd>A</kbd><kbd>B</kbd><kbd>C</kbd><kbd>D</kbd> 或 <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>4</kbd>　<strong>移動</strong> ← → 或拖曳　<strong>發射</strong> 空白鍵　<strong>凍結</strong> <kbd>P</kbd></span>
-      <span>載具觸控：直接戳怪開火 · 滑動瞄準放手射擊</span>
+      <span><strong>鎖定航道</strong> 點選項卡 · <strong>射擊</strong> 戳怪獸 / <kbd>A</kbd><kbd>B</kbd><kbd>C</kbd><kbd>D</kbd> / <kbd>1</kbd>-<kbd>4</kbd> / <kbd>Space</kbd> · <strong>移動</strong> ← → 或拖曳 · <strong>暫停</strong> <kbd>P</kbd></span>
+      <span class="guide-touch">攔截生物孢子額外 +5 分 ⚡</span>
     </footer>
 
-    <!-- 彈窗 1：降級身分備查（主要由通用 score-submit-modal.js?v=20261220_v2"modal-overlay" id="start-modal" style="display: none;">
+    <!-- 彈窗 1：降級身分備查（主要由通用 score-submit-modal.js 接管，保留完整 DOM 備援） -->
+    <div class="modal-overlay" id="start-modal" style="display: none;">
       <div class="modal-card">
         <div class="launch-art">
           <svg viewBox="0 0 100 100" aria-hidden="true">
@@ -110,21 +140,23 @@
         <div class="mission-rules">
           <div><strong>3 格</strong>護盾防護</div>
           <div><strong>25 秒</strong>每題挑戰</div>
-          <div><strong>連擊</strong>答對累積加分</div>
+          <div><strong>FEVER</strong>連擊進化</div>
         </div>
         <p style="font-size: 13px; color: #475569; margin-bottom: 10px;">
-          請核對您的學生身分（班級純數字 701~710，座號 01~35，真實中文姓名）：
+          請核對您的學生身分（班級 701~710 / 7甲~7丙，座號 01~35，真實中文姓名）：
         </p>
-        <div style="display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap;">
-          <select aria-label="班級" id="user-class" class="styled-select" style="flex: 1; min-width: 100px;">
+        <div class="fallback-id-row">
+          <select aria-label="班級" id="user-class" class="styled-select">
             <option value="701">701</option><option value="702">702</option>
             <option value="703">703</option><option value="704">704</option>
             <option value="705">705</option><option value="706">706</option>
             <option value="707">707</option><option value="708">708</option>
             <option value="709">709</option><option value="710">710</option>
+            <option value="七甲">7甲</option><option value="七乙">7乙</option>
+            <option value="七丙">7丙</option>
           </select>
 
-          <select aria-label="座號" id="user-seat" class="styled-select" style="flex: 1; min-width: 90px;">
+          <select aria-label="座號" id="user-seat" class="styled-select">
             <option value="01">01</option><option value="02">02</option><option value="03">03</option><option value="04">04</option><option value="05">05</option>
             <option value="06">06</option><option value="07">07</option><option value="08">08</option><option value="09">09</option><option value="10">10</option>
             <option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option>
@@ -134,26 +166,44 @@
             <option value="31">31</option><option value="32">32</option><option value="33">33</option><option value="34">34</option><option value="35">35</option>
           </select>
 
-          <input type="text" aria-label="真實姓名" autocomplete="name" id="user-name" placeholder="真實姓名 (勿填暱稱)" style="flex: 1.5; min-width: 130px;" required />
+          <input type="text" aria-label="真實姓名" autocomplete="name" id="user-name" placeholder="真實姓名 (勿填暱稱)" required />
         </div>
 
         <div style="text-align: left; margin-bottom: 12px;">
-          <label style="font-size: 12px; color: #64748b; font-weight:700;">選擇生物挑戰單元 (中央動態題庫)：</label>
+          <label for="modal-unit-select" style="font-size: 12px; color: #64748b; font-weight:700;">選擇生物挑戰單元 (中央動態題庫)：</label>
           <select aria-label="教師指定題庫" id="modal-unit-select" class="styled-select" onchange="onUnitChange(this.value)">
             <option value="">載入單元清單中...</option>
           </select>
         </div>
         <div id="load-error" role="alert"></div>
-        <button id="load-retry" style="display:none" onclick="initializeDefender()">重新載入題庫清單</button>
-        <button class="primary-btn" id="launch-button" onclick="startMission()">啟動戰機 · 進入任務 →</button>
+        <button type="button" class="primary-btn" id="load-retry" style="display:none" onclick="initializeDefender()">重新載入題庫清單</button>
+        <button type="button" class="primary-btn" id="launch-button" onclick="startMission()">啟動戰機 · 進入任務 →</button>
       </div>
     </div>
 
-    <!-- 彈窗 2：結算防偽證書備查卡片 (三階段結算彈窗底層同步備查) -->
+    <!-- 彈窗 2：結算防偽證書備查卡片（三階段結算彈窗底層同步備查） -->
     <div class="modal-overlay" id="end-modal" style="display: none;">
       <div class="modal-card">
-        <h2 style="color: #0369a1;">🎖️ 星際任務結算報告</h2>
-        <div style="font-size: 16px; font-weight: 800; margin: 8px 0; color: #0284c7;" id="end-rank">評級：達爾文特派員</div>
+        <div class="end-header">
+          <div class="end-stars" id="end-stars" aria-label="任務星等">⭐⭐⭐</div>
+          <h2>🎖️ 星際任務結算報告</h2>
+          <div class="end-rank-pill" id="end-rank">評級：達爾文特派員</div>
+        </div>
+
+        <div class="debrief-grid">
+          <div class="debrief-tile">
+            <span class="debrief-label">答題正確率</span>
+            <strong id="end-accuracy">0%</strong>
+          </div>
+          <div class="debrief-tile">
+            <span class="debrief-label">最高連擊</span>
+            <strong id="end-max-combo">0</strong>
+          </div>
+          <div class="debrief-tile">
+            <span class="debrief-label">孢子攔截</span>
+            <strong id="end-intercepts">0</strong>
+          </div>
+        </div>
 
         <!-- 防偽卡片 (供學生核對) -->
         <div class="cert-card" id="cert-card">
@@ -166,21 +216,21 @@
         </div>
 
         <!-- 主按鈕：叫起通用三階段結算與交卷檢核 -->
-        <button class="primary-btn" id="btnSubmitScoreGas" style="background:linear-gradient(135deg, #0284c7, #0369a1); color:white; font-weight:800; margin-top:14px;" onclick="triggerDefenderGasSubmit()">🚀 查看結算與交卷檢核</button>
-        <button class="primary-btn btn-gold" id="btnCopyCert" onclick="copyCertText()" style="margin-top: 8px; font-size: 0.92rem; padding: 10px;">📋 複製學習紀錄 (斷網備用)</button>
+        <button type="button" class="primary-btn" id="btnSubmitScoreGas" onclick="triggerDefenderGasSubmit()">🚀 查看結算與交卷檢核</button>
+        <button type="button" class="primary-btn btn-gold" id="btnCopyCert" onclick="copyCertText()">📋 複製學習紀錄 (斷網備用)</button>
         <p id="copyStatus" style="font-size: 12px; color: #0284c7; min-height: 18px; margin-top: 4px;"></p>
         <textarea id="copyResult" style="display: none;" readonly aria-label="學習紀錄內容"></textarea>
 
-        <div style="margin-top: 14px; font-size: 13px; color: #334155; font-weight: 700; text-align: left;">錯題觀念回顧清單：</div>
+        <div class="review-heading">錯題觀念回顧清單：</div>
         <div class="review-box" id="review-list"></div>
 
-        <button class="primary-btn" onclick="startMission()" style="margin-top: 12px; background: linear-gradient(135deg, #10b981, #059669); color: white;">🔄 再次出擊</button>
+        <button type="button" class="primary-btn btn-retry" onclick="startMission(0, true)">🔄 再次出擊</button>
       </div>
     </div>
   </div>
 
   <!-- 引入通用成績上傳模組與遊戲邏輯 -->
-  <script src="../score-submit-modal.js?v=20261220_v2"></script>
-  <script src="game.js?v=6.0"></script>
+  <script src="../score-submit-modal.js?v=20261220_v3"></script>
+  <script src="game.js?v=20261220_v3"></script>
 </body>
 </html>
