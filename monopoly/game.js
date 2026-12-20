@@ -136,6 +136,14 @@ const ICEBREAKER_CARDS_PACK = [
   "🎭 【比手畫腳】由組員比出一種生物的動作，全班猜中就能過關！"
 ];
 
+// 內建／推薦包卡牌總表（派卷 #cfg 編碼時自動以短整數索引取代長中文字串，大幅縮短 QR 網址）
+const BUILTIN_CARD_CATALOG = Array.from(new Set([
+  ...DEFAULT_CHANCE_CARDS,
+  ...DEFAULT_DESTINY_CARDS,
+  ...DRAMATIC_DESTINY_PACK,
+  ...ICEBREAKER_CARDS_PACK
+]));
+
 // 10 項總站課堂互動任務
 const NOVELTY_TASKS = [
   "👏 與隔壁隊伍擊掌齊喊：我們是生物大富翁霸主！",
@@ -554,11 +562,17 @@ function normalizeConfigObject(raw) {
     }
   }
 
+  const decodeCardItem = (item) => {
+    if (typeof item === "number" && Number.isInteger(item) && BUILTIN_CARD_CATALOG[item]) {
+      return BUILTIN_CARD_CATALOG[item];
+    }
+    return String(item).trim();
+  };
   const cCards = Array.isArray(raw.c) && raw.c.length > 0
-    ? raw.c.map(s => String(s).trim()).filter(Boolean)
+    ? raw.c.map(decodeCardItem).filter(Boolean)
     : (Array.isArray(raw.chanceCards) && raw.chanceCards.length > 0 ? raw.chanceCards : [...DEFAULT_CHANCE_CARDS]);
   const dCards = Array.isArray(raw.d) && raw.d.length > 0
-    ? raw.d.map(s => String(s).trim()).filter(Boolean)
+    ? raw.d.map(decodeCardItem).filter(Boolean)
     : (Array.isArray(raw.destinyCards) && raw.destinyCards.length > 0 ? raw.destinyCards : [...DEFAULT_DESTINY_CARDS]);
 
   const qm = ["shared", "merge", "custom"].includes(raw.qm || raw.customQMode) ? (raw.qm || raw.customQMode) : "shared";
@@ -582,11 +596,12 @@ function normalizeConfigObject(raw) {
     };
   }).filter(q => q.question && q.options.length >= 2);
 
+  const fallbackUnit = typeof urlParams !== "undefined" ? (urlParams.get("unit") || urlParams.get("file") || "") : "";
   return {
     gameMode: mode,
     activeTeamCount: count,
     timerSeconds: tSec,
-    unit: String(raw.u || raw.unit || ""),
+    unit: String(raw.u || raw.unit || fallbackUnit),
     teamConfigs,
     chanceCards: cCards,
     destinyCards: dCards,
@@ -596,17 +611,24 @@ function normalizeConfigObject(raw) {
   };
 }
 
-function buildCompactShareConfig(cfg) {
+function encodeCardsCompact(cards) {
+  return cards.map(text => {
+    const idx = BUILTIN_CARD_CATALOG.indexOf(text);
+    return idx >= 0 ? idx : text;
+  });
+}
+
+function buildCompactShareConfig(cfg, omitUnit = false) {
   const compact = {
-    v: 6,
-    u: cfg.unit || "",
+    v: 7,
     m: cfg.gameMode,
     n: cfg.activeTeamCount,
     ts: cfg.timerSeconds,
     t: cfg.teamConfigs.map(tc => ({ k: tc.animalKey, n: tc.name }))
   };
-  if (!arraysEqual(cfg.chanceCards, DEFAULT_CHANCE_CARDS)) compact.c = cfg.chanceCards;
-  if (!arraysEqual(cfg.destinyCards, DEFAULT_DESTINY_CARDS)) compact.d = cfg.destinyCards;
+  if (!omitUnit && cfg.unit) compact.u = cfg.unit;
+  if (!arraysEqual(cfg.chanceCards, DEFAULT_CHANCE_CARDS)) compact.c = encodeCardsCompact(cfg.chanceCards);
+  if (!arraysEqual(cfg.destinyCards, DEFAULT_DESTINY_CARDS)) compact.d = encodeCardsCompact(cfg.destinyCards);
   if (cfg.customQMode !== "shared" && cfg.customQuestions.length > 0) {
     compact.qm = cfg.customQMode;
     compact.q = cfg.customQuestions.map(q => [q.question, q.options, q.answer, q.explanation || ""]);
@@ -2612,14 +2634,14 @@ async function saveSettings(openDispatchAfter = false) {
 }
 
 async function buildDispatchUrlFromConfig(cfg) {
-  const compact = buildCompactShareConfig(cfg);
+  const compact = buildCompactShareConfig(cfg, true);
   const encodedHash = await encodeTeacherConfigToHash(compact);
   const isLocal = location.hostname === "127.0.0.1" || location.hostname === "localhost";
   const baseStr = isLocal ? `${location.origin}${location.pathname}` : PROD_BASE_URL;
   const u = new URL(baseStr);
   u.searchParams.set("student", "1");
   u.searchParams.set("unit", cfg.unit || DEFAULT_FAST_UNIT_FILE);
-  u.searchParams.set("v", "20261220_v6");
+  u.searchParams.set("v", "20261220_v7");
   u.hash = `cfg=${encodedHash}`;
   return u.toString();
 }
@@ -2655,7 +2677,7 @@ async function refreshDispatchPreviewFromForm() {
 
   dispatchQrcode.innerHTML = "";
   if (url.length > 2100) {
-    dispatchQrcode.innerHTML = `<div style="padding:18px; color:#9a3412; font-weight:800; text-align:center; line-height:1.6;">💡 因本次自訂題目較多（網址 ${url.length} 字元）<br>請直接點擊「📋 複製派發網址」貼到 Google Classroom 派發給同學，<br>學生點開即可完整載入所有自訂題目與設定！</div>`;
+    dispatchQrcode.innerHTML = `<div style="padding:18px; color:#9a3412; font-weight:800; text-align:center; line-height:1.6;">💡 因本次自訂題目較多<br>請直接點擊「📋 複製派發網址」貼到 Google Classroom 派發給同學，<br>學生點開即可完整載入所有自訂題目與設定！</div>`;
     dispatchQrHint.textContent = "Google Classroom / LINE 連結長度無上限，所有設定與自訂題目都會完整保留。";
     return;
   }
@@ -2692,7 +2714,7 @@ async function refreshDispatchPreviewFromForm() {
     dispatchQrcode.appendChild(img);
   }
 
-  dispatchQrHint.textContent = `學生掃描 QR Code 即直接套用本次設定進入實名作答！（網址長度 ${url.length} 字元）`;
+  dispatchQrHint.textContent = "學生掃描 QR Code 即直接套用本次設定進入實名作答！";
 }
 
 async function copyDispatchUrl() {
