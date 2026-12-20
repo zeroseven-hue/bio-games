@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>卡皮巴拉 Go：生物戰力遠征隊</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🦫</text></svg>" />
+  <link rel="stylesheet" href="style.css?v=20261220_v2" />
+</head>
+<body class="capy-body">
+  <div id="appShell" class="app-shell">
+    <!-- 頂部明亮護眼 HUD 工具列 -->
+    <header class="hud-header" id="hudHeader">
+      <div class="hud-row hud-row-top">
+        <div class="hud-identity">
+          <div class="brand-chip">
+            <img src="art/capybara-emblem.webp" alt="卡皮巴拉探險家" class="brand-avatar" width="38" height="38" />
+            <div class="brand-text">
+              <div class="brand-title">卡皮巴拉 Go：生物戰力遠征隊</div>
+              <div class="brand-sub" id="studentBadge">準備出發中…</div>
+            </div>
+          </div>
+
+          <div class="day-mount-group">
+            <span class="pill pill-day" id="dayBadge">🗓️ 第 1 / 10 天</span>
+            <span class="pill pill-mount" id="mountBadge">🐷 斑點衝鋒小豬 Lv.1</span>
+          </div>
+        </div>
+
+        <!-- 共用題庫與題數控制區（教師預覽 / 未鎖定模式可自由切換；學生派卷模式自動鎖定為徽章） -->
+        <div class="hud-bank-controls" id="bankControls">
+          <div class="unlocked-controls" id="unlockedControls">
+            <label class="ctrl-group" for="unitSelect">
+              <span class="ctrl-label">📚 題庫</span>
+              <select id="unitSelect" class="ctrl-select" title="選擇共用生物題庫單元">
+                <option value="FAST_DEFAULT">🎯 精選快問快答 (25 題)</option>
+              </select>
+            </label>
+            <label class="ctrl-group" for="qCountSelect">
+              <span class="ctrl-label">📝 題數</span>
+              <select id="qCountSelect" class="ctrl-select ctrl-select-sm" title="選擇本局出題數量">
+                <option value="5">5 題</option>
+                <option value="8">8 題</option>
+                <option value="10" selected>10 題</option>
+                <option value="12">12 題</option>
+                <option value="15">15 題</option>
+                <option value="20">20 題</option>
+                <option value="25">25 題</option>
+                <option value="custom">自訂…</option>
+              </select>
+              <input id="customQCountInput" class="ctrl-input-sm hidden" type="number" min="3" max="50" value="10" aria-label="自訂題數" />
+            </label>
+          </div>
+          <div class="locked-badges hidden" id="lockedBankBadges">
+            <span class="pill pill-locked" id="lockedUnitBadge">🎯 課堂指定單元</span>
+            <span class="pill pill-locked-count" id="lockedCountBadge">📝 共 10 題</span>
+          </div>
+        </div>
+
+        <div class="hud-actions">
+          <button type="button" id="btnHelp" class="icon-btn" title="查看玩法說明" aria-label="玩法說明">📖</button>
+          <button type="button" id="btnReport" class="icon-btn" title="查看遠征戰報與錯題覆盤" aria-label="遠征戰報">📊</button>
+          <button type="button" id="btnPause" class="icon-btn" title="老師講解暫停 (空白鍵)" aria-label="暫停">⏸️</button>
+          <button type="button" id="btnSound" class="icon-btn" title="切換音效" aria-label="切換音效">🔊</button>
+          <a href="../index.html" id="btnBackLobby" class="icon-btn icon-btn-exit" title="返回大廳一" aria-label="返回大廳一">🚪</a>
+        </div>
+      </div>
+
+      <!-- 第二列：核心數值＋遠征里程碑進度軌 -->
+      <div class="hud-row hud-row-stats">
+        <div class="stat-cards">
+          <div class="stat-chip stat-hearts" aria-label="生命心核">
+            <span class="stat-k">心核</span>
+            <span class="stat-v" id="heartsDisplay">❤️❤️❤️</span>
+          </div>
+          <div class="stat-chip stat-power" aria-label="戰力值">
+            <span class="stat-k">⚡ 戰力</span>
+            <span class="stat-v" id="powerDisplay">420</span>
+          </div>
+          <div class="stat-chip stat-combo" aria-label="連擊數">
+            <span class="stat-k">🔥 連擊</span>
+            <span class="stat-v" id="comboDisplay">x0</span>
+          </div>
+          <div class="stat-chip stat-score" aria-label="總積分">
+            <span class="stat-k">🏆 積分</span>
+            <span class="stat-v" id="scoreDisplay">0</span>
+          </div>
+        </div>
+
+        <div class="milestone-track-wrap" aria-label="遠征里程碑進度">
+          <div class="milestone-track">
+            <div class="milestone-fill" id="milestoneFill"></div>
+            <div class="milestone-nodes" id="milestoneNodes"></div>
+          </div>
+          <div class="milestone-legend" id="milestoneLegend">距離下一次坐騎進化還差 3 天</div>
+        </div>
+      </div>
+    </header>
+
+    <!-- 主互動舞台：上圖戰場 Canvas ＋ 下題目問答面板 -->
+    <main class="main-stage">
+      <!-- 戰場畫布卡片 -->
+      <section class="battle-card" aria-label="卡皮巴拉冒險戰場">
+        <div class="battle-frame">
+          <canvas id="battleCanvas" width="960" height="360"></canvas>
+          <div class="wave-banner" id="waveBanner" aria-live="polite"></div>
+          <div class="evolution-flash hidden" id="evolutionFlash">
+            <div class="evo-badge" id="evoBadgeText">✨ 坐騎進化！</div>
+          </div>
+        </div>
+
+        <!-- 已獲得之豚門秘技流派列 -->
+        <div class="skill-bar" id="skillBar" aria-label="已獲得的豚門秘技">
+          <span class="skill-bar-label">🎒 豚門秘技：</span>
+          <div class="skill-slots" id="skillSlots">
+            <span class="skill-empty">答對題目即可開啟「秘技三選一」奇遇！</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 下方冒險日誌＋答題卡片 -->
+      <section class="question-deck" aria-label="生物挑戰題目區">
+        <div class="log-timer-row">
+          <div class="adventure-log" id="adventureLog">
+            <span class="log-tag">📜 冒險日誌</span>
+            <span id="adventureLogText">佛系卡皮巴拉騎著斑點小豬踏上草地，前方出現了一群晶岩巨像！</span>
+          </div>
+          <div class="timer-pill" id="timerWrap">
+            <span class="timer-icon">⏱️</span>
+            <span id="timerText">20s</span>
+            <div class="timer-bar-bg">
+              <div class="timer-bar-fill" id="timerBarFill"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="question-box">
+          <div class="question-meta">
+            <span class="q-badge" id="qNumberBadge">第 1 題</span>
+            <span class="q-diff" id="qDiffBadge">基礎</span>
+            <span class="q-power-hint" id="qPowerHint">答對戰力飆升並發動坐騎衝鋒！</span>
+          </div>
+          <h2 class="question-text" id="questionText">正在載入生物題庫，請稍候…</h2>
+        </div>
+
+        <div class="options-grid" id="optionsGrid">
+          <!-- 由 game.js 動態渲染 A / B / C / D 選項卡 -->
+        </div>
+
+        <div class="status-feedback" id="statusFeedback" role="status" aria-live="polite"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- 1. 開局簡報與玩法說明彈窗（登入完成後才顯示，絕不提前閃屏） -->
+  <div id="briefingModal" class="capy-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="briefingTitle">
+    <div class="capy-modal-card briefing-card">
+      <div class="briefing-hero">
+        <img src="art/capybara-emblem.webp" alt="卡皮巴拉探險家徽章" class="briefing-emblem" width="110" height="110" />
+        <div>
+          <div class="modal-eyebrow">🌿 拒絕內耗 · 加入豚門遠征！</div>
+          <h2 id="briefingTitle" class="modal-title">卡皮巴拉 Go：生物戰力遠征隊</h2>
+          <p class="modal-sub">答對生物題暴漲戰力、解鎖超爽技能流派、讓坐騎一路進化撞飛大魔王！</p>
+        </div>
+      </div>
+
+      <div class="guide-steps">
+        <div class="guide-step">
+          <div class="step-num">1</div>
+          <div class="step-icon">⚡</div>
+          <h3>答對暴漲戰力</h3>
+          <p>頭頂綠字戰力超過紅字怪群，坐騎立刻加速衝鋒撞飛敵人！</p>
+        </div>
+        <div class="guide-step">
+          <div class="step-num">2</div>
+          <div class="step-icon">🃏</div>
+          <h3>豚門秘技三選一</h3>
+          <p>觸發飛刀、連鎖狂雷、爆裂火球、橘子暴擊、青蛙助陣等流派！</p>
+        </div>
+        <div class="guide-step">
+          <div class="step-num">3</div>
+          <div class="step-icon">🐊</div>
+          <h3>坐騎三段進化</h3>
+          <p>小豬 ➔ 翡翠重裝鱷 ➔ 森靈聖光幻獸，迎戰極地暴雪魔神！</p>
+        </div>
+      </div>
+
+      <!-- 教師預覽 / 未鎖定模式：直接在開始前選題庫與題數 -->
+      <div class="briefing-setup hidden" id="briefingSetupBox">
+        <div class="setup-title">🎛️ 課堂出發設定（教師預覽 / 自由選題模式）</div>
+        <div class="setup-grid">
+          <label class="setup-field">
+            <span>📚 選擇共用題庫單元</span>
+            <select id="briefingUnitSelect" class="capy-select"></select>
+          </label>
+          <label class="setup-field">
+            <span>📝 選擇本局出題數量</span>
+            <div class="setup-count-row">
+              <select id="briefingQCountSelect" class="capy-select">
+                <option value="5">5 題（快閃暖身約 2 分鐘）</option>
+                <option value="8">8 題（輕量搶答約 3 分鐘）</option>
+                <option value="10" selected>10 題（標準遠征約 4～5 分鐘）</option>
+                <option value="12">12 題（進階衝鋒約 5～6 分鐘）</option>
+                <option value="15">15 題（完整養成約 7 分鐘）</option>
+                <option value="20">20 題（史詩遠征約 9 分鐘）</option>
+                <option value="25">25 題（大師挑戰）</option>
+                <option value="custom">✏️ 自訂題數 (3~50 題)</option>
+              </select>
+              <input id="briefingCustomQCount" type="number" min="3" max="50" value="10" class="capy-input-num hidden" />
+            </div>
+          </label>
+        </div>
+        <div class="setup-preview-hint" id="briefingScaleHint">
+          🗓️ 共 10 天遠征：第 3 天進化翡翠鱷 ➔ 第 5 天中魔王 ➔ 第 6 天進化聖光幻獸 ➔ 第 10 天極地暴雪魔神！
+        </div>
+      </div>
+
+      <div class="briefing-locked-note hidden" id="briefingLockedNote">
+        <span id="briefingLockedText">🎯 本局已由老師派發指定單元與題數，專心闖關衝最高戰力吧！</span>
+      </div>
+
+      <div class="modal-footer-btns">
+        <button type="button" id="btnCloseBriefing" class="btn-capy btn-capy-secondary hidden">返回戰場</button>
+        <button type="button" id="btnLaunchExpedition" class="btn-capy btn-capy-primary">
+          🚀 出發！展開卡皮巴拉遠征
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. Roguelike 豚門秘技三選一彈窗 -->
+  <div id="skillDraftModal" class="capy-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="skillDraftTitle">
+    <div class="capy-modal-card draft-card">
+      <div class="modal-eyebrow">✨ 豚門奇遇 · 戰力強化</div>
+      <h2 id="skillDraftTitle" class="modal-title">選擇一項秘技強化遠征隊！</h2>
+      <p class="modal-sub" id="skillDraftSub">技能可疊加升級，搭配出專屬你的無敵卡皮巴拉流派！</p>
+      <div class="draft-grid" id="draftGrid">
+        <!-- 由 game.js 動態渲染 3 張秘技卡 -->
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. 答錯生物觀念急救站彈窗 -->
+  <div id="explanationModal" class="capy-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="expTitle">
+    <div class="capy-modal-card exp-card">
+      <div class="exp-badge" id="expStatusBadge">🩹 戰力受阻！豚門觀念急救站</div>
+      <h2 id="expTitle" class="modal-title exp-title">正確答案在這裡</h2>
+      <div class="exp-question-recap" id="expQuestionRecap"></div>
+      <div class="exp-answer-box">
+        <span class="exp-ans-label">✅ 正確觀念</span>
+        <strong id="expCorrectAnswer"></strong>
+      </div>
+      <div class="exp-detail-box">
+        <div class="exp-detail-label">💡 生物解析</div>
+        <p id="expExplanationText"></p>
+      </div>
+      <button type="button" id="btnAckExplanation" class="btn-capy btn-capy-primary" disabled>
+        ⏳ 請先閱讀解析 (2s)…
+      </button>
+    </div>
+  </div>
+
+  <!-- 4. 遠征戰報與 Top 3 錯題覆盤彈窗 -->
+  <div id="reportModal" class="capy-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="reportTitle">
+    <div class="capy-modal-card report-card">
+      <div class="modal-eyebrow">📊 豚門遠征戰報</div>
+      <h2 id="reportTitle" class="modal-title">課堂戰況與錯題覆盤</h2>
+      <div class="report-summary-grid" id="reportSummaryGrid"></div>
+      <div class="report-skills-wrap">
+        <div class="report-sec-title">🎒 獲得秘技流派</div>
+        <div class="report-skills-list" id="reportSkillsList"></div>
+      </div>
+      <div class="report-mistakes-wrap">
+        <div class="report-sec-title">🔍 Top 3 重點錯題與觀念解析</div>
+        <div class="report-mistakes-list" id="reportMistakesList"></div>
+      </div>
+      <div class="modal-footer-btns">
+        <button type="button" id="btnCloseReport" class="btn-capy btn-capy-secondary">關閉戰報</button>
+        <button type="button" id="btnReplayFromReport" class="btn-capy btn-capy-primary hidden">🔄 再來一局遠征</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. 教師空白鍵緊急暫停遮罩 -->
+  <div id="teacherPauseModal" class="capy-modal-overlay pause-overlay" role="dialog" aria-modal="true" aria-labelledby="pauseTitle">
+    <div class="capy-modal-card pause-card">
+      <div class="pause-icon">👨‍🏫</div>
+      <h2 id="pauseTitle" class="modal-title">老師講解中，請看黑板</h2>
+      <p class="modal-sub">畫面與倒數計時已暫停、音效已靜音。<br />按「空白鍵」或下方按鈕即可繼續冒險。</p>
+      <button type="button" id="btnResumeGame" class="btn-capy btn-capy-primary">▶️ 繼續遠征</button>
+    </div>
+  </div>
+
+  <!-- 統一主題設定：清新森林自然風 (nature) -->
+  <script>window.BGS_THEME = 'nature';</script>
+  <script src="../score-submit-modal.js?v=20261220_v3"></script>
+  <script src="renderer.js?v=20261220_v2"></script>
+  <script src="game.js?v=20261220_v2"></script>
+</body>
+</html>

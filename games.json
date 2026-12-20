@@ -66,5 +66,22 @@
     "btnText": "🚀 進入神殿挑戰",
     "btnColor": "#0284c7",
     "url": "zuma/index.html"
+  },
+  {
+    "id": "capybara_go",
+    "title": "卡皮巴拉 Go：生物戰力遠征隊",
+    "category": "shared",
+    "badgeText": "V1.0 全新上線",
+    "badgeColor": "#16a34a",
+    "icon": "🦫",
+    "description": "答對生物題暴漲頭頂戰力、解鎖飛刀／狂雷／火球／橘子暴擊等豚門秘技，騎著小豬 ➔ 翡翠鱷 ➔ 聖光幻獸撞飛暴雪魔神！",
+    "tags": [
+      "⚡ 戰力暴漲衝鋒",
+      "🃏 秘技三選一",
+      "🐊 坐騎三段進化"
+    ],
+    "btnText": "🚀 展開豚門遠征",
+    "btnColor": "#16a34a",
+    "url": "capybara/index.html"
   }
 ]

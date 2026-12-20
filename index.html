@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>國中生物網頁遊戲平台 - bio-games</title>
-  <link rel="stylesheet" href="lobby.css?v=20261220_v2">
+  <link rel="stylesheet" href="lobby.css?v=20261220_v3">
   <!-- QRCode.js (Local first for school networks/TANet with CDN fallback) -->
   <script src="qrcode.min.js?v=1.0"></script>
   <script>
@@ -90,7 +90,7 @@
           <div class="category-tabs-wrapper">
             <div class="category-tabs-bar" id="categoryTabs" role="tablist">
               <button type="button" class="cat-tab active" data-cat="all" role="tab" aria-selected="true">
-                🌟 全部遊戲 <span class="cat-badge">17</span>
+                🌟 全部遊戲 <span class="cat-badge">18</span>
               </button>
               <button type="button" class="cat-tab" data-cat="escape" role="tab" aria-selected="false">
                 🏰 密室解謎系列 <span class="cat-badge">5</span>
@@ -99,7 +99,7 @@
                 🕹️ 經典街機系列 <span class="cat-badge">8</span>
               </button>
               <button type="button" class="cat-tab" data-cat="board" role="tab" aria-selected="false">
-                🎲 角色桌遊系列 <span class="cat-badge">4</span>
+                🎲 角色桌遊系列 <span class="cat-badge">5</span>
               </button>
               <a href="gas-dashboard/index.html" target="_blank" class="cat-dashboard-link" title="在新分頁開啟即時成績儀表板">
                 📊 成績儀表板 ↗
@@ -383,7 +383,7 @@
             <div class="group-title-wrap">
               <span class="group-icon">🎲</span>
               <h3 class="group-title">角色桌遊與策略闖關系列</h3>
-              <span class="group-badge">4 款課堂熱門</span>
+              <span class="group-badge">5 款課堂熱門</span>
             </div>
             <div class="group-toggle-indicator">
               <span class="toggle-text">收合</span>
@@ -392,6 +392,23 @@
           </div>
           <div class="category-group-content" id="content-board">
             <div class="game-cards-grid">
+
+              <!-- 遊戲 18: 卡皮巴拉 Go：生物戰力遠征隊 -->
+              <div class="game-card card-capybara">
+                <div class="card-badge bg-green">V1.0 全新上線</div>
+                <div class="card-icon">🦫</div>
+                <h3>卡皮巴拉 Go：生物戰力遠征隊</h3>
+                <p class="card-desc">答對生物題暴漲頭頂戰力、解鎖飛刀／狂雷／火球／橘子暴擊等豚門秘技，騎著小豬 ➔ 翡翠鱷 ➔ 聖光幻獸撞飛暴雪魔神！</p>
+                <div class="card-tags">
+                  <span>⚡ 戰力暴漲衝鋒</span>
+                  <span>🃏 秘技三選一</span>
+                  <span>🐊 坐騎三段進化</span>
+                </div>
+                <div class="card-actions">
+                  <a href="capybara/index.html?preview=teacher&amp;v=20261220_v3" target="_blank" rel="noopener" class="btn-play btn-green">🚀 直接進入遊戲</a>
+                  <button type="button" class="btn-card-qr" data-game="capybara/index.html" data-title="🦫 卡皮巴拉 Go：生物戰力遠征隊">📱 派發 QR Code</button>
+                </div>
+              </div>
 
               <!-- 遊戲 13: 樂透大冒險 RPG -->
               <div class="game-card card-rpg">
@@ -489,6 +506,7 @@
                   <option value="monopoly/index.html">🐰 動物方城市大富翁</option>
                   <option value="mario/index.html">🍄 超級馬力歐生物闖關</option>
                   <option value="zuma/index.html">🧬 生物能量祖瑪：光合呼吸大冒險 (Bio-Zuma)</option>
+                  <option value="capybara/index.html">🦫 卡皮巴拉 Go：生物戰力遠征隊 (Capybara Go)</option>
                   <option value="timer/index.html">⏱️ 課堂專注計時器 (Timer)</option>
                 
                   <optgroup label="🗝️ 密室逃脫探索系列">
@@ -525,7 +543,9 @@
                 <div style="display: flex; gap: 8px;">
                   <select id="selectQCount" class="styled-select" style="flex: 1;">
                     <option value="5">5 題 (快速隨堂複習)</option>
+                    <option value="8">8 題 (輕量暖身挑戰)</option>
                     <option value="10" selected>10 題 (標準課堂評量)</option>
+                    <option value="12">12 題 (進階衝鋒挑戰)</option>
                     <option value="15">15 題 (進階課堂挑戰)</option>
                     <option value="20">20 題 (完整綜合測驗)</option>
                     <option value="25">25 題 (大考滿分挑戰)</option>
@@ -625,7 +645,9 @@
           <label class="qd-label" for="qdSelectQCount">出題題數</label>
           <select id="qdSelectQCount" class="qd-select">
             <option value="5">5 題 (快速隨堂)</option>
+            <option value="8">8 題 (輕量暖身)</option>
             <option value="10" selected>10 題 (標準評量)</option>
+            <option value="12">12 題 (進階衝鋒)</option>
             <option value="15">15 題 (進階挑戰)</option>
             <option value="20">20 題 (完整測驗)</option>
             <option value="25">25 題 (綜合挑戰)</option>
@@ -653,7 +675,7 @@
     </div>
   </div>
 
-  <script src="lobby.js?v=20261220_v2"></script>
+  <script src="lobby.js?v=20261220_v3"></script>
 
 
 
