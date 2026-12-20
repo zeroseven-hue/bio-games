@@ -1,0 +1,56 @@
+#briefingModal{background:linear-gradient(#072f35a6,#052d29cf),url(art/meadow-expedition-bg.webp) center/cover}
+.briefing-card{width:min(880px,100%);max-width:880px;padding:0 21px 20px;background:#fffaf0;border:3px solid #ffe2a1;box-shadow:0 6px #9c6233,0 25px 80px #001e21aa}
+.briefing-card .briefing-hero{margin:0 -21px 16px;padding:20px 28px;gap:24px;background:linear-gradient(95deg,#083e38 15%,#09453ee8 51%,#134d4620),url(art/meadow-expedition-bg.webp) center 55%/cover;border-bottom:4px solid #efb752}
+.briefing-card .briefing-emblem{width:126px;height:126px;border-radius:50%;border:4px solid #ffdc82;box-shadow:0 5px 0 #122f27;transform:rotate(-6deg)}
+.briefing-hero .modal-eyebrow{color:#ffe296;background:none;border:none;padding:0;letter-spacing:2px;font-size:14px;margin:0}
+#briefingTitle{color:#fff8dc;font-size:clamp(30px,4vw,46px);text-shadow:0 4px #07332c;letter-spacing:1px}
+.briefing-hero .modal-sub{color:white;font-size:17px;margin:0;text-shadow:0 1px 4px #002d27}
+.briefing-card .guide-step{background:transparent;border:0;border-radius:0;text-align:left;padding:4px 12px 4px 42px}
+.guide-step+.guide-step{border-left:1px dashed #c3b187}
+.guide-step .step-num{top:4px;background:#176458;width:26px;height:26px;font-size:15px}
+.guide-step .step-icon{display:none}
+.guide-step h3{font-size:18px;color:#10473f}
+.guide-step p{font-size:15px;color:#394e49;line-height:1.5}
+.briefing-card .briefing-setup{background:#e8f2e8;border:1px solid #b4d2bf;border-radius:16px;padding:12px 16px}
+.setup-field,.setup-count-row{min-width:0}
+.setup-field .capy-select{min-height:44px;min-width:0;max-width:100%;border:1px solid #80ac97;color:#133e37;font-size:16px}
+#briefingScaleHint{font-size:14px;line-height:1.6;color:#56421f}
+#btnLaunchExpedition{background:linear-gradient(#ffdf79,#ffb636);color:#492907;border:2px solid #924516;box-shadow:0 5px #924516,inset 0 2px #fff1b4;font-size:21px;min-width:min(320px,100%);padding:12px 28px;text-shadow:none}
+#btnLaunchExpedition:active{transform:translateY(3px);box-shadow:0 2px #924516}
+.capy-body{background:linear-gradient(#cde8dd,#f7f2de)}
+#hudHeader,.question-deck{border:2px solid #87b3a0;box-shadow:0 4px #164d3920;background:#fffef8}
+.battle-card{background:#154e46;border:2px solid #103d37;padding:5px}
+.battle-frame{border:2px solid #ffdc8e}
+.question-deck .question-box{background:#eff7f2;border:0;border-left:6px solid #146754;border-radius:10px}
+#questionText{color:#102e29;font-size:clamp(19px,2vw,24px);line-height:1.45;overflow-wrap:anywhere}
+#optionsGrid .opt-btn{min-height:54px;border-color:#afc9c0;box-shadow:0 3px #acc7bc}
+#optionsGrid .opt-text{font-size:clamp(17px,1.8vw,21px);color:#152f2b}
+#optionsGrid .opt-letter{background:#215950;color:white}
+#optionsGrid .opt-btn:hover:enabled{border-color:#116454}
+.opt-btn:is(.is-correct,.is-wrong)::after{margin-left:auto;padding:4px 8px;white-space:nowrap;font-size:15px;font-weight:800;color:white;border-radius:8px}
+.opt-btn.is-correct::after{content:"✓ 正解";background:#126238}
+.opt-btn.is-wrong::after{content:"你選的";background:#a22d22}
+#statusFeedback:not(:empty){padding:6px 10px;border-radius:10px;font-size:17px}
+#statusFeedback.is-good{background:#daf6e4;color:#105436}
+#statusFeedback.is-bad{background:#ffebe1;color:#842720}
+#appShell :focus-visible,#briefingModal :focus-visible{outline:3px solid #1256ba;outline-offset:2px}
+@media(min-width:681px) and (max-height:850px){
+.battle-frame{max-height:27vh}
+.question-deck .question-box{padding:6px 12px}
+#optionsGrid .opt-btn{padding:6px 10px;min-height:48px}
+}
+@media(max-width:820px){
+.briefing-card .briefing-hero{gap:8px;padding:14px;background-color:#164c42;background-blend-mode:multiply}
+.briefing-card .briefing-emblem{width:74px;height:74px}
+.guide-step+.guide-step{border:0}
+.briefing-card .guide-steps{gap:3px}
+.guide-step p{margin:0}
+}
+@media(max-width:680px){
+#optionsGrid{grid-template-columns:1fr}
+.briefing-card{padding:0 12px 16px}
+.briefing-card .briefing-hero{margin:0 -12px 8px}
+}
+@media(prefers-reduced-motion:reduce){
+#appShell *,#briefingModal *{animation:none!important;transition:none!important}
+}

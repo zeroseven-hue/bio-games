@@ -6,6 +6,7 @@
   <title>卡皮巴拉 Go：生物戰力遠征隊</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🦫</text></svg>" />
   <link rel="stylesheet" href="style.css?v=20261220_v2" />
+  <link rel="stylesheet" href="expedition.css?v=1">
 </head>
 <body class="capy-body">
   <div id="appShell" class="app-shell">
@@ -158,9 +159,9 @@
       <div class="briefing-hero">
         <img src="art/capybara-emblem.webp" alt="卡皮巴拉探險家徽章" class="briefing-emblem" width="110" height="110" />
         <div>
-          <div class="modal-eyebrow">🌿 拒絕內耗 · 加入豚門遠征！</div>
-          <h2 id="briefingTitle" class="modal-title">卡皮巴拉 Go：生物戰力遠征隊</h2>
-          <p class="modal-sub">答對生物題暴漲戰力、解鎖超爽技能流派、讓坐騎一路進化撞飛大魔王！</p>
+          <div class="modal-eyebrow">生物戰力遠征隊　／　草原出發站</div>
+          <h2 id="briefingTitle" class="modal-title">卡皮巴拉 Go！</h2>
+          <p class="modal-sub">你能帶著小豬一路進化，打敗極地暴雪魔神嗎？</p>
         </div>
       </div>
 
@@ -168,33 +169,33 @@
         <div class="guide-step">
           <div class="step-num">1</div>
           <div class="step-icon">⚡</div>
-          <h3>答對暴漲戰力</h3>
-          <p>頭頂綠字戰力超過紅字怪群，坐騎立刻加速衝鋒撞飛敵人！</p>
+          <h3>找出關鍵詞</h3>
+          <p>先看題目問什麼，再選答案。答對就能提升戰力！</p>
         </div>
         <div class="guide-step">
           <div class="step-num">2</div>
           <div class="step-icon">🃏</div>
-          <h3>豚門秘技三選一</h3>
-          <p>觸發飛刀、連鎖狂雷、爆裂火球、橘子暴擊、青蛙助陣等流派！</p>
+          <h3>挑選秘技</h3>
+          <p>遇到三選一時，想想這一戰需要哪個技能。</p>
         </div>
         <div class="guide-step">
           <div class="step-num">3</div>
           <div class="step-icon">🐊</div>
-          <h3>坐騎三段進化</h3>
-          <p>小豬 ➔ 翡翠重裝鱷 ➔ 森靈聖光幻獸，迎戰極地暴雪魔神！</p>
+          <h3>進化迎戰</h3>
+          <p>小豬進化成翡翠鱷，再變身聖光幻獸迎戰魔王！</p>
         </div>
       </div>
 
       <!-- 教師預覽 / 未鎖定模式：直接在開始前選題庫與題數 -->
       <div class="briefing-setup hidden" id="briefingSetupBox">
-        <div class="setup-title">🎛️ 課堂出發設定（教師預覽 / 自由選題模式）</div>
+        <div class="setup-title">遠征設定</div>
         <div class="setup-grid">
           <label class="setup-field">
-            <span>📚 選擇共用題庫單元</span>
+            <span>生物單元</span>
             <select id="briefingUnitSelect" class="capy-select"></select>
           </label>
           <label class="setup-field">
-            <span>📝 選擇本局出題數量</span>
+            <span>挑戰題數</span>
             <div class="setup-count-row">
               <select id="briefingQCountSelect" class="capy-select">
                 <option value="5">5 題（快閃暖身約 2 分鐘）</option>
@@ -222,7 +223,7 @@
       <div class="modal-footer-btns">
         <button type="button" id="btnCloseBriefing" class="btn-capy btn-capy-secondary hidden">返回戰場</button>
         <button type="button" id="btnLaunchExpedition" class="btn-capy btn-capy-primary">
-          🚀 出發！展開卡皮巴拉遠征
+          開始遠征　➜
         </button>
       </div>
     </div>
@@ -294,7 +295,7 @@
   <!-- 統一主題設定：清新森林自然風 (nature) -->
   <script>window.BGS_THEME = 'nature';</script>
   <script src="../score-submit-modal.js?v=20261220_v3"></script>
-  <script src="renderer.js?v=20261220_v2"></script>
+  <script src="renderer.js?v=forest4"></script>
   <script src="game.js?v=20261220_v2"></script>
 </body>
 </html>
