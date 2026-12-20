@@ -514,7 +514,11 @@
         display: grid;
         grid-template-columns: 1fr 1fr;
         gap: 12px;
-        margin-bottom: 12px;
+        align-items: end;
+        margin-bottom: 14px;
+      }
+      .bgs-row .bgs-form-group {
+        margin-bottom: 0;
       }
       .bgs-form-group {
         margin-bottom: 14px;
@@ -524,6 +528,7 @@
         display: block;
         font-size: 0.88rem;
         font-weight: 800;
+        line-height: 1.35;
         margin-bottom: 6px;
       }
       .bgs-input, .bgs-select {
@@ -1558,11 +1563,11 @@
 
         <div class="bgs-row">
           <div class="bgs-form-group">
-            <label class="bgs-label">班級 (701~710、7甲／7乙／7丙)</label>
+            <label class="bgs-label">班級</label>
             <select class="bgs-select" id="bgsClassSelect">${classOpts}</select>
           </div>
           <div class="bgs-form-group">
-            <label class="bgs-label">座號 (01~35)</label>
+            <label class="bgs-label">座號</label>
             <select class="bgs-select" id="bgsSeatSelect">${seatOpts}</select>
           </div>
         </div>
@@ -1910,11 +1915,11 @@
 
         <div class="bgs-row">
           <div class="bgs-form-group">
-            <label class="bgs-label">班級 (701~710、7甲／7乙／7丙)</label>
+            <label class="bgs-label">班級</label>
             <select class="bgs-select" id="bgsQuickClass">${classOpts}</select>
           </div>
           <div class="bgs-form-group">
-            <label class="bgs-label">座號 (01~35)</label>
+            <label class="bgs-label">座號</label>
             <select class="bgs-select" id="bgsQuickSeat">${seatOpts}</select>
           </div>
         </div>
