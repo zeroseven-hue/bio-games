@@ -4,9 +4,11 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>動物方城市生物大富翁 - Zootopia Bio Monopoly</title>
-  <link rel="stylesheet" href="style.css?v=20261220_v5">
-  <!-- XLSX Library for Roster Import (deferred to avoid blocking first paint) -->
+  <link rel="stylesheet" href="style.css?v=20261220_v6">
+  <!-- XLSX Library for Roster & Quiz Import (deferred) -->
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <!-- Local-first QRCode.js for teacher dispatch -->
+  <script defer src="../qrcode.min.js?v=1.0"></script>
 </head>
 <body>
 
@@ -29,25 +31,26 @@
         <button id="btnFreeze" class="btn-tool btn-purple" title="教師專用：一鍵凍結 (快捷鍵 Space)">⏸️ 凍結</button>
         <button id="btnSound" class="btn-tool" title="音效開關">🔊</button>
         <button id="btnTimer" class="btn-tool" title="計時器開關">⏱️</button>
-        <!-- 教師管理按鈕 (預設隱藏，按 T 或 URL 加 ?admin=1 開啟) -->
+        <!-- 教師管理按鈕：教師預覽直接顯示；學生端預設隱藏（按 T 需密碼驗證開啟） -->
         <button id="btnHistory" class="btn-tool btn-orange teacher-only hidden" title="課堂戰報">📜 戰報</button>
-        <button id="btnSettings" class="btn-tool btn-blue teacher-only hidden" title="模式設定">⚙️ 設定</button>
+        <button id="btnSettings" class="btn-tool btn-blue teacher-only hidden" title="課堂後台設定">⚙️ 設定</button>
+        <button id="btnDispatch" class="btn-tool btn-teal teacher-only hidden" title="含設定直接派卷給學生">📱 派卷</button>
         <button id="btnSubmitScore" class="btn-tool btn-submit-score" title="登錄小組或個人戰績">🚀 登錄成績</button>
       </div>
     </header>
 
-    <!-- 10x8 棋盤與中央互動區 -->
+    <!-- 10x8 棋盤與中央互動區 (32 格) -->
     <div class="board-container" id="board">
 
-      <!-- 8 個動物角色 Token -->
-      <div class="animal-token" id="token-0" title="茱蒂兔兔隊 🐰">🐰</div>
-      <div class="animal-token" id="token-1" title="尼克狐狸隊 🦊">🦊</div>
-      <div class="animal-token" id="token-2" title="快快樹懶隊 🦥">🦥</div>
-      <div class="animal-token" id="token-3" title="蠻牛局長隊 🦬">🦬</div>
-      <div class="animal-token" id="token-4" title="獅丁市長隊 🦁">🦁</div>
-      <div class="animal-token" id="token-5" title="洪金豹警官隊 🐆">🐆</div>
-      <div class="animal-token" id="token-6" title="狼群警衛隊 🐺">🐺</div>
-      <div class="animal-token" id="token-7" title="羊駝探險隊 🦙">🦙</div>
+      <!-- 最多 8 隊動物角色 Token（依設定動態置換圖示與顏色） -->
+      <div class="animal-token" id="token-0">🐰</div>
+      <div class="animal-token" id="token-1">🦊</div>
+      <div class="animal-token" id="token-2">🦥</div>
+      <div class="animal-token" id="token-3">🦬</div>
+      <div class="animal-token" id="token-4">🦁</div>
+      <div class="animal-token" id="token-5">🐆</div>
+      <div class="animal-token" id="token-6">🐺</div>
+      <div class="animal-token" id="token-7">🦙</div>
 
       <!-- 中央生態城市廣場與控制台 -->
       <div class="center-area">
@@ -108,7 +111,7 @@
         </div>
         <div class="rule-item pink">
           <b>✨ 3. 四角格特殊事件</b>
-          <p>經過或抵達<b>「🚩 Zootopia 總站」</b>領取 +200 金幣（停留總站再抽課堂互動任務，完成加領 +30 金幣）；踩中<b>「✨ 閃亮機會」</b>與<b>「💢 驚奇命運」</b>觸發生態獎勵或考驗（護盾可抵擋一次處罰、擬態偽裝可防禦一次強佔）。</p>
+          <p>經過或抵達<b>「🚩 Zootopia 總站」</b>領取 +200 金幣（停留總站再抽課堂互動任務，完成加領 +30 金幣）；踩中<b>「✨ 閃亮機會」</b>與<b>「💢 驚奇命運」</b>觸發生態獎勵、地產稅、瞬移、輪盤或生死突擊考等豐富翻盤事件！</p>
         </div>
         <div class="rule-item blue">
           <b>🏆 4. 結算計分方式</b>
@@ -161,8 +164,8 @@
   <!-- 4. 💢 驚奇命運 Modal -->
   <div class="modal-overlay hidden" id="destinyModal">
     <div class="modal-box destiny-box">
-      <div class="event-icon">💢</div>
-      <h2 class="event-title">驚奇命運考驗！</h2>
+      <div class="event-icon" id="destinyIcon">💢</div>
+      <h2 class="event-title" id="destinyTitle">驚奇命運考驗！</h2>
       <p class="event-desc" id="destinyDesc">遭遇極端氣候打擊！</p>
       <button id="btnCloseDestiny" class="btn-action btn-purple">接受考驗 💪</button>
     </div>
@@ -199,50 +202,159 @@
     </div>
   </div>
 
-  <!-- 7. ⚙️ 設定 Modal -->
-  <div class="modal-overlay hidden" id="settingsModal">
+  <!-- 7. ⚙️ 完整四分頁教師後台設定與派卷 Modal -->
+  <div class="modal-overlay hidden" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsHeading">
     <div class="modal-box settings-box">
-      <h2>⚙️ 動物城大富翁 課堂設定</h2>
-
-      <div class="setting-group">
-        <label for="selectGameMode">1. 遊玩模式：</label>
-        <select id="selectGameMode" class="styled-select">
-          <option value="group">👥 小組競賽模式 (分組合作答題)</option>
-          <option value="solo">👤 個人隨機抽籤模式 (學生名單/座號)</option>
-        </select>
+      <div class="settings-header-row">
+        <h2 id="settingsHeading">⚙️ 動物城大富翁 教師設定與派卷後台</h2>
+        <button type="button" id="btnSettingsCloseX" class="settings-close-x" aria-label="關閉設定">×</button>
       </div>
 
-      <div class="setting-group">
-        <label for="selectTeamCount">2. 競賽隊伍數：</label>
-        <select id="selectTeamCount" class="styled-select">
-          <option value="2">2 隊 (兔兔隊、狐狸隊)</option>
-          <option value="3">3 隊 (兔兔、狐狸、樹懶)</option>
-          <option value="4" selected>4 隊 (兔兔、狐狸、樹懶、蠻牛)</option>
-          <option value="5">5 隊 (+ 獅丁市長)</option>
-          <option value="6">6 隊 (+ 洪金豹)</option>
-          <option value="7">7 隊 (+ 狼群隊)</option>
-          <option value="8">8 隊 (+ 羊駝隊)</option>
-        </select>
+      <!-- 四大分頁 -->
+      <div class="settings-tabs" role="tablist">
+        <button type="button" class="settings-tab-btn active" data-tab="teams" role="tab" aria-selected="true">🐾 隊伍與動物</button>
+        <button type="button" class="settings-tab-btn" data-tab="cards" role="tab" aria-selected="false">✨ 機會 ＆ 💢 命運</button>
+        <button type="button" class="settings-tab-btn" data-tab="quiz" role="tab" aria-selected="false">📝 題目匯總</button>
+        <button type="button" class="settings-tab-btn" data-tab="dispatch" role="tab" aria-selected="false">📱 儲存與派卷</button>
       </div>
 
-      <div class="file-upload-box">
-        <label for="fileInput">📁 個人模式：匯入 Excel / CSV / TXT 學生名單</label>
-        <input type="file" id="fileInput" accept=".xlsx, .xls, .csv, .txt">
-        <div id="settingsErrorMsg" class="inline-error-msg hidden" role="alert"></div>
-      </div>
+      <!-- 分頁 1：隊伍與動物角色 -->
+      <div class="settings-tab-panel" data-panel="teams">
+        <div class="settings-grid-2">
+          <div class="setting-group">
+            <label for="selectGameMode">1. 遊玩模式：</label>
+            <select id="selectGameMode" class="styled-select">
+              <option value="group">👥 小組競賽模式 (分組合作答題)</option>
+              <option value="solo">👤 個人隨機抽籤模式 (學生名單/座號)</option>
+            </select>
+          </div>
+          <div class="setting-group">
+            <label for="selectTimerSeconds">2. 答題倒數秒數：</label>
+            <select id="selectTimerSeconds" class="styled-select">
+              <option value="30">30 秒（標準節奏）</option>
+              <option value="45">45 秒（充裕思考）</option>
+              <option value="60">60 秒（小組討論）</option>
+              <option value="0">不限時（特教無壓力模式）</option>
+            </select>
+          </div>
+        </div>
 
-      <div class="form-group">
-        <label for="inputStudents">個人名單編輯 (格式：座號,姓名)：</label>
-        <textarea id="inputStudents" class="styled-textarea" rows="3">01,王大明
+        <div class="setting-group">
+          <label for="selectTeamCount">3. 競賽隊伍數（2～8 隊）：</label>
+          <select id="selectTeamCount" class="styled-select">
+            <option value="2">2 隊</option>
+            <option value="3">3 隊</option>
+            <option value="4" selected>4 隊</option>
+            <option value="5">5 隊</option>
+            <option value="6">6 隊</option>
+            <option value="7">7 隊</option>
+            <option value="8">8 隊</option>
+          </select>
+        </div>
+
+        <div class="team-slots-header">
+          <span>🎨 自由挑選每隊動物角色與隊名（16 款動物可選）：</span>
+          <button type="button" id="btnRandomizeAnimals" class="btn-mini-action">🎲 隨機換一批不重複動物</button>
+        </div>
+        <div id="teamSlotsGrid" class="team-slots-grid"></div>
+
+        <!-- 個人名單區（個人模式下顯示） -->
+        <div id="soloRosterSection" class="hidden">
+          <div class="file-upload-box">
+            <label for="fileInput">📁 個人模式：匯入 Excel / CSV / TXT 學生名單</label>
+            <input type="file" id="fileInput" accept=".xlsx, .xls, .csv, .txt">
+            <div id="settingsErrorMsg" class="inline-error-msg hidden" role="alert"></div>
+          </div>
+          <div class="form-group">
+            <label for="inputStudents">個人名單編輯 (每行一人，格式：座號,姓名)：</label>
+            <textarea id="inputStudents" class="styled-textarea" rows="3">01,王大明
 02,陳小華
 03,林志明
 04,張春嬌
 05,李大仁</textarea>
+          </div>
+        </div>
       </div>
 
-      <div class="modal-actions-row">
-        <button id="btnCloseSettings" class="btn-action btn-secondary">取消</button>
-        <button id="btnSaveSettings" class="btn-action btn-success">💾 套用新設定</button>
+      <!-- 分頁 2：閃亮機會 & 驚奇命運設計 -->
+      <div class="settings-tab-panel hidden" data-panel="cards">
+        <div class="preset-pack-bar">
+          <button type="button" id="btnApplyDramaticPack" class="btn-mini-action btn-mini-purple">🎲 套用：大富翁刺激翻盤命運包（推薦！）</button>
+          <button type="button" id="btnAppendIcebreakerPack" class="btn-mini-action btn-mini-gold">🎭 追加：課堂爆笑破冰互動卡</button>
+          <button type="button" id="btnResetDefaultDecks" class="btn-mini-action">🔄 還原預設機會與命運卡</button>
+        </div>
+
+        <div class="settings-grid-2">
+          <div class="form-group">
+            <label for="inputChanceCards">✨ 閃亮機會詞語（每行一張）<span id="chanceCountBadge" class="deck-count-badge">18 張</span></label>
+            <textarea id="inputChanceCards" class="styled-textarea deck-editor-textarea" rows="9"></textarea>
+          </div>
+          <div class="form-group">
+            <label for="inputDestinyCards">💢 驚奇命運詞語（每行一張）<span id="destinyCountBadge" class="deck-count-badge">18 張</span></label>
+            <textarea id="inputDestinyCards" class="styled-textarea deck-editor-textarea" rows="9"></textarea>
+          </div>
+        </div>
+
+        <div class="deck-hint-note">
+          💡 <b>智慧關鍵字連動</b>：只要卡片文字包含「每棟」（地產稅）、「龍捲風／隨機降落」（瞬移）、「送回總站」、「每一支其他隊伍」（碳費賠償）、「50%／命運輪盤」、「突擊考／生死」（高倍賭注題）、「互換位置」、「退後 N 格」、「向前 N 格」或「+N / 扣 N 金幣」，遊戲即會<b>自動觸發對應真實棋盤效果</b>！
+        </div>
+      </div>
+
+      <!-- 分頁 3：題目匯總與自訂題庫 -->
+      <div class="settings-tab-panel hidden" data-panel="quiz">
+        <div class="setting-group">
+          <label for="selectCustomQMode">📚 出題方式：</label>
+          <select id="selectCustomQMode" class="styled-select">
+            <option value="shared">📚 僅使用上方選擇的生物單元題庫</option>
+            <option value="merge">🔀 匯總合併（生物單元題庫 ＋ 老師自訂題目混合出題）</option>
+            <option value="custom">✨ 僅使用老師自訂題目（不出平台預設題）</option>
+          </select>
+        </div>
+
+        <div class="file-upload-box">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:6px;">
+            <label for="customQuizFileInput" style="margin:0;">📥 上傳匯入自訂題目（支援 Excel / CSV / TXT / JSON）</label>
+            <button type="button" id="btnDownloadQuizTemplate" class="btn-mini-action btn-mini-gold">📥 下載題目 CSV 範本</button>
+          </div>
+          <input type="file" id="customQuizFileInput" accept=".xlsx, .xls, .csv, .txt, .json">
+          <div id="customQuizFileMsg" class="inline-error-msg hidden" role="alert"></div>
+        </div>
+
+        <div class="form-group">
+          <label for="inputCustomQuestions">✏️ 直接貼上或編輯自訂題目（每行一題，可用 <code>|</code>、Tab 或逗號分隔）：</label>
+          <textarea id="inputCustomQuestions" class="styled-textarea deck-editor-textarea" rows="7" placeholder="範例：
+光合作用主要在哪一個胞器進行？ | 粒線體 | 葉綠體 | 細胞核 | 液胞 | B | 葉綠體含葉綠素可吸收光能進行光合作用。
+下列何者屬於單細胞生物？ | 榕樹 | 草履蟲 | 青蛙 | 菇類 | 2 | 草履蟲僅由單一細胞構成。"></textarea>
+          <div id="customQuizParseStatus" class="quiz-parse-status">ℹ️ 尚未輸入自訂題目（格式：題目 | A | B | C | D | 答案A~D或1~4 | 解析選填）</div>
+        </div>
+      </div>
+
+      <!-- 分頁 4：儲存與含設定直接派卷給學生 -->
+      <div class="settings-tab-panel hidden" data-panel="dispatch">
+        <div id="dispatchSummaryBox" class="dispatch-summary-box"></div>
+
+        <div class="dispatch-qr-stage">
+          <div id="dispatchQrcode"></div>
+          <p id="dispatchQrHint" class="dispatch-qr-hint">點擊下方「生成／更新派卷 QR Code」，學生掃碼即自動套用本次所有隊伍、動物、機會命運與匯總題庫！</p>
+        </div>
+
+        <div class="dispatch-url-row">
+          <input type="text" id="dispatchUrlInput" class="styled-input dispatch-url-input" readonly placeholder="尚未生成派卷網址...">
+          <button type="button" id="btnCopyDispatchUrl" class="btn-mini-action btn-mini-gold" style="min-height:44px; padding:0 16px;">📋 複製派發網址</button>
+        </div>
+
+        <div id="dispatchNoticeMsg" class="inline-success-msg hidden" role="status"></div>
+
+        <div class="modal-actions-row">
+          <button type="button" id="btnRefreshDispatchQR" class="btn-action btn-submit">📱 套用並重新生成 QR Code</button>
+          <a id="btnOpenStudentPreview" href="#" target="_blank" rel="noopener" class="btn-action btn-secondary" style="text-decoration:none;">🎓 開新分頁預覽學生端</a>
+        </div>
+      </div>
+
+      <div class="modal-actions-row" style="margin-top:16px; border-top:1px solid #dde5d4; padding-top:12px;">
+        <button type="button" id="btnCloseSettings" class="btn-action btn-secondary">取消關閉</button>
+        <button type="button" id="btnSaveAndDispatch" class="btn-action btn-submit">📱 套用並派卷</button>
+        <button type="button" id="btnSaveSettings" class="btn-action btn-success">💾 套用設定開始遊戲</button>
       </div>
     </div>
   </div>
@@ -308,7 +420,22 @@
     </div>
   </div>
 
+  <!-- 12. 教師管理鎖 Modal（**** 遮罩防窺，絕不明文提示密碼） -->
+  <div class="modal-overlay hidden" id="teacherPinModal" role="dialog" aria-modal="true" aria-labelledby="pinModalTitle">
+    <div class="modal-box pin-box">
+      <div class="event-icon">🔒</div>
+      <h2 class="event-title" id="pinModalTitle">教師管理驗證</h2>
+      <p class="event-desc" style="margin-bottom:8px;">請輸入教師管理密碼以解鎖設定、派卷與戰報功能：</p>
+      <input type="password" id="teacherPinInput" class="styled-input pin-input" maxlength="10" placeholder="請輸入密碼" autocomplete="off">
+      <div id="teacherPinError" class="inline-error-msg hidden" role="alert"></div>
+      <div class="modal-actions-row">
+        <button type="button" id="btnPinCancel" class="btn-action btn-secondary">取消</button>
+        <button type="button" id="btnPinSubmit" class="btn-action btn-success">🔓 解鎖管理功能</button>
+      </div>
+    </div>
+  </div>
+
   <script src="../score-submit-modal.js?v=20261220_v2"></script>
-  <script src="game.js?v=20261220_v5"></script>
+  <script src="game.js?v=20261220_v6"></script>
 </body>
 </html>

@@ -1,10 +1,10 @@
 /**
- * 動物方城市生物大富翁 (Zootopia Bio-Monopoly) — Eco-City V5.0
- * 單一純淨核心引擎：
- * 1. 按需載入單一單元題庫（含 10s AbortController 逾時與併發請求去重快取）
- * 2. 與 score-submit-modal.js 外殼生命週期解耦（教師預覽零污染、登入前凍結、結算自動暫停）
- * 3. 全主題內建彈窗（零原生 alert / confirm），消除所有卡片與回合死鎖漏洞
- * 4. 5 大自然生態區棋盤、同格棋子智慧排位、領地高對比白字徽章
+ * 動物方城市生物大富翁 (Zootopia Bio-Monopoly) — Eco-City V6.0
+ * 1. 按需載入單一單元題庫（10s AbortController 逾時 + 併發去重快取）
+ * 2. 完整四分頁教師後台：16 款動物自由配 / 機會命運自訂與刺激翻盤包 / 題目匯總匯入 / 一鍵含設定 #cfg QR 派卷
+ * 3. 智慧關鍵字命運引擎：地產稅、龍捲風瞬移、遣返總站、碳費賠償、50/50 輪盤、生死突擊考、互換位置、加減金幣
+ * 4. 教師預覽直接顯示後台按鈕；學生端預設隱藏並以 **** 密碼鎖保護
+ * 5. 與 score-submit-modal.js 外殼生命週期解耦，零原生 alert / confirm
  */
 
 function cleanUnitTitle(raw) {
@@ -28,6 +28,8 @@ function cleanUnitTitle(raw) {
 
 const DEFAULT_FAST_UNIT_FILE = "翰林版/快問快答/bio01_7上_一段50題快問快答(第1~2章).json";
 const SNAPSHOT_KEY = "monopoly_snapshot_v3.9";
+const TEACHER_CFG_KEY = "monopoly_teacher_cfg_v6";
+const PROD_BASE_URL = "https://zeroseven-hue.github.io/bio-games/monopoly/index.html";
 const BOARD_SIZE = 32; // 10x8 棋盤外圍共 32 格 (四角為 0, 9, 16, 25)
 const CORNER_START = 0;
 const CORNER_CHANCE = 16;
@@ -36,19 +38,27 @@ const BUILD_COST = 100;
 const TAKEOVER_COST = 150;
 const WRONG_PENALTY = 10;
 
-// 8 大 Zootopia 競賽隊伍
-const ALL_TEAMS = [
-  { id: 0, name: "茱蒂兔兔隊", icon: "🐰", color: "#0284c7" },
-  { id: 1, name: "尼克狐狸隊", icon: "🦊", color: "#ea580c" },
-  { id: 2, name: "快快樹懶隊", icon: "🦥", color: "#b58405" },
-  { id: 3, name: "蠻牛局長隊", icon: "🦬", color: "#16a34a" },
-  { id: 4, name: "獅丁市長隊", icon: "🦁", color: "#dc2626" },
-  { id: 5, name: "洪金豹警官隊", icon: "🐆", color: "#c26d04" },
-  { id: 6, name: "狼群警衛隊", icon: "🐺", color: "#475569" },
-  { id: 7, name: "羊駝探險隊", icon: "🦙", color: "#7e22ce" }
+// 16 款動物角色池（可自由指派給任意隊伍）
+const ANIMAL_POOL = [
+  { key: "rabbit",   icon: "🐰", defaultName: "茱蒂兔兔隊",     color: "#0284c7" },
+  { key: "fox",      icon: "🦊", defaultName: "尼克狐狸隊",     color: "#ea580c" },
+  { key: "sloth",    icon: "🦥", defaultName: "快快樹懶隊",     color: "#b58405" },
+  { key: "bison",    icon: "🦬", defaultName: "蠻牛局長隊",     color: "#16a34a" },
+  { key: "lion",     icon: "🦁", defaultName: "獅丁市長隊",     color: "#dc2626" },
+  { key: "leopard",  icon: "🐆", defaultName: "洪金豹警官隊",   color: "#c26d04" },
+  { key: "wolf",     icon: "🐺", defaultName: "狼群警衛隊",     color: "#475569" },
+  { key: "alpaca",   icon: "🦙", defaultName: "羊駝探險隊",     color: "#7e22ce" },
+  { key: "panda",    icon: "🐼", defaultName: "功夫貓熊隊",     color: "#0f766e" },
+  { key: "koala",    icon: "🐨", defaultName: "尤加利無尾熊隊", color: "#4f46e5" },
+  { key: "tiger",    icon: "🐯", defaultName: "叢林猛虎隊",     color: "#d97706" },
+  { key: "frog",     icon: "🐸", defaultName: "雨林樹蛙隊",     color: "#15803d" },
+  { key: "owl",      icon: "🦉", defaultName: "博學貓頭鷹隊",   color: "#6d28d9" },
+  { key: "penguin",  icon: "🐧", defaultName: "極地企鵝隊",     color: "#0369a1" },
+  { key: "otter",    icon: "🦦", defaultName: "海獺水手隊",     color: "#0891b2" },
+  { key: "trex",     icon: "🦖", defaultName: "遠古暴龍隊",     color: "#be123c" }
 ];
 
-// 5 大自然生態區樣式輪替（與 Eco-City 視覺一致）
+// 5 大自然生態區樣式輪替
 const BIOME_STYLES = [
   { cls: "biome-forest",  icon: "🌿", label: "森林區" },
   { cls: "biome-wetland", icon: "💧", label: "濕地區" },
@@ -57,8 +67,8 @@ const BIOME_STYLES = [
   { cls: "biome-alpine",  icon: "🌳", label: "林地保護" }
 ];
 
-// 18 張閃亮機會卡
-const CHANCE_CARDS = [
+// 預設閃亮機會卡（18 張）
+const DEFAULT_CHANCE_CARDS = [
   "✨ 【有利突變】個體基因優化！獲得 +20 金幣與【免費開工證】乙張！",
   "🤝 【互利共生】與其他隊伍共同繁榮，雙方各得 +20 金幣！",
   "⚡ 【酵素催化】光合作用加速！獲得【免答開工證】下次空地免費直接蓋房！",
@@ -79,26 +89,51 @@ const CHANCE_CARDS = [
   "🦖 【化石重現】古生物大復活！獲得遠古生物賜福，金幣 +30 金幣！"
 ];
 
-// 18 張驚奇命運卡
-const DESTINY_CARDS = [
+// 預設驚奇命運卡（18 張）
+const DEFAULT_DESTINY_CARDS = [
+  "🏛️ 【生態地產維護稅】每擁有 1 棟領地需繳交 25 金幣維護費！（無房免繳）",
+  "🌪️ 【龍捲風突襲】遭遇強烈龍捲風，棋子將隨機降落到其他生態區！",
+  "🚑 【遣返動物城總站】實驗室緊急召回，直接送回 Zootopia 總站！（不領起點獎金）",
+  "🎁 【劫富濟貧紅包】生態共好基金啟動，撥出 30 金幣贈送給目前分數最低的隊伍！",
+  "💸 【碳費賠償各隊】碳排超標！向每一支其他隊伍各賠償 10 金幣！",
+  "🐺 【棲地位置大風吹】狼群遷徙，全隊與最後一名隊伍互換棋盤位置！",
+  "🎰 【突變命運輪盤】50% 良性突變（+40 金幣）／50% 惡性突變（-30 金幣），立刻開獎！",
+  "🔥 【天擇生死突擊考】立刻挑戰高倍賭注題：答對 +80 金幣，答錯扣 30 金幣！",
+  "🐛 【有房除蟲／無房補助】已建立領地隊伍扣 35 金幣除蟲費；尚無領地者獲補助 +20 金幣！",
+  "🦖 【暴龍追擊】快逃啊！全隊驚險倒退 3 格！",
   "❄️ 【極端氣候】遭遇突發暴風雪侵襲，全隊暫停一輪！",
   "🐚 【外來種入侵】遭遇福壽螺入侵，領地維護費扣除 10 金幣！",
-  "🌵 【氣候乾旱】水源短缺！請全隊向全班大聲朗讀課本重點段落！",
-  "🗣️ 【天擇考驗】限制下一題答題手只能用三個字以內回答！",
-  "🪓 【棲地破壞】過度砍伐林地，全隊退後 2 格！",
   "🌧️ 【酸雨打擊】植被受損，支付 10 金幣植被修復費！",
-  "🌡️ 【溫室效應】全球暖化加速，請全隊補充一項減碳方法再出發！",
   "🌊 【優養化打擊】池塘水質缺氧，扣除 15 金幣水質淨化費！",
-  "🧬 【基因突變考驗】由敵隊挑選下一題的答題組員！",
   "🦠 【病原體蔓延】全隊進入防護隔離狀態，暫停一輪！",
-  "🐺 【生態失衡】狼群遷徙，全隊與最後一名隊伍互換位置！",
-  "🗑️ 【廢棄物污染】遭遇微塑膠污染，請全隊大聲喊出生物保護宣言！",
   "🦟 【病媒蚊叮咬】遭遇登革熱病媒蚊叮咬，體力下降退後 1 格！",
-  "🌫️ 【顯微鏡光圈失靈】光線太暗對焦失誤！全隊答題手深呼吸 5 秒再看題！",
-  "🦅 【天敵突襲】猛禽俯衝捕食！全隊起立擺出【老鷹展翅】動作才能繼續！",
-  "🍂 【落葉分解】生態循環加速！支付 10 金幣當作大地堆肥維護費！",
   "🥀 【酵素失活】環境溫度過高！本隊下次答錯扣分加倍（-20 金幣）！",
   "🪸 【珊瑚白化】海水升溫危機！請全隊說出一項節能減碳的日常具體作法！"
+];
+
+// 推薦包 1：大富翁刺激翻盤命運包
+const DRAMATIC_DESTINY_PACK = [
+  "🏛️ 【生態地產維護稅】領先者小心！每擁有 1 棟領地需繳交 25 金幣維護費！",
+  "🏛️ 【生態保育累進稅】建築越多責任越大，每棟領地繳交 30 金幣保育費！",
+  "🌪️ 【龍捲風突襲】全城警報！棋子將被吹起並隨機降落到任一格子！",
+  "🚑 【遣返動物城總站】突發停班！立刻送回 Zootopia 總站（不領起點獎金）！",
+  "🎁 【劫富濟貧公益紅包】強制撥出 30 金幣贊助目前分數最低的弱勢隊伍！",
+  "💸 【碳費賠償各隊】碳足跡超標！向每一支其他隊伍各賠償 10 金幣！",
+  "🐺 【棲地位置大風吹】大地震移位！與最後一名隊伍互換棋盤位置！",
+  "🎰 【突變命運輪盤】50% 良性突變（+40 金幣）／50% 惡性突變（-30 金幣），立刻開獎！",
+  "🔥 【天擇生死突擊考】加碼突擊考！答對狂賺 +80 金幣，答錯重扣 30 金幣！",
+  "🐛 【有房除蟲／無房補助】已建立領地隊伍扣 35 金幣除蟲；尚無領地者領補助 +20 金幣！",
+  "🦖 【暴龍追擊】後方出現暴龍！全隊火速倒退 3 格！",
+  "🥀 【酵素失活】高溫警戒！本隊下次答錯扣分加倍（-20 金幣）！"
+];
+
+// 推薦包 2：課堂爆笑破冰互動卡
+const ICEBREAKER_CARDS_PACK = [
+  "🦥 【樹懶慢動作】下一題必須用樹懶超慢動作唸出選項再作答！",
+  "🤝 【神隊友救援】可以指名全班任一位同學當神隊友給你一個關鍵字提示！",
+  "🎙️ 【浮誇新聞主播】派一位組員用新聞主播語氣播報一句生物名詞！",
+  "🦅 【老鷹展翅】全隊起立擺出老鷹展翅動作 3 秒才能繼續前進！",
+  "🎭 【比手畫腳】由組員比出一種生物的動作，全班猜中就能過關！"
 ];
 
 // 10 項總站課堂互動任務
@@ -129,9 +164,22 @@ const HIGHLIGHT_KEYWORDS = ["不屬於", "錯誤的是", "錯誤", "缺乏", "�
 // 網址與外殼模式判斷
 const urlParams = new URLSearchParams(window.location.search);
 const hasDispatchUnit = !!(urlParams.get("unit") || urlParams.get("file"));
+const isAdminParam = urlParams.get("admin") === "1" || urlParams.get("teacher") === "1";
+const hasHashConfig = (window.location.hash || "").includes("cfg=");
 let isTeacherPreview = urlParams.get("preview") === "teacher" && urlParams.get("student") !== "1";
-let isUnitDispatchLocked = !isTeacherPreview && hasDispatchUnit;
+let isUnitDispatchLocked = !isTeacherPreview && (hasDispatchUnit || hasHashConfig);
 let isShellReady = isTeacherPreview;
+let isTeacherUnlocked = isTeacherPreview || isAdminParam;
+
+// 教師自訂設定（即時狀態）
+let chanceCards = [...DEFAULT_CHANCE_CARDS];
+let destinyCards = [...DEFAULT_DESTINY_CARDS];
+let customQMode = "shared"; // "shared" | "merge" | "custom"
+let customQuestions = [];
+let customQuestionsRaw = "";
+let timerSeconds = 30; // 0 代表不限時
+let selectedTeamConfigs = ANIMAL_POOL.slice(0, 4).map(a => ({ animalKey: a.key, name: a.defaultName }));
+let activeCfgSignature = "";
 
 // 全域遊戲狀態
 let gameMode = "group"; // "group" | "solo"
@@ -149,7 +197,7 @@ let rawQuestionsByUnit = {};
 const pendingUnitLoads = new Map();
 let isUnitLoading = false;
 let isManifestLoading = false;
-let questionPoolByUnit = {};
+let questionPoolByKey = {};
 let currentActiveQuestion = null;
 let currentPendingBuildCellId = null;
 let usedBuildingNames = new Set();
@@ -161,13 +209,16 @@ let audioCtx = null;
 let cellOwners = {};
 let isTakeoverMode = false;
 let isFreeBuildTurn = false;
+let isHighStakesQuiz = false;
 let isNoBuildMoveTurn = false;
 let isCurrentQuizAnsweredCorrectly = false;
 let grantExtraTurn = false;
 let highlightUnitAfterChance = false;
+let pendingDestinyAction = null; // { type: 'back' | 'teleport' | 'home' | 'highStakesQuiz', steps?: number }
 let studentRoster = [];
 let pendingDialogResolver = null;
 let snapshotCheckedAfterStart = false;
+let settingsDraftTeamSlots = [];
 
 // DOM 引用
 const board = document.getElementById("board");
@@ -188,9 +239,10 @@ const btnFreeze = document.getElementById("btnFreeze");
 const btnSound = document.getElementById("btnSound");
 const btnTimer = document.getElementById("btnTimer");
 const btnHistory = document.getElementById("btnHistory");
+const btnSettings = document.getElementById("btnSettings");
+const btnDispatch = document.getElementById("btnDispatch");
 const btnSubmitScore = document.getElementById("btnSubmitScore");
 const btnSubmitFromHistory = document.getElementById("btnSubmitFromHistory");
-const btnSettings = document.getElementById("btnSettings");
 
 // Modals
 const rulesModal = document.getElementById("rulesModal");
@@ -214,6 +266,8 @@ const chanceDesc = document.getElementById("chanceDesc");
 const btnCloseChance = document.getElementById("btnCloseChance");
 
 const destinyModal = document.getElementById("destinyModal");
+const destinyIcon = document.getElementById("destinyIcon");
+const destinyTitle = document.getElementById("destinyTitle");
 const destinyDesc = document.getElementById("destinyDesc");
 const btnCloseDestiny = document.getElementById("btnCloseDestiny");
 
@@ -231,15 +285,48 @@ const buildErrorMsg = document.getElementById("buildErrorMsg");
 const btnConfirmBuild = document.getElementById("btnConfirmBuild");
 const btnCancelBuild = document.getElementById("btnCancelBuild");
 
+// 4-Tab Settings Modal DOM
 const settingsModal = document.getElementById("settingsModal");
+const btnSettingsCloseX = document.getElementById("btnSettingsCloseX");
 const selectGameMode = document.getElementById("selectGameMode");
+const selectTimerSeconds = document.getElementById("selectTimerSeconds");
 const selectTeamCount = document.getElementById("selectTeamCount");
+const btnRandomizeAnimals = document.getElementById("btnRandomizeAnimals");
+const teamSlotsGrid = document.getElementById("teamSlotsGrid");
+const soloRosterSection = document.getElementById("soloRosterSection");
 const fileInput = document.getElementById("fileInput");
 const settingsErrorMsg = document.getElementById("settingsErrorMsg");
 const inputStudents = document.getElementById("inputStudents");
+
+const btnApplyDramaticPack = document.getElementById("btnApplyDramaticPack");
+const btnAppendIcebreakerPack = document.getElementById("btnAppendIcebreakerPack");
+const btnResetDefaultDecks = document.getElementById("btnResetDefaultDecks");
+const inputChanceCards = document.getElementById("inputChanceCards");
+const inputDestinyCards = document.getElementById("inputDestinyCards");
+const chanceCountBadge = document.getElementById("chanceCountBadge");
+const destinyCountBadge = document.getElementById("destinyCountBadge");
+
+const selectCustomQMode = document.getElementById("selectCustomQMode");
+const customQuizFileInput = document.getElementById("customQuizFileInput");
+const customQuizFileMsg = document.getElementById("customQuizFileMsg");
+const btnDownloadQuizTemplate = document.getElementById("btnDownloadQuizTemplate");
+const inputCustomQuestions = document.getElementById("inputCustomQuestions");
+const customQuizParseStatus = document.getElementById("customQuizParseStatus");
+
+const dispatchSummaryBox = document.getElementById("dispatchSummaryBox");
+const dispatchQrcode = document.getElementById("dispatchQrcode");
+const dispatchQrHint = document.getElementById("dispatchQrHint");
+const dispatchUrlInput = document.getElementById("dispatchUrlInput");
+const btnCopyDispatchUrl = document.getElementById("btnCopyDispatchUrl");
+const dispatchNoticeMsg = document.getElementById("dispatchNoticeMsg");
+const btnRefreshDispatchQR = document.getElementById("btnRefreshDispatchQR");
+const btnOpenStudentPreview = document.getElementById("btnOpenStudentPreview");
+
 const btnCloseSettings = document.getElementById("btnCloseSettings");
+const btnSaveAndDispatch = document.getElementById("btnSaveAndDispatch");
 const btnSaveSettings = document.getElementById("btnSaveSettings");
 
+// History / Freeze / Snapshot / Dialog / PIN DOM
 const historyModal = document.getElementById("historyModal");
 const historyTable = document.getElementById("historyTable");
 const historyNoticeMsg = document.getElementById("historyNoticeMsg");
@@ -259,15 +346,342 @@ const dialogDesc = document.getElementById("dialogDesc");
 const btnDialogCancel = document.getElementById("btnDialogCancel");
 const btnDialogConfirm = document.getElementById("btnDialogConfirm");
 
+const teacherPinModal = document.getElementById("teacherPinModal");
+const teacherPinInput = document.getElementById("teacherPinInput");
+const teacherPinError = document.getElementById("teacherPinError");
+const btnPinCancel = document.getElementById("btnPinCancel");
+const btnPinSubmit = document.getElementById("btnPinSubmit");
+
+// ========== 輔助工具：動物查找 / 編碼壓縮 / 題目解析 ==========
+
+function getAnimalByKey(key) {
+  return ANIMAL_POOL.find(a => a.key === key) || ANIMAL_POOL[0];
+}
+
+function bytesToBase64Url(bytes) {
+  let binary = "";
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
+  }
+  return btoa(binary).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
+}
+
+function base64UrlToBytes(str) {
+  const b64 = str.replaceAll("-", "+").replaceAll("_", "/") + "=".repeat((4 - (str.length % 4)) % 4);
+  const bin = atob(b64);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+async function encodeTeacherConfigToHash(cfgObj) {
+  const jsonStr = JSON.stringify(cfgObj);
+  const utf8 = new TextEncoder().encode(jsonStr);
+  if (typeof CompressionStream === "function") {
+    try {
+      const cs = new CompressionStream("deflate-raw");
+      const writer = cs.writable.getWriter();
+      writer.write(utf8);
+      writer.close();
+      const buf = await new Response(cs.readable).arrayBuffer();
+      return "z." + bytesToBase64Url(new Uint8Array(buf));
+    } catch (_) {}
+  }
+  return "u." + bytesToBase64Url(utf8);
+}
+
+async function decodeTeacherConfigFromHash(hashStr) {
+  const rawHash = String(hashStr || "");
+  const m = rawHash.match(/cfg=([^&]+)/);
+  if (!m) return null;
+  const payload = decodeURIComponent(m[1]);
+  try {
+    let bytes;
+    if (payload.startsWith("z.")) {
+      if (typeof DecompressionStream !== "function") return null;
+      const compressed = base64UrlToBytes(payload.slice(2));
+      const ds = new DecompressionStream("deflate-raw");
+      const writer = ds.writable.getWriter();
+      writer.write(compressed);
+      writer.close();
+      const buf = await new Response(ds.readable).arrayBuffer();
+      bytes = new Uint8Array(buf);
+    } else if (payload.startsWith("u.")) {
+      bytes = base64UrlToBytes(payload.slice(2));
+    } else {
+      return null;
+    }
+    return JSON.parse(new TextDecoder().decode(bytes));
+  } catch (err) {
+    console.warn("派卷設定解碼失敗:", err);
+    return null;
+  }
+}
+
+function arraysEqual(a, b) {
+  if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+  return true;
+}
+
+function parseAnswerIndex(rawAns) {
+  const s = String(rawAns ?? "").trim().toUpperCase().replace(/[()（）.\s]/g, "");
+  const map = {
+    A: 0, B: 1, C: 2, D: 3,
+    "1": 0, "2": 1, "3": 2, "4": 3,
+    "①": 0, "②": 1, "③": 2, "④": 3,
+    "甲": 0, "乙": 1, "丙": 2, "丁": 3
+  };
+  return Object.prototype.hasOwnProperty.call(map, s) ? map[s] : -1;
+}
+
+function splitDelimitedRow(line, delimiter) {
+  if (delimiter !== ",") return line.split(delimiter).map(s => s.trim());
+  const out = [];
+  let cur = "";
+  let inQuotes = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (ch === '"') {
+      if (inQuotes && line[i + 1] === '"') { cur += '"'; i++; }
+      else inQuotes = !inQuotes;
+    } else if (ch === "," && !inQuotes) {
+      out.push(cur.trim());
+      cur = "";
+    } else {
+      cur += ch;
+    }
+  }
+  out.push(cur.trim());
+  return out;
+}
+
+function parseCustomQuestionsText(rawText) {
+  const text = String(rawText || "").trim();
+  if (!text) return { questions: [], errors: [] };
+
+  // 支援直接貼上 JSON 陣列
+  if (text.startsWith("[") || text.startsWith("{")) {
+    try {
+      const parsed = JSON.parse(text);
+      const list = Array.isArray(parsed) ? parsed : (parsed.questions || []);
+      const questions = [];
+      const errors = [];
+      list.forEach((item, idx) => {
+        const q = String(item.question || "").trim();
+        const opts = Array.isArray(item.options) ? item.options.map(o => String(o).trim()) : [];
+        const ans = typeof item.answer === "number" ? item.answer : parseAnswerIndex(item.answer);
+        if (q && opts.length >= 2 && ans >= 0 && ans < opts.length) {
+          questions.push({
+            id: `custom_${idx + 1}`,
+            question: q,
+            options: opts,
+            answer: ans,
+            explanation: String(item.explanation || "").trim()
+          });
+        } else {
+          errors.push(idx + 1);
+        }
+      });
+      return { questions, errors };
+    } catch (_) {
+      return { questions: [], errors: ["JSON格式錯誤"] };
+    }
+  }
+
+  const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  const questions = [];
+  const errors = [];
+
+  lines.forEach((line, idx) => {
+    // 略過 CSV 標題列
+    if (idx === 0 && /^(題目|題幹|question)/i.test(line)) return;
+    const delim = line.includes("\t") ? "\t" : (line.includes("|") ? "|" : (line.includes("｜") ? "｜" : ","));
+    const cols = splitDelimitedRow(line, delim);
+    if (cols.length < 6) {
+      errors.push(idx + 1);
+      return;
+    }
+    const q = cols[0];
+    const opts = cols.slice(1, 5).filter(o => o !== "");
+    const ans = parseAnswerIndex(cols[5]);
+    const exp = cols.slice(6).join(" ").trim();
+    if (!q || opts.length < 2 || ans < 0 || ans >= opts.length) {
+      errors.push(idx + 1);
+      return;
+    }
+    questions.push({
+      id: `custom_${questions.length + 1}`,
+      question: q,
+      options: opts,
+      answer: ans,
+      explanation: exp
+    });
+  });
+
+  return { questions, errors };
+}
+
+function serializeQuestionsToText(qList) {
+  return (qList || []).map(q => {
+    const ansLetter = ["A", "B", "C", "D"][q.answer] || "A";
+    const opts = [0, 1, 2, 3].map(i => q.options[i] || "");
+    const parts = [q.question, ...opts, ansLetter];
+    if (q.explanation) parts.push(q.explanation);
+    return parts.join(" | ");
+  }).join("\n");
+}
+
+function normalizeConfigObject(raw) {
+  const mode = raw.m === "solo" || raw.gameMode === "solo" ? "solo" : "group";
+  const count = Math.min(8, Math.max(2, parseInt(raw.n ?? raw.activeTeamCount ?? 4, 10) || 4));
+  const tSec = [0, 30, 45, 60].includes(Number(raw.ts ?? raw.timerSeconds))
+    ? Number(raw.ts ?? raw.timerSeconds)
+    : 30;
+  const rawTeams = raw.t || raw.teamConfigs || [];
+  const teamConfigs = [];
+  for (let i = 0; i < count; i++) {
+    const item = rawTeams[i];
+    if (item) {
+      const key = item.k || item.animalKey || ANIMAL_POOL[i % ANIMAL_POOL.length].key;
+      const animal = getAnimalByKey(key);
+      const name = String(item.n || item.name || animal.defaultName).trim() || animal.defaultName;
+      teamConfigs.push({ animalKey: animal.key, name });
+    } else {
+      const animal = ANIMAL_POOL[i % ANIMAL_POOL.length];
+      teamConfigs.push({ animalKey: animal.key, name: animal.defaultName });
+    }
+  }
+
+  const cCards = Array.isArray(raw.c) && raw.c.length > 0
+    ? raw.c.map(s => String(s).trim()).filter(Boolean)
+    : (Array.isArray(raw.chanceCards) && raw.chanceCards.length > 0 ? raw.chanceCards : [...DEFAULT_CHANCE_CARDS]);
+  const dCards = Array.isArray(raw.d) && raw.d.length > 0
+    ? raw.d.map(s => String(s).trim()).filter(Boolean)
+    : (Array.isArray(raw.destinyCards) && raw.destinyCards.length > 0 ? raw.destinyCards : [...DEFAULT_DESTINY_CARDS]);
+
+  const qm = ["shared", "merge", "custom"].includes(raw.qm || raw.customQMode) ? (raw.qm || raw.customQMode) : "shared";
+  const rawQs = Array.isArray(raw.q) ? raw.q : (Array.isArray(raw.customQuestions) ? raw.customQuestions : []);
+  const cq = rawQs.map((item, idx) => {
+    if (Array.isArray(item)) {
+      return {
+        id: `custom_${idx + 1}`,
+        question: String(item[0] || ""),
+        options: Array.isArray(item[1]) ? item[1].map(String) : [],
+        answer: Number(item[2]) || 0,
+        explanation: String(item[3] || "")
+      };
+    }
+    return {
+      id: `custom_${idx + 1}`,
+      question: String(item.question || ""),
+      options: Array.isArray(item.options) ? item.options.map(String) : [],
+      answer: Number(item.answer) || 0,
+      explanation: String(item.explanation || "")
+    };
+  }).filter(q => q.question && q.options.length >= 2);
+
+  return {
+    gameMode: mode,
+    activeTeamCount: count,
+    timerSeconds: tSec,
+    unit: String(raw.u || raw.unit || ""),
+    teamConfigs,
+    chanceCards: cCards,
+    destinyCards: dCards,
+    customQMode: (qm !== "shared" && cq.length === 0) ? "shared" : qm,
+    customQuestions: cq,
+    rosterText: String(raw.rosterText || "")
+  };
+}
+
+function buildCompactShareConfig(cfg) {
+  const compact = {
+    v: 6,
+    u: cfg.unit || "",
+    m: cfg.gameMode,
+    n: cfg.activeTeamCount,
+    ts: cfg.timerSeconds,
+    t: cfg.teamConfigs.map(tc => ({ k: tc.animalKey, n: tc.name }))
+  };
+  if (!arraysEqual(cfg.chanceCards, DEFAULT_CHANCE_CARDS)) compact.c = cfg.chanceCards;
+  if (!arraysEqual(cfg.destinyCards, DEFAULT_DESTINY_CARDS)) compact.d = cfg.destinyCards;
+  if (cfg.customQMode !== "shared" && cfg.customQuestions.length > 0) {
+    compact.qm = cfg.customQMode;
+    compact.q = cfg.customQuestions.map(q => [q.question, q.options, q.answer, q.explanation || ""]);
+  }
+  return compact;
+}
+
+function applyNormalizedConfig(cfg) {
+  gameMode = cfg.gameMode;
+  activeTeamCount = cfg.activeTeamCount;
+  timerSeconds = cfg.timerSeconds;
+  timerEnabled = timerSeconds > 0;
+  btnTimer.textContent = timerEnabled ? "⏱️" : "⏳";
+  selectedTeamConfigs = cfg.teamConfigs.map(tc => ({ ...tc }));
+  chanceCards = [...cfg.chanceCards];
+  destinyCards = [...cfg.destinyCards];
+  customQMode = cfg.customQMode;
+  customQuestions = cfg.customQuestions.map(q => ({ ...q }));
+  customQuestionsRaw = serializeQuestionsToText(customQuestions);
+  if (cfg.rosterText && inputStudents) inputStudents.value = cfg.rosterText;
+  activeCfgSignature = JSON.stringify(buildCompactShareConfig(cfg));
+  questionPoolByKey = {};
+}
+
+function getCurrentConfigSnapshot() {
+  const unitVal = customQMode === "custom" ? "CUSTOM_ONLY" : (selectUnit.value || DEFAULT_FAST_UNIT_FILE);
+  return {
+    gameMode,
+    activeTeamCount,
+    timerSeconds,
+    unit: unitVal,
+    teamConfigs: selectedTeamConfigs.slice(0, activeTeamCount).map(tc => ({ ...tc })),
+    chanceCards: [...chanceCards],
+    destinyCards: [...destinyCards],
+    customQMode,
+    customQuestions: customQuestions.map(q => ({ ...q })),
+    rosterText: inputStudents ? inputStudents.value : ""
+  };
+}
+
+function saveTeacherConfigLocal(cfg) {
+  try {
+    localStorage.setItem(TEACHER_CFG_KEY, JSON.stringify(cfg));
+  } catch (_) {}
+}
+
+function loadTeacherConfigLocal() {
+  try {
+    const raw = localStorage.getItem(TEACHER_CFG_KEY);
+    if (!raw) return null;
+    return normalizeConfigObject(JSON.parse(raw));
+  } catch (_) {
+    return null;
+  }
+}
+
+function setTeacherButtonsVisible(visible) {
+  document.querySelectorAll(".teacher-only").forEach(el => {
+    el.classList.toggle("hidden", !visible);
+  });
+}
+
 // 供 score-submit-modal.js 登入完成後呼叫
 window.startGame = async function () {
   isShellReady = true;
   if (typeof window.BioGameSuite?.isTeacherPreview === "function") {
     isTeacherPreview = window.BioGameSuite.isTeacherPreview();
-    isUnitDispatchLocked = !isTeacherPreview && hasDispatchUnit;
+    isUnitDispatchLocked = !isTeacherPreview && (hasDispatchUnit || hasHashConfig);
+    if (isTeacherPreview) {
+      isTeacherUnlocked = true;
+      setTeacherButtonsVisible(true);
+    }
   }
   const student = window.BioGameSuite?.getStudent?.();
-  if (student?.unit && student.unit !== "FAST_DEFAULT") {
+  if (!hasHashConfig && student?.unit && student.unit !== "FAST_DEFAULT" && customQMode !== "custom") {
     applySelectUnitValue(student.unit);
   }
   if (isUnitDispatchLocked) {
@@ -285,30 +699,43 @@ window.startGame = async function () {
 window.addEventListener("DOMContentLoaded", async () => {
   if (typeof window.BioGameSuite?.isTeacherPreview === "function") {
     isTeacherPreview = window.BioGameSuite.isTeacherPreview();
-    isUnitDispatchLocked = !isTeacherPreview && hasDispatchUnit;
-    if (isTeacherPreview) isShellReady = true;
+    isUnitDispatchLocked = !isTeacherPreview && (hasDispatchUnit || hasHashConfig);
+    if (isTeacherPreview) {
+      isShellReady = true;
+      isTeacherUnlocked = true;
+    }
   }
 
+  // 1. 優先讀取網址 #cfg=（學生掃碼跨平板接收老師設定）；否則在教師端載入本機記憶設定
+  let appliedUnitOverride = "";
+  if (hasHashConfig) {
+    const rawHashCfg = await decodeTeacherConfigFromHash(window.location.hash);
+    if (rawHashCfg) {
+      const normalized = normalizeConfigObject(rawHashCfg);
+      applyNormalizedConfig(normalized);
+      appliedUnitOverride = normalized.unit || "";
+    }
+  } else if (isTeacherUnlocked) {
+    const localCfg = loadTeacherConfigLocal();
+    if (localCfg) {
+      applyNormalizedConfig(localCfg);
+      appliedUnitOverride = localCfg.unit || "";
+    }
+  }
+
+  setTeacherButtonsVisible(isTeacherUnlocked);
   initEventListeners();
-
-  const isAdmin = urlParams.get("admin") === "1" || urlParams.get("teacher") === "1";
-  if (isAdmin) {
-    document.querySelectorAll(".teacher-only").forEach(el => el.classList.remove("hidden"));
-  }
-
   initTeamsAndBoard();
-  await loadManifestAndUnits();
+  await loadManifestAndUnits(appliedUnitOverride);
 
-  // 教師預覽模式不彈出學生快照；學生模式需等待 window.startGame() 完成登入後才檢查
   if (isTeacherPreview) {
     setTimeout(updateCoordinates, 120);
   }
 });
 
-// Eco-City 主題通用通知 / 確認彈窗（取代原生 alert / confirm）
+// Eco-City 主題通用通知 / 確認彈窗
 function openThemeDialog({ icon = "🌿", title = "系統提示", message = "", confirmText = "確定", cancelText = "", showCancel = false }) {
   return new Promise((resolve) => {
-    // 若前一個 dialog 尚未關閉，先安全結束
     if (pendingDialogResolver) {
       pendingDialogResolver(false);
       pendingDialogResolver = null;
@@ -348,30 +775,36 @@ function closeThemeDialog(result) {
 function closeAllGameModals() {
   [
     rulesModal, quizModal, chanceModal, destinyModal, noveltyModal,
-    buildModal, settingsModal, historyModal, teacherFreezeModal, snapshotModal
+    buildModal, settingsModal, historyModal, teacherFreezeModal, snapshotModal, teacherPinModal
   ].forEach(m => { if (m) closeModal(m); });
   closeThemeDialog(false);
 }
 
-// 1. 初始化事件監聽
+// ========== 1. 事件監聽 ==========
 function initEventListeners() {
   document.addEventListener("click", unlockAudioContext, { once: true });
   document.addEventListener("touchstart", unlockAudioContext, { once: true });
 
   window.addEventListener("keydown", (e) => {
+    if (e.target.tagName === "INPUT" || e.target.tagName === "SELECT" || e.target.tagName === "TEXTAREA") {
+      if (e.key === "Enter" && e.target === teacherPinInput) submitTeacherPin();
+      return;
+    }
     if (!isShellReady) return;
-    if (e.target.tagName === "INPUT" || e.target.tagName === "SELECT" || e.target.tagName === "TEXTAREA") return;
     if (e.key === "t" || e.key === "T") {
-      document.querySelectorAll(".teacher-only").forEach(el => el.classList.toggle("hidden"));
+      if (isTeacherUnlocked) {
+        const isCurrentlyHidden = btnSettings?.classList.contains("hidden");
+        setTeacherButtonsVisible(isCurrentlyHidden);
+      } else {
+        openTeacherPinModal();
+      }
     } else if (e.code === "Space") {
       e.preventDefault();
       toggleTeacherFreeze();
     }
   });
 
-  window.addEventListener("resize", () => {
-    setTimeout(updateCoordinates, 150);
-  });
+  window.addEventListener("resize", () => setTimeout(updateCoordinates, 150));
 
   btnRollDice.addEventListener("click", () => startDraw(false));
   btnQuickRoll.addEventListener("click", () => startDraw(true));
@@ -399,27 +832,87 @@ function initEventListeners() {
 
   btnFreeze.addEventListener("click", toggleTeacherFreeze);
   btnUnfreeze.addEventListener("click", toggleTeacherFreeze);
-
   btnSound.addEventListener("click", toggleSound);
   btnTimer.addEventListener("click", toggleTimer);
-  if (btnHistory) btnHistory.addEventListener("click", openHistory);
-  if (btnSubmitScore) btnSubmitScore.addEventListener("click", triggerMonopolyScoreSubmit);
-  if (btnSubmitFromHistory) btnSubmitFromHistory.addEventListener("click", triggerMonopolyScoreSubmit);
-  if (btnSettings) btnSettings.addEventListener("click", openSettings);
 
-  btnCloseSettings.addEventListener("click", () => closeModal(settingsModal));
-  btnSaveSettings.addEventListener("click", saveSettings);
-  fileInput.addEventListener("change", handleFileUpload);
+  btnHistory?.addEventListener("click", openHistory);
+  btnSettings?.addEventListener("click", () => openSettings("teams"));
+  btnDispatch?.addEventListener("click", () => {
+    openSettings("dispatch");
+    refreshDispatchPreviewFromForm();
+  });
+  btnSubmitScore?.addEventListener("click", triggerMonopolyScoreSubmit);
+  btnSubmitFromHistory?.addEventListener("click", triggerMonopolyScoreSubmit);
 
+  // Settings Modal Controls
+  btnSettingsCloseX?.addEventListener("click", () => closeModal(settingsModal));
+  btnCloseSettings?.addEventListener("click", () => closeModal(settingsModal));
+  btnSaveSettings?.addEventListener("click", () => saveSettings(false));
+  btnSaveAndDispatch?.addEventListener("click", () => saveSettings(true));
+  btnRefreshDispatchQR?.addEventListener("click", () => saveSettings(true));
+
+  document.querySelectorAll(".settings-tab-btn").forEach(btn => {
+    btn.addEventListener("click", () => switchSettingsTab(btn.dataset.tab));
+  });
+
+  selectGameMode?.addEventListener("change", () => {
+    soloRosterSection?.classList.toggle("hidden", selectGameMode.value !== "solo");
+  });
+
+  selectTeamCount?.addEventListener("change", () => {
+    const target = parseInt(selectTeamCount.value, 10) || 4;
+    ensureDraftTeamSlots(target);
+    renderTeamSlotEditors();
+  });
+
+  btnRandomizeAnimals?.addEventListener("click", randomizeDraftAnimals);
+  fileInput?.addEventListener("change", handleRosterFileUpload);
+
+  // Cards Tab Controls
+  btnApplyDramaticPack?.addEventListener("click", () => {
+    inputDestinyCards.value = DRAMATIC_DESTINY_PACK.join("\n");
+    updateDeckCountBadges();
+  });
+  btnAppendIcebreakerPack?.addEventListener("click", () => {
+    const existing = inputDestinyCards.value.trim().split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+    const merged = [...existing];
+    ICEBREAKER_CARDS_PACK.forEach(c => { if (!merged.includes(c)) merged.push(c); });
+    inputDestinyCards.value = merged.join("\n");
+    updateDeckCountBadges();
+  });
+  btnResetDefaultDecks?.addEventListener("click", () => {
+    inputChanceCards.value = DEFAULT_CHANCE_CARDS.join("\n");
+    inputDestinyCards.value = DEFAULT_DESTINY_CARDS.join("\n");
+    updateDeckCountBadges();
+  });
+  inputChanceCards?.addEventListener("input", updateDeckCountBadges);
+  inputDestinyCards?.addEventListener("input", updateDeckCountBadges);
+
+  // Custom Quiz Tab Controls
+  inputCustomQuestions?.addEventListener("input", updateCustomQuizParseStatus);
+  customQuizFileInput?.addEventListener("change", handleCustomQuizFileUpload);
+  btnDownloadQuizTemplate?.addEventListener("click", downloadCustomQuizTemplate);
+
+  // Dispatch Tab Controls
+  btnCopyDispatchUrl?.addEventListener("click", copyDispatchUrl);
+
+  // PIN Lock Modal Controls
+  btnPinCancel?.addEventListener("click", () => closeModal(teacherPinModal));
+  btnPinSubmit?.addEventListener("click", submitTeacherPin);
+
+  // Dialog Modal
   btnDialogConfirm.addEventListener("click", () => closeThemeDialog(true));
   btnDialogCancel.addEventListener("click", () => closeThemeDialog(false));
 
+  // Chance Close
   btnCloseChance.addEventListener("click", () => {
     closeModal(chanceModal);
     const txt = chanceDesc.textContent || "";
     const curTeam = teams[currentTurnIndex];
-    if (txt.includes("向前飛躍 3 格")) {
-      startJumping(3, true, true);
+    const fwdMatch = txt.match(/(?:向前|前進)[^\d]*(\d+)\s*格/);
+    if (fwdMatch) {
+      const steps = Math.min(8, Math.max(1, parseInt(fwdMatch[1], 10)));
+      startJumping(steps, true, true);
     } else if (grantExtraTurn) {
       grantExtraTurn = false;
       isDrawing = false;
@@ -445,13 +938,32 @@ function initEventListeners() {
     }
   });
 
+  // Destiny Close (支援倒退 N 格、龍捲風隨機瞬移、遣返總站、生死突擊考)
   btnCloseDestiny.addEventListener("click", () => {
     closeModal(destinyModal);
-    const txt = destinyDesc.textContent || "";
-    if (txt.includes("退後 2 格")) {
-      startBackwardJumping(2, true);
-    } else if (txt.includes("退後 1 格")) {
-      startBackwardJumping(1, true);
+    const action = pendingDestinyAction;
+    pendingDestinyAction = null;
+    const curTeam = teams[currentTurnIndex];
+
+    if (action?.type === "back") {
+      startBackwardJumping(action.steps || 1, true);
+    } else if (action?.type === "teleport" && curTeam) {
+      const targetPos = Math.floor(Math.random() * (BOARD_SIZE - 1)) + 1;
+      curTeam.pos = targetPos;
+      highlightCell(targetPos, curTeam.color);
+      hopToken(curTeam);
+      addHistoryLog(curTeam.name, `🌪️ 龍捲風吹送！瞬移降落至第 ${targetPos + 1} 格！`);
+      diceResultBanner.textContent = `🌪️ 【${curTeam.name}】被龍捲風吹到第 ${targetPos + 1} 格！`;
+      endTurn();
+    } else if (action?.type === "home" && curTeam) {
+      curTeam.pos = CORNER_START;
+      highlightCell(CORNER_START, curTeam.color);
+      hopToken(curTeam);
+      addHistoryLog(curTeam.name, "🚑 緊急召回 Zootopia 總站（不領起點獎金）");
+      diceResultBanner.textContent = `🚑 【${curTeam.name}】被送回 Zootopia 總站！`;
+      endTurn();
+    } else if (action?.type === "highStakesQuiz") {
+      triggerQuizEvent(false, true);
     } else {
       endTurn();
     }
@@ -471,6 +983,12 @@ function initEventListeners() {
   });
 
   btnConfirmAnswer.addEventListener("click", async () => {
+    if (isHighStakesQuiz) {
+      isHighStakesQuiz = false;
+      closeModal(quizModal);
+      endTurn();
+      return;
+    }
     if (!isCurrentQuizAnsweredCorrectly) {
       await showGameNotice("作答未完成或答錯題目，嚴格禁止建立或強佔領地！", "無法建立領地", "⚠️");
       return;
@@ -495,22 +1013,19 @@ function initEventListeners() {
   });
 
   btnCloseWrong.addEventListener("click", () => {
+    isHighStakesQuiz = false;
     closeModal(quizModal);
     endTurn();
   });
 
-  if (btnCancelBuild) {
-    btnCancelBuild.addEventListener("click", () => {
-      closeModal(buildModal);
-      const curTeam = teams[currentTurnIndex];
-      const msg = isFreeBuildTurn
-        ? "放棄本次免費開工機會。"
-        : "保留答對資金，暫不建立領地。";
-      if (curTeam) addHistoryLog(curTeam.name, `🏠 ${msg}`);
-      isFreeBuildTurn = false;
-      endTurn();
-    });
-  }
+  btnCancelBuild?.addEventListener("click", () => {
+    closeModal(buildModal);
+    const curTeam = teams[currentTurnIndex];
+    const msg = isFreeBuildTurn ? "放棄本次免費開工機會。" : "保留答對資金，暫不建立領地。";
+    if (curTeam) addHistoryLog(curTeam.name, `🏠 ${msg}`);
+    isFreeBuildTurn = false;
+    endTurn();
+  });
 
   btnConfirmBuild.addEventListener("click", confirmBuildHouse);
   inputBuildName.addEventListener("input", () => buildErrorMsg?.classList.add("hidden"));
@@ -521,23 +1036,42 @@ function initEventListeners() {
   btnRestoreSnapshot.addEventListener("click", restoreSnapshot);
   btnDiscardSnapshot.addEventListener("click", () => {
     closeModal(snapshotModal);
-    if (!isTeacherPreview) {
-      localStorage.removeItem(SNAPSHOT_KEY);
-    }
+    if (!isTeacherPreview) localStorage.removeItem(SNAPSHOT_KEY);
   });
 }
 
-// 2. 音效系統 (Web Audio Synth)
+// 教師 PIN 密碼驗證
+function openTeacherPinModal() {
+  teacherPinInput.value = "";
+  teacherPinError.classList.add("hidden");
+  openModal(teacherPinModal);
+  setTimeout(() => teacherPinInput.focus(), 60);
+}
+
+function submitTeacherPin() {
+  const expected = localStorage.getItem("teacher_global_pin") || "8088";
+  if (teacherPinInput.value.trim() === expected) {
+    isTeacherUnlocked = true;
+    closeModal(teacherPinModal);
+    setTeacherButtonsVisible(true);
+    diceResultBanner.textContent = "🔓 教師管理功能已解鎖！（右上角可開啟設定、派卷與戰報）";
+  } else {
+    teacherPinError.textContent = "❌ 密碼不正確，請重新輸入！";
+    teacherPinError.classList.remove("hidden");
+    teacherPinInput.value = "";
+    teacherPinInput.focus();
+  }
+}
+
+// ========== 2. 音效系統 ==========
 function unlockAudioContext() {
   try {
     if (!audioCtx) {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (AC) audioCtx = new AC();
     }
-    if (audioCtx && audioCtx.state === "suspended") {
-      audioCtx.resume();
-    }
-  } catch (e) {}
+    if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+  } catch (_) {}
 }
 
 function playTone(freq, type, duration, delay = 0, vol = 0.09) {
@@ -555,7 +1089,7 @@ function playTone(freq, type, duration, delay = 0, vol = 0.09) {
     gain.gain.setValueAtTime(vol, audioCtx.currentTime + delay);
     gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + delay + duration);
     osc.stop(audioCtx.currentTime + delay + duration);
-  } catch (e) {}
+  } catch (_) {}
 }
 
 function playTickSound() { playTone(620, "sine", 0.07, 0, 0.09); }
@@ -583,7 +1117,7 @@ function syncUnitSelectDisabled() {
   selectUnit.disabled = isDrawing || isUnitLoading || isManifestLoading || isUnitDispatchLocked;
 }
 
-// 3. 載入題庫與 manifest.json（按需單一單元載入 + 併發去重 + 10秒逾時保護）
+// ========== 3. 按需載入題庫 ==========
 async function fetchQuestionJSON(url) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 10000);
@@ -597,6 +1131,7 @@ async function fetchQuestionJSON(url) {
 }
 
 async function loadSelectedUnit(unitFile) {
+  if (unitFile === "CUSTOM_ONLY") return;
   if (rawQuestionsByUnit[unitFile]?.length) return;
   if (!pendingUnitLoads.has(unitFile)) {
     const file = unitFile.endsWith(".json") ? unitFile : `${unitFile}.json`;
@@ -613,15 +1148,27 @@ async function loadSelectedUnit(unitFile) {
 
 async function prepareSelectedUnit() {
   if (isUnitLoading) return false;
+  if (customQMode === "custom" && customQuestions.length > 0) {
+    diceResultBanner.textContent = `✨ 老師自訂專屬題庫就緒（共 ${customQuestions.length} 題），點擊擲骰子開始挑戰！`;
+    setControlButtonsDisabled(isDrawing);
+    syncUnitSelectDisabled();
+    return true;
+  }
   if (!selectUnit.value) return false;
+  if (selectUnit.value === "CUSTOM_ONLY" && customQuestions.length > 0) {
+    diceResultBanner.textContent = `✨ 老師自訂專屬題庫就緒（共 ${customQuestions.length} 題）！`;
+    return true;
+  }
   isUnitLoading = true;
   syncUnitSelectDisabled();
   setControlButtonsDisabled(true);
   diceResultBanner.textContent = "📚 正在載入目前單元題庫，請稍候…";
   try {
-    if (!selectUnit.value) throw new Error("請重新整理以載入單元清單");
     await loadSelectedUnit(selectUnit.value);
-    diceResultBanner.textContent = "準備就緒！請點擊擲骰子開始挑戰！";
+    const mergeNote = (customQMode === "merge" && customQuestions.length > 0)
+      ? `（已匯總合併 ${customQuestions.length} 題老師自訂題！）`
+      : "";
+    diceResultBanner.textContent = `準備就緒！${mergeNote}請點擊擲骰子開始挑戰！`;
     return true;
   } catch (err) {
     console.warn("大富翁題庫載入警告:", err);
@@ -636,6 +1183,11 @@ async function prepareSelectedUnit() {
 
 function applySelectUnitValue(rawValue) {
   const decoded = decodeURIComponent(String(rawValue || "")).trim();
+  if (decoded === "CUSTOM_ONLY") {
+    ensureCustomOnlyOption();
+    selectUnit.value = "CUSTOM_ONLY";
+    return;
+  }
   if (!decoded || decoded === "FAST_DEFAULT") {
     const fastMatch = allManifestUnits.find(u => u.file === DEFAULT_FAST_UNIT_FILE) || allManifestUnits[0];
     if (fastMatch) selectUnit.value = fastMatch.file;
@@ -656,7 +1208,17 @@ function applySelectUnitValue(rawValue) {
   }
 }
 
-async function loadManifestAndUnits() {
+function ensureCustomOnlyOption() {
+  let opt = Array.from(selectUnit.options).find(o => o.value === "CUSTOM_ONLY");
+  if (!opt) {
+    opt = document.createElement("option");
+    opt.value = "CUSTOM_ONLY";
+    selectUnit.prepend(opt);
+  }
+  opt.textContent = `✨ 老師自訂專屬題庫 (${customQuestions.length} 題)`;
+}
+
+async function loadManifestAndUnits(preferredUnit = "") {
   if (isManifestLoading) return;
   isManifestLoading = true;
   syncUnitSelectDisabled();
@@ -667,6 +1229,9 @@ async function loadManifestAndUnits() {
     allManifestUnits = manifest.units || [];
 
     selectUnit.innerHTML = "";
+    if (customQMode === "custom" && customQuestions.length > 0) {
+      ensureCustomOnlyOption();
+    }
     const groupMap = new Map();
     allManifestUnits.forEach((u) => {
       const groupLabel = `${u.publisher || "生物題庫"} ‧ ${u.semester || "綜合"}`;
@@ -683,7 +1248,11 @@ async function loadManifestAndUnits() {
     });
 
     const unitParam = urlParams.get("unit") || urlParams.get("file");
-    if (unitParam) {
+    if (customQMode === "custom" && customQuestions.length > 0) {
+      selectUnit.value = "CUSTOM_ONLY";
+    } else if (preferredUnit) {
+      applySelectUnitValue(preferredUnit);
+    } else if (unitParam) {
       applySelectUnitValue(unitParam);
     } else {
       applySelectUnitValue(DEFAULT_FAST_UNIT_FILE);
@@ -692,7 +1261,13 @@ async function loadManifestAndUnits() {
     await prepareSelectedUnit();
   } catch (err) {
     console.warn("大富翁題庫載入警告:", err);
-    diceResultBanner.textContent = "⚠️ 單元清單載入失敗，請檢查網路，再點擲骰子重試。";
+    if (customQMode === "custom" && customQuestions.length > 0) {
+      ensureCustomOnlyOption();
+      selectUnit.value = "CUSTOM_ONLY";
+      diceResultBanner.textContent = `✨ 老師自訂專屬題庫就緒（共 ${customQuestions.length} 題）！`;
+    } else {
+      diceResultBanner.textContent = "⚠️ 單元清單載入失敗，請檢查網路，再點擲骰子重試。";
+    }
   } finally {
     isManifestLoading = false;
     setControlButtonsDisabled(isDrawing);
@@ -700,13 +1275,26 @@ async function loadManifestAndUnits() {
   }
 }
 
-// Fisher-Yates 100% 不重複題庫洗牌佇列
+// Fisher-Yates 100% 不重複題庫洗牌佇列（支援 shared / merge / custom 三模式）
+function getActivePoolKey(unitFile) {
+  return `${customQMode}::${unitFile}::${customQuestions.length}`;
+}
+
 function getNextQuestionFromPool(unitFile) {
-  if (!questionPoolByUnit[unitFile] || questionPoolByUnit[unitFile].length === 0) {
-    const rawList = rawQuestionsByUnit[unitFile] || getFallbackQuestions();
-    questionPoolByUnit[unitFile] = shuffleArray([...rawList]);
+  const poolKey = getActivePoolKey(unitFile);
+  if (!questionPoolByKey[poolKey] || questionPoolByKey[poolKey].length === 0) {
+    let rawList = [];
+    if (customQMode === "custom" && customQuestions.length > 0) {
+      rawList = [...customQuestions];
+    } else if (customQMode === "merge" && customQuestions.length > 0) {
+      const base = rawQuestionsByUnit[unitFile] || getFallbackQuestions();
+      rawList = [...base, ...customQuestions];
+    } else {
+      rawList = rawQuestionsByUnit[unitFile] || getFallbackQuestions();
+    }
+    questionPoolByKey[poolKey] = shuffleArray([...rawList]);
   }
-  return questionPoolByUnit[unitFile].pop();
+  return questionPoolByKey[poolKey].pop();
 }
 
 function shuffleArray(arr) {
@@ -724,16 +1312,14 @@ function getFallbackQuestions() {
   ];
 }
 
-// 4. 初始化競賽隊伍與 10x8 棋盤 (共 32 格)
+// ========== 4. 隊伍與 32 格棋盤初始化 ==========
 function parseStudentRoster() {
   const txt = (inputStudents && inputStudents.value) ? inputStudents.value.trim() : "";
   if (!txt) return [];
   const lines = txt.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
   return lines.map((line, idx) => {
     const parts = line.split(/[,，\t\s]+/);
-    if (parts.length >= 2) {
-      return { seat: parts[0].trim(), name: parts[1].trim() };
-    }
+    if (parts.length >= 2) return { seat: parts[0].trim(), name: parts[1].trim() };
     return { seat: String(idx + 1).padStart(2, "0"), name: line };
   });
 }
@@ -756,20 +1342,35 @@ function createTeamState(base) {
 
 function initTeamsAndBoard() {
   studentRoster = parseStudentRoster();
+  while (selectedTeamConfigs.length < activeTeamCount) {
+    const fallback = ANIMAL_POOL[selectedTeamConfigs.length % ANIMAL_POOL.length];
+    selectedTeamConfigs.push({ animalKey: fallback.key, name: fallback.defaultName });
+  }
 
   if (gameMode === "solo" && studentRoster.length > 0) {
     const count = Math.min(activeTeamCount, studentRoster.length);
     teams = studentRoster.slice(0, count).map((st, idx) => {
-      const template = ALL_TEAMS[idx % ALL_TEAMS.length];
+      const slotCfg = selectedTeamConfigs[idx];
+      const animal = getAnimalByKey(slotCfg ? slotCfg.animalKey : ANIMAL_POOL[idx % ANIMAL_POOL.length].key);
       return createTeamState({
         id: idx,
+        animalKey: animal.key,
         name: `${st.seat}號 ${st.name}`,
-        icon: template.icon,
-        color: template.color
+        icon: animal.icon,
+        color: animal.color
       });
     });
   } else {
-    teams = ALL_TEAMS.slice(0, activeTeamCount).map(t => createTeamState(t));
+    teams = selectedTeamConfigs.slice(0, activeTeamCount).map((slotCfg, idx) => {
+      const animal = getAnimalByKey(slotCfg.animalKey);
+      return createTeamState({
+        id: idx,
+        animalKey: animal.key,
+        name: slotCfg.name || animal.defaultName,
+        icon: animal.icon,
+        color: animal.color
+      });
+    });
   }
 
   currentTurnIndex = 0;
@@ -777,7 +1378,9 @@ function initTeamsAndBoard() {
   cellOwners = {};
   grantExtraTurn = false;
   highlightUnitAfterChance = false;
+  pendingDestinyAction = null;
   isFreeBuildTurn = false;
+  isHighStakesQuiz = false;
 
   renderScoreBar();
   generateBoardGrid();
@@ -800,7 +1403,7 @@ function renderScoreBar() {
     if (t.consecutiveWrongCount >= 2) pills.push(`<span class="status-pill assist" title="已觸發答錯扶助鷹架">🆘扶助</span>`);
 
     card.innerHTML = `
-      <div class="team-title-row"><span>${t.icon} ${t.name}</span>${pills.join("")}</div>
+      <div class="team-title-row"><span>${t.icon} ${escapeHtml(t.name)}</span>${pills.join("")}</div>
       <span class="team-coins">💰 <b>${t.score}</b></span>
       <span class="b-count">🏠 ${t.buildingsCount} 棟</span>
     `;
@@ -833,7 +1436,7 @@ function applyCellOwnerVisual(cellId, owner) {
   }
 }
 
-// 生成 10x8 棋盤格 (32 個邊界格子)
+// 生成 10x8 棋盤格 (32 個邊界格子，四角為 0, 9, 16, 25)
 function generateBoardGrid() {
   document.querySelectorAll(".cell").forEach(e => e.remove());
 
@@ -894,14 +1497,10 @@ function generateBoardGrid() {
     }
   }
 
-  Object.keys(cellOwners).forEach(cellId => {
-    applyCellOwnerVisual(cellId, cellOwners[cellId]);
-  });
-
+  Object.keys(cellOwners).forEach(cellId => applyCellOwnerVisual(cellId, cellOwners[cellId]));
   setTimeout(updateCoordinates, 200);
 }
 
-// 依同格實際停留棋子數動態對稱排列（單人精準置中）
 function computeTokenOffset(indexInCell, totalInCell) {
   if (totalInCell <= 1) return { x: 0, y: 0 };
   const cols = totalInCell <= 4 ? 2 : 3;
@@ -958,17 +1557,19 @@ function updateCoordinates() {
   });
 }
 
-// 5. 擲骰子與動態彈跳位移
+// ========== 5. 擲骰子與動態彈跳 ==========
 async function startDraw(isQuick = false) {
   if (isDrawing || isTeacherFrozen || isUnitLoading || isManifestLoading) return;
-  if (!selectUnit.value) {
+  if (customQMode === "custom" && customQuestions.length > 0) {
+    // 直接使用老師自訂題庫，免抓遠端 JSON
+  } else if (!selectUnit.value) {
     await loadManifestAndUnits();
     return;
-  }
-  if (!rawQuestionsByUnit[selectUnit.value]?.length) {
+  } else if (!rawQuestionsByUnit[selectUnit.value]?.length) {
     if (!await prepareSelectedUnit()) return;
     if (isTeacherFrozen || isDrawing) return;
   }
+
   const curTeam = teams[currentTurnIndex];
   if (!curTeam) return;
 
@@ -997,7 +1598,6 @@ async function startDraw(isQuick = false) {
 
   const diceVal = Math.floor(Math.random() * 6) + 1;
   const diceCube = document.getElementById("diceCube");
-
   const diceRotations = {
     1: "rotateX(0deg) rotateY(0deg)",
     2: "rotateX(0deg) rotateY(90deg)",
@@ -1015,24 +1615,19 @@ async function startDraw(isQuick = false) {
     diceCube.style.setProperty("--dice-final-transform", diceRotations[diceVal]);
     diceCube.classList.add("is-rolling");
     diceResultBanner.textContent = `🎲 ${curTeam.name} 正在擲骰子...`;
-
     setTimeout(() => {
       diceResultBanner.textContent = `🎲 ${curTeam.name} 擲出了 ${diceVal} 點！前進 ${diceVal} 格！`;
       startJumping(diceVal, isQuick);
     }, 550);
   } else {
-    if (diceCube) {
-      diceCube.style.transform = diceRotations[diceVal];
-    }
+    if (diceCube) diceCube.style.transform = diceRotations[diceVal];
     diceResultBanner.textContent = `🎲 ${curTeam.name} 擲出了 ${diceVal} 點！前進 ${diceVal} 格！`;
     startJumping(diceVal, isQuick);
   }
 }
 
 function highlightCell(pos, teamColor) {
-  document.querySelectorAll(".cell-highlight").forEach(el => {
-    el.style.display = "none";
-  });
+  document.querySelectorAll(".cell-highlight").forEach(el => { el.style.display = "none"; });
   const boxEl = document.getElementById(`box-${pos}`);
   if (boxEl) {
     boxEl.style.display = "block";
@@ -1077,11 +1672,8 @@ function startJumping(steps, isQuick, isNoBuildMove = false) {
       setTimeout(stepRun, speed);
     } else {
       setTimeout(() => {
-        if (isNoBuildMoveTurn) {
-          endTurn();
-        } else {
-          handleTileLanding();
-        }
+        if (isNoBuildMoveTurn) endTurn();
+        else handleTileLanding();
       }, 380);
     }
   };
@@ -1112,11 +1704,11 @@ function startBackwardJumping(steps, isQuick = true) {
   stepBackRun();
 }
 
-// 6. 機會／命運卡效果與踩格事件
+// ========== 6. 智慧關鍵字機會／命運卡效果引擎 ==========
 function applyChanceCardEffect(cardText, curTeam) {
   if (cardText.includes("光合作用加速") || cardText.includes("免答開工證")) {
     curTeam.freeBuild = true;
-  } else if (cardText.includes("向前飛躍 3 格")) {
+  } else if (/(?:向前|前進)[^\d]*(\d+)\s*格/.test(cardText)) {
     // 關閉彈窗後移動
   } else if (cardText.includes("生物免疫護盾") && cardText.includes("斷尾求生")) {
     curTeam.shields = (curTeam.shields || 0) + 1;
@@ -1159,50 +1751,174 @@ function applyChanceCardEffect(cardText, curTeam) {
       addHistoryLog(curTeam.name, `🤝【互利共生】與【${partner.name}】共同獲得 +20 金幣！`);
     }
     curTeam.score += 20;
-  } else if (cardText.includes("化石重現")) {
-    curTeam.score += 30;
-  } else if (cardText.includes("種子萌發")) {
-    curTeam.score += 25;
-  } else if (cardText.includes("物種繁衍")) {
-    curTeam.score += 15;
   } else if (cardText.includes("有利突變") || cardText.includes("保護區設立")) {
     curTeam.score += 20;
     curTeam.freeBuild = true;
   } else {
-    curTeam.score += 20;
+    const plusMatch = cardText.match(/\+\s*(\d+)\s*(?:金幣|分)?/);
+    if (plusMatch) {
+      curTeam.score += parseInt(plusMatch[1], 10);
+    }
   }
   renderScoreBar();
 }
 
-async function applyDestinyCardEffect(cardText, curTeam) {
+function applyDestinyCardEffect(cardText, curTeam) {
+  pendingDestinyAction = null;
+
   if (curTeam.shields && curTeam.shields > 0) {
     curTeam.shields--;
     renderScoreBar();
     addHistoryLog(curTeam.name, `🛡️ 生物免疫護盾抵擋了：${cardText}`);
-    return true; // 已被護盾抵擋
+    return {
+      icon: "🛡️",
+      title: "生物免疫護盾發動！",
+      displayText: `已成功抵擋本次考驗：\n${cardText}`,
+      btnText: "感謝護盾 ➡️"
+    };
   }
 
-  if (cardText.includes("暫停一輪") || cardText.includes("停留原格一輪")) {
-    curTeam.skipTurns = (curTeam.skipTurns || 0) + 1;
-  } else if (cardText.includes("外來種入侵") || cardText.includes("落葉分解") || cardText.includes("酸雨打擊")) {
-    curTeam.score = Math.max(0, curTeam.score - 10);
-  } else if (cardText.includes("優養化打擊")) {
-    curTeam.score = Math.max(0, curTeam.score - 15);
-  } else if (cardText.includes("酵素失活")) {
-    curTeam.doublePenalty = true;
-  } else if (cardText.includes("互換位置")) {
-    const sorted = [...teams].sort((a, b) => a.score - b.score);
-    const lastTeam = sorted[0];
-    if (lastTeam && lastTeam.id !== curTeam.id) {
+  let displayText = cardText;
+  let icon = "💢";
+  let title = "驚奇命運考驗！";
+  let btnText = "接受考驗 💪";
+
+  // 1. 房屋地產維護稅（每擁有 1 棟 / 每棟）
+  if (cardText.includes("每擁有 1 棟") || cardText.includes("每棟")) {
+    const rateMatch = cardText.match(/(\d+)\s*金幣/);
+    const rate = rateMatch ? parseInt(rateMatch[1], 10) : 25;
+    const tax = (curTeam.buildingsCount || 0) * rate;
+    curTeam.score = Math.max(0, curTeam.score - tax);
+    icon = "🏛️";
+    title = "生態地產維護稅";
+    displayText = tax > 0
+      ? `${cardText}\n\n📊 結算：【${curTeam.name}】目前 ${curTeam.buildingsCount} 棟領地 × ${rate} = 扣除 ${tax} 金幣！`
+      : `${cardText}\n\n🎉【${curTeam.name}】目前無領地，本次免繳維護費！`;
+    addHistoryLog(curTeam.name, `🏛️ 地產稅結算：${curTeam.buildingsCount} 棟，扣除 ${tax} 金幣。`);
+  }
+  // 2. 突變命運輪盤 (50% 好 / 50% 壞)
+  else if (cardText.includes("50%") || cardText.includes("命運輪盤")) {
+    const lucky = Math.random() < 0.5;
+    icon = "🎰";
+    title = "突變命運輪盤開獎！";
+    if (lucky) {
+      curTeam.score += 40;
+      displayText = `${cardText}\n\n🌟 開獎結果：【良性突變】獲得 +40 金幣！`;
+      addHistoryLog(curTeam.name, "🎰 命運輪盤開出良性突變！+40 金幣");
+    } else {
+      curTeam.score = Math.max(0, curTeam.score - 30);
+      displayText = `${cardText}\n\n⚡ 開獎結果：【惡性突變】扣除 30 金幣！`;
+      addHistoryLog(curTeam.name, "🎰 命運輪盤開出惡性突變！-30 金幣");
+    }
+    btnText = lucky ? "收下好運 🎁" : "認賠前進 ➡️";
+  }
+  // 3. 龍捲風隨機瞬移
+  else if (cardText.includes("隨機降落") || cardText.includes("龍捲風")) {
+    pendingDestinyAction = { type: "teleport" };
+    icon = "🌪️";
+    title = "龍捲風突襲！";
+    btnText = "起飛瞬移 🌪️";
+  }
+  // 4. 遣返動物城總站
+  else if (cardText.includes("送回") && cardText.includes("總站")) {
+    pendingDestinyAction = { type: "home" };
+    icon = "🚑";
+    title = "緊急遣返總站";
+    btnText = "返回總站 🚩";
+  }
+  // 5. 天擇生死突擊考
+  else if (cardText.includes("突擊考") || cardText.includes("生死")) {
+    pendingDestinyAction = { type: "highStakesQuiz" };
+    icon = "🔥";
+    title = "天擇生死突擊考！";
+    btnText = "立刻應戰 🔥";
+  }
+  // 6. 碳費賠償各隊
+  else if (cardText.includes("每一支其他隊伍") || cardText.includes("各賠償")) {
+    const others = teams.filter(t => t.id !== curTeam.id);
+    const feeMatch = cardText.match(/(\d+)\s*金幣/);
+    const fee = feeMatch ? parseInt(feeMatch[1], 10) : 10;
+    let totalPaid = 0;
+    others.forEach(o => {
+      const actual = Math.min(curTeam.score, fee);
+      curTeam.score -= actual;
+      o.score += actual;
+      totalPaid += actual;
+    });
+    icon = "💸";
+    title = "碳費賠償各隊";
+    displayText = `${cardText}\n\n共向 ${others.length} 支隊伍賠償了 ${totalPaid} 金幣！`;
+    addHistoryLog(curTeam.name, `💸 碳費賠償各隊共 ${totalPaid} 金幣`);
+  }
+  // 7. 劫富濟貧紅包
+  else if (cardText.includes("分數最低") || cardText.includes("弱勢隊伍")) {
+    const others = teams.filter(t => t.id !== curTeam.id).sort((a, b) => a.score - b.score);
+    const poorest = others[0];
+    if (poorest) {
+      const gift = Math.min(curTeam.score, 30);
+      curTeam.score -= gift;
+      poorest.score += gift;
+      displayText = `${cardText}\n\n已將 ${gift} 金幣轉贈給【${poorest.icon} ${poorest.name}】！`;
+      addHistoryLog(curTeam.name, `🎁 公益紅包贈送 ${gift} 金幣給【${poorest.name}】`);
+    }
+    icon = "🎁";
+    title = "生態公益紅包";
+  }
+  // 8. 有房除蟲 / 無房補助
+  else if (cardText.includes("已建立領地") && cardText.includes("尚無領地")) {
+    if ((curTeam.buildingsCount || 0) > 0) {
+      curTeam.score = Math.max(0, curTeam.score - 35);
+      displayText = `${cardText}\n\n🐛 貴隊已有領地，扣除 35 金幣除蟲費！`;
+      addHistoryLog(curTeam.name, "🐛 有房除蟲扣除 35 金幣");
+    } else {
+      curTeam.score += 20;
+      displayText = `${cardText}\n\n🌱 貴隊尚無領地，獲得 +20 金幣生態補助！`;
+      addHistoryLog(curTeam.name, "🌱 無房補助獲得 +20 金幣");
+    }
+    icon = "🐛";
+  }
+  // 9. 互換位置
+  else if (cardText.includes("互換") && cardText.includes("位置")) {
+    const others = teams.filter(t => t.id !== curTeam.id).sort((a, b) => a.score - b.score);
+    const targetTeam = others[0];
+    if (targetTeam) {
       const tempPos = curTeam.pos;
-      curTeam.pos = lastTeam.pos;
-      lastTeam.pos = tempPos;
+      curTeam.pos = targetTeam.pos;
+      targetTeam.pos = tempPos;
       updateCoordinates();
-      addHistoryLog(curTeam.name, `🐺 與【${lastTeam.name}】互換了棋盤位置！`);
+      displayText = `${cardText}\n\n🔄 已與【${targetTeam.icon} ${targetTeam.name}】互換棋盤位置！`;
+      addHistoryLog(curTeam.name, `🐺 與【${targetTeam.name}】互換了棋盤位置！`);
     }
   }
+  // 10. 暫停回合
+  else if (cardText.includes("暫停一輪") || cardText.includes("停留原格一輪")) {
+    curTeam.skipTurns = (curTeam.skipTurns || 0) + 1;
+  }
+  // 11. 酵素失活
+  else if (cardText.includes("酵素失活")) {
+    curTeam.doublePenalty = true;
+  }
+  // 12. 動態倒退 N 格
+  else if (/(?:退後|倒退)\s*(\d+)\s*格/.test(cardText)) {
+    const m = cardText.match(/(?:退後|倒退)\s*(\d+)\s*格/);
+    const steps = Math.min(6, Math.max(1, parseInt(m[1], 10)));
+    pendingDestinyAction = { type: "back", steps };
+    btnText = `倒退 ${steps} 格 🔙`;
+  }
+  // 13. 通用加減金幣識別（方便老師自訂卡片）
+  else {
+    const minusMatch = cardText.match(/(?:扣除|扣|支付|-)\s*(\d+)\s*(?:金幣|分)?/);
+    const plusMatch = cardText.match(/\+\s*(\d+)\s*(?:金幣|分)?/);
+    if (minusMatch) {
+      const amt = parseInt(minusMatch[1], 10);
+      curTeam.score = Math.max(0, curTeam.score - amt);
+    } else if (plusMatch) {
+      curTeam.score += parseInt(plusMatch[1], 10);
+    }
+  }
+
   renderScoreBar();
-  return false;
+  return { icon, title, displayText, btnText };
 }
 
 async function handleTileLanding() {
@@ -1222,7 +1938,8 @@ async function handleTileLanding() {
   // 2. 閃亮機會
   if (pos === CORNER_CHANCE) {
     playWinSound();
-    const cardText = CHANCE_CARDS[Math.floor(Math.random() * CHANCE_CARDS.length)];
+    const deck = chanceCards.length > 0 ? chanceCards : DEFAULT_CHANCE_CARDS;
+    const cardText = deck[Math.floor(Math.random() * deck.length)];
     grantExtraTurn = false;
     highlightUnitAfterChance = false;
     chanceDesc.textContent = cardText;
@@ -1235,20 +1952,21 @@ async function handleTileLanding() {
   // 3. 驚奇命運
   if (CORNER_DESTINY.includes(pos)) {
     playWrongSound();
-    const cardText = DESTINY_CARDS[Math.floor(Math.random() * DESTINY_CARDS.length)];
-    const blocked = await applyDestinyCardEffect(cardText, curTeam);
-    destinyDesc.textContent = blocked
-      ? `🛡️【生物免疫護盾啟動！】\n已成功抵擋本次考驗：\n${cardText}`
-      : cardText;
+    const deck = destinyCards.length > 0 ? destinyCards : DEFAULT_DESTINY_CARDS;
+    const cardText = deck[Math.floor(Math.random() * deck.length)];
+    const res = applyDestinyCardEffect(cardText, curTeam);
+    destinyIcon.textContent = res.icon;
+    destinyTitle.textContent = res.title;
+    destinyDesc.textContent = res.displayText;
+    btnCloseDestiny.textContent = res.btnText;
     addHistoryLog(curTeam.name, `💢 踩中【驚奇命運】：${cardText}`);
     openModal(destinyModal);
     return;
   }
 
-  // 4. 生態領地（檢查業主）
+  // 4. 生態領地
   const owner = cellOwners[pos];
 
-  // 自家領地巡禮紅利
   if (owner && owner.teamId === curTeam.id) {
     curTeam.score += 40;
     playWinSound();
@@ -1264,7 +1982,6 @@ async function handleTileLanding() {
     return;
   }
 
-  // 敵方領地（擬態偽裝防護 / 150 金幣強行佔領）
   if (owner && owner.teamId !== curTeam.id) {
     const ownerTeam = teams.find(t => t.id === owner.teamId);
     if (ownerTeam && ownerTeam.takeoverShield) {
@@ -1289,9 +2006,8 @@ async function handleTileLanding() {
         "⚔️ 挑戰強佔",
         "和平路過"
       );
-      if (confirmTakeover) {
-        triggerQuizEvent(true);
-      } else {
+      if (confirmTakeover) triggerQuizEvent(true, false);
+      else {
         addHistoryLog(curTeam.name, `🏳️ 踩中敵方【${owner.teamName}】領地，選擇和平路過。`);
         endTurn();
       }
@@ -1307,7 +2023,6 @@ async function handleTileLanding() {
     return;
   }
 
-  // 無人佔領之可建設空地：若有免答免費開工證，直接免費建立地標！
   if (curTeam.freeBuild) {
     curTeam.freeBuild = false;
     isTakeoverMode = false;
@@ -1324,53 +2039,64 @@ async function handleTileLanding() {
     return;
   }
 
-  triggerQuizEvent(false);
+  triggerQuizEvent(false, false);
 }
 
-// 7. 觸發生物題目問答
-function triggerQuizEvent(isTakeover = false) {
+// ========== 7. 生物題目問答 ==========
+function triggerQuizEvent(isTakeover = false, isHighStakes = false) {
   isTakeoverMode = isTakeover;
+  isHighStakesQuiz = isHighStakes;
   isFreeBuildTurn = false;
   isCurrentQuizAnsweredCorrectly = false;
 
-  const unitFile = selectUnit.value || DEFAULT_FAST_UNIT_FILE;
+  const unitFile = customQMode === "custom" ? "CUSTOM_ONLY" : (selectUnit.value || DEFAULT_FAST_UNIT_FILE);
   const unitObj = allManifestUnits.find(u => u.file === unitFile);
-  quizUnitBadge.textContent = unitObj ? `${unitObj.publisher || ""} ${unitObj.title}`.trim() : cleanUnitTitle(unitFile);
+
+  if (customQMode === "custom" && customQuestions.length > 0) {
+    quizUnitBadge.textContent = `✨ 老師自訂專屬題庫 (${customQuestions.length} 題)`;
+  } else if (customQMode === "merge" && customQuestions.length > 0) {
+    const uTitle = unitObj ? unitObj.title : cleanUnitTitle(unitFile);
+    quizUnitBadge.textContent = `🔀 匯總題庫 ‧ ${uTitle} (+${customQuestions.length}題自訂)`;
+  } else {
+    quizUnitBadge.textContent = unitObj ? `${unitObj.publisher || ""} ${unitObj.title}`.trim() : cleanUnitTitle(unitFile);
+  }
 
   currentActiveQuestion = getNextQuestionFromPool(unitFile);
-  const pool = questionPoolByUnit[unitFile] || [];
+  const poolKey = getActivePoolKey(unitFile);
+  const pool = questionPoolByKey[poolKey] || [];
   poolLeftBadge.textContent = `題庫佇列剩餘: ${pool.length} 題`;
 
   let htmlStem = currentActiveQuestion.question;
   HIGHLIGHT_KEYWORDS.forEach(kw => {
-    if (htmlStem.includes(kw)) {
-      htmlStem = htmlStem.replaceAll(kw, `<span class="kw-highlight">${kw}</span>`);
-    }
+    if (htmlStem.includes(kw)) htmlStem = htmlStem.replaceAll(kw, `<span class="kw-highlight">${kw}</span>`);
   });
 
-  quizStem.innerHTML = isTakeoverMode ? `⚔️【強行佔領攻防戰】${htmlStem}` : htmlStem;
+  if (isHighStakesQuiz) {
+    quizStem.innerHTML = `🔥【天擇生死突擊考：答對+80／答錯-30】${htmlStem}`;
+  } else if (isTakeoverMode) {
+    quizStem.innerHTML = `⚔️【強行佔領攻防戰】${htmlStem}`;
+  } else {
+    quizStem.innerHTML = htmlStem;
+  }
+
   quizOptions.innerHTML = "";
   quizExplanation.classList.add("hidden");
-
   btnConfirmAnswer.classList.add("hidden");
   btnConfirmAnswer.setAttribute("disabled", "true");
   btnCloseWrong.classList.add("hidden");
 
-  // 鷹架扶助：連錯 2 次刪 1 選項，3 次以上刪 2 選項
   const curTeam = teams[currentTurnIndex];
   const wrongStreak = curTeam ? (curTeam.consecutiveWrongCount || 0) : 0;
   const eliminatedIndices = new Set();
 
-  if (wrongStreak >= 2 && Array.isArray(currentActiveQuestion.options) && currentActiveQuestion.options.length > 2) {
+  if (!isHighStakesQuiz && wrongStreak >= 2 && Array.isArray(currentActiveQuestion.options) && currentActiveQuestion.options.length > 2) {
     const wrongIndices = [];
     currentActiveQuestion.options.forEach((_, idx) => {
       if (idx !== currentActiveQuestion.answer) wrongIndices.push(idx);
     });
     shuffleArray(wrongIndices);
     const toEliminateCount = Math.min(wrongIndices.length - 1, wrongStreak >= 3 ? 2 : 1);
-    for (let i = 0; i < toEliminateCount; i++) {
-      eliminatedIndices.add(wrongIndices[i]);
-    }
+    for (let i = 0; i < toEliminateCount; i++) eliminatedIndices.add(wrongIndices[i]);
   }
 
   (currentActiveQuestion.options || []).forEach((optText, idx) => {
@@ -1403,13 +2129,13 @@ function triggerQuizEvent(isTakeover = false) {
 
 function startCountdownTimer() {
   clearInterval(countdownTimer);
-  if (!timerEnabled) {
+  if (!timerEnabled || timerSeconds <= 0) {
     quizTimerBanner.textContent = "⏱️ 計時器：無限制時間";
     return;
   }
   const curTeam = teams[currentTurnIndex];
-  const extraTime = (curTeam && curTeam.consecutiveWrongCount >= 2) ? 10 : 0;
-  let timeLeft = 30 + extraTime;
+  const extraTime = (!isHighStakesQuiz && curTeam && curTeam.consecutiveWrongCount >= 2) ? 10 : 0;
+  let timeLeft = timerSeconds + extraTime;
   quizTimerBanner.textContent = `⏱️ 倒數計時：${timeLeft} 秒${extraTime > 0 ? " (已補貼10秒援助)" : ""}`;
 
   countdownTimer = setInterval(() => {
@@ -1424,8 +2150,8 @@ function startCountdownTimer() {
 }
 
 function applyWrongPenalty(curTeam) {
-  let penalty = WRONG_PENALTY;
-  if (curTeam && curTeam.doublePenalty) {
+  let penalty = isHighStakesQuiz ? 30 : WRONG_PENALTY;
+  if (!isHighStakesQuiz && curTeam && curTeam.doublePenalty) {
     penalty = WRONG_PENALTY * 2;
     curTeam.doublePenalty = false;
   }
@@ -1441,22 +2167,15 @@ function handleQuizTimeout() {
   const curTeam = teams[currentTurnIndex];
   isCurrentQuizAnsweredCorrectly = false;
 
-  quizOptions.querySelectorAll(".btn-option").forEach(btn => {
-    btn.disabled = true;
-    btn.style.pointerEvents = "none";
-  });
-
   const allBtns = quizOptions.querySelectorAll(".btn-option");
-  if (allBtns[currentActiveQuestion.answer]) {
-    allBtns[currentActiveQuestion.answer].classList.add("correct");
-  }
+  allBtns.forEach(btn => { btn.disabled = true; btn.style.pointerEvents = "none"; });
+  if (allBtns[currentActiveQuestion.answer]) allBtns[currentActiveQuestion.answer].classList.add("correct");
 
   playWrongSound();
   explanationText.textContent = "作答時間已截止！觀念提示：" + (currentActiveQuestion.explanation || "平時多複習生物核心觀念，下次加快速度！");
   quizExplanation.classList.remove("hidden");
 
   const penalty = applyWrongPenalty(curTeam);
-
   btnConfirmAnswer.classList.add("hidden");
   btnConfirmAnswer.setAttribute("disabled", "true");
   btnCloseWrong.textContent = `⌛ 作答逾時扣 ${penalty} 金幣！關閉結束本輪 ➡️`;
@@ -1466,27 +2185,23 @@ function handleQuizTimeout() {
   renderScoreBar();
 }
 
-// 8. 答題結算（首次點選即鎖定全部選項，防連點改答）
 function handleQuizSelect(selectedIndex, btnEl) {
   clearInterval(countdownTimer);
+  const allBtns = quizOptions.querySelectorAll(".btn-option");
+  allBtns.forEach(btn => { btn.disabled = true; btn.style.pointerEvents = "none"; });
 
-  quizOptions.querySelectorAll(".btn-option").forEach(btn => {
-    btn.disabled = true;
-    btn.style.pointerEvents = "none";
-  });
-
-  const isCorrect = (selectedIndex === currentActiveQuestion.answer);
+  const isCorrect = selectedIndex === currentActiveQuestion.answer;
   const curTeam = teams[currentTurnIndex];
 
   if (isCorrect) {
     isCurrentQuizAnsweredCorrectly = true;
     btnEl.classList.add("correct");
     playFanfare();
-    explanationText.textContent = currentActiveQuestion.explanation || "恭喜答對！獲得建置生態領地的資格！";
+    explanationText.textContent = currentActiveQuestion.explanation || "恭喜答對！";
     quizExplanation.classList.remove("hidden");
 
-    let rewardCoins = 50;
-    if (curTeam.doubleScore) {
+    let rewardCoins = isHighStakesQuiz ? 80 : 50;
+    if (!isHighStakesQuiz && curTeam.doubleScore) {
       rewardCoins = 100;
       curTeam.doubleScore = false;
       addHistoryLog(curTeam.name, "⚡【雙倍得分卡生效】本題答對獎金翻倍為 +100 金幣！");
@@ -1498,13 +2213,17 @@ function handleQuizSelect(selectedIndex, btnEl) {
     addHistoryLog(curTeam.name, `✅ 答對題目：【${currentActiveQuestion.question.slice(0, 15)}...】(+${rewardCoins}金幣)`);
     renderScoreBar();
 
-    const requiredCost = isTakeoverMode ? TAKEOVER_COST : BUILD_COST;
-    if (curTeam.score < requiredCost) {
-      btnConfirmAnswer.textContent = `💰 答對領取 +${rewardCoins} 金幣！（金幣不足 ${requiredCost} 結束本輪 ➡️）`;
-    } else if (isTakeoverMode) {
-      btnConfirmAnswer.textContent = `⚔️ 答對成功！支付 ${TAKEOVER_COST} 金幣強行佔領領地 🏰`;
+    if (isHighStakesQuiz) {
+      btnConfirmAnswer.textContent = `🔥 生死突擊成功！領取 +${rewardCoins} 金幣結束本輪 ➡️`;
     } else {
-      btnConfirmAnswer.textContent = `✅ 答對成功！支付 ${BUILD_COST} 金幣前往建立領地 🏰`;
+      const requiredCost = isTakeoverMode ? TAKEOVER_COST : BUILD_COST;
+      if (curTeam.score < requiredCost) {
+        btnConfirmAnswer.textContent = `💰 答對領取 +${rewardCoins} 金幣！（金幣不足 ${requiredCost} 結束本輪 ➡️）`;
+      } else if (isTakeoverMode) {
+        btnConfirmAnswer.textContent = `⚔️ 答對成功！支付 ${TAKEOVER_COST} 金幣強行佔領領地 🏰`;
+      } else {
+        btnConfirmAnswer.textContent = `✅ 答對成功！支付 ${BUILD_COST} 金幣前往建立領地 🏰`;
+      }
     }
 
     btnConfirmAnswer.classList.remove("hidden");
@@ -1513,29 +2232,24 @@ function handleQuizSelect(selectedIndex, btnEl) {
   } else {
     isCurrentQuizAnsweredCorrectly = false;
     btnEl.classList.add("incorrect");
-
-    const allBtns = quizOptions.querySelectorAll(".btn-option");
-    if (allBtns[currentActiveQuestion.answer]) {
-      allBtns[currentActiveQuestion.answer].classList.add("correct");
-    }
+    if (allBtns[currentActiveQuestion.answer]) allBtns[currentActiveQuestion.answer].classList.add("correct");
 
     playWrongSound();
     explanationText.textContent = currentActiveQuestion.explanation || "答錯囉，請詳閱觀念解析再接再厲！";
     quizExplanation.classList.remove("hidden");
 
     const penalty = applyWrongPenalty(curTeam);
-
     btnConfirmAnswer.classList.add("hidden");
     btnConfirmAnswer.setAttribute("disabled", "true");
     btnCloseWrong.textContent = `❌ 答錯扣 ${penalty} 金幣！關閉結束本輪 ➡️`;
     btnCloseWrong.classList.remove("hidden");
 
-    addHistoryLog(curTeam.name, `❌ 答錯題目 (-${penalty}金幣)：【${currentActiveQuestion.question.slice(0, 15)}...】(累計答錯 ${curTeam.consecutiveWrongCount} 次)`);
+    addHistoryLog(curTeam.name, `❌ 答錯題目 (-${penalty}金幣)：【${currentActiveQuestion.question.slice(0, 15)}...】`);
     renderScoreBar();
   }
 }
 
-// 9. 建立或強行佔領生態領地
+// ========== 8. 建立與強行佔領領地 ==========
 async function executeTakeoverOptionA() {
   const curTeam = teams[currentTurnIndex];
   const cellId = curTeam.pos;
@@ -1557,9 +2271,7 @@ async function executeTakeoverOptionA() {
   curTeam.score -= TAKEOVER_COST;
 
   const prevOwnerTeam = teams.find(t => t.id === owner.teamId);
-  if (prevOwnerTeam && prevOwnerTeam.buildingsCount > 0) {
-    prevOwnerTeam.buildingsCount -= 1;
-  }
+  if (prevOwnerTeam && prevOwnerTeam.buildingsCount > 0) prevOwnerTeam.buildingsCount -= 1;
 
   cellOwners[cellId] = {
     teamId: curTeam.id,
@@ -1602,7 +2314,6 @@ function openBuildModal() {
     const isUsed = usedBuildingNames.has(bName);
     const chip = document.createElement("span");
     chip.className = `build-chip ${isUsed ? "used-chip" : ""}`;
-
     if (isUsed) {
       chip.textContent = `🔒 ${bName} (已建立)`;
     } else {
@@ -1648,9 +2359,7 @@ async function confirmBuildHouse() {
   const prevCellOwner = cellOwners[cellId];
   if (prevCellOwner && prevCellOwner.teamId !== curTeam.id) {
     const prevOwnerTeam = teams.find(t => t.id === prevCellOwner.teamId);
-    if (prevOwnerTeam && prevOwnerTeam.buildingsCount > 0) {
-      prevOwnerTeam.buildingsCount -= 1;
-    }
+    if (prevOwnerTeam && prevOwnerTeam.buildingsCount > 0) prevOwnerTeam.buildingsCount -= 1;
   }
 
   cellOwners[cellId] = {
@@ -1677,11 +2386,10 @@ async function confirmBuildHouse() {
 }
 
 function endTurn() {
-  if (teams.length > 0) {
-    currentTurnIndex = (currentTurnIndex + 1) % teams.length;
-  }
+  if (teams.length > 0) currentTurnIndex = (currentTurnIndex + 1) % teams.length;
   isFreeBuildTurn = false;
   isTakeoverMode = false;
+  isHighStakesQuiz = false;
   isDrawing = false;
   renderScoreBar();
   setControlButtonsDisabled(false);
@@ -1699,7 +2407,422 @@ function shuffleTeams() {
   saveSnapshot();
 }
 
-// 10. 戰報紀錄與 CSV 下載
+// ========== 9. 完整四分頁教師後台與一鍵派卷 ==========
+function switchSettingsTab(tabName) {
+  document.querySelectorAll(".settings-tab-btn").forEach(btn => {
+    const active = btn.dataset.tab === tabName;
+    btn.classList.toggle("active", active);
+    btn.setAttribute("aria-selected", active ? "true" : "false");
+  });
+  document.querySelectorAll(".settings-tab-panel").forEach(panel => {
+    panel.classList.toggle("hidden", panel.dataset.panel !== tabName);
+  });
+  if (tabName === "dispatch") {
+    refreshDispatchPreviewFromForm();
+  }
+}
+
+function ensureDraftTeamSlots(count) {
+  while (settingsDraftTeamSlots.length < count) {
+    const usedKeys = new Set(settingsDraftTeamSlots.map(s => s.animalKey));
+    const pick = ANIMAL_POOL.find(a => !usedKeys.has(a.key)) || ANIMAL_POOL[settingsDraftTeamSlots.length % ANIMAL_POOL.length];
+    settingsDraftTeamSlots.push({ animalKey: pick.key, name: pick.defaultName });
+  }
+}
+
+function renderTeamSlotEditors() {
+  const count = parseInt(selectTeamCount.value, 10) || 4;
+  ensureDraftTeamSlots(count);
+  teamSlotsGrid.innerHTML = "";
+
+  for (let i = 0; i < count; i++) {
+    const slot = settingsDraftTeamSlots[i];
+    const animal = getAnimalByKey(slot.animalKey);
+
+    const card = document.createElement("div");
+    card.className = "team-slot-card";
+    card.style.setProperty("--slot-color", animal.color);
+
+    const idxLabel = document.createElement("span");
+    idxLabel.className = "team-slot-index";
+    idxLabel.textContent = `#${i + 1}`;
+
+    const animalSel = document.createElement("select");
+    animalSel.className = "team-slot-animal";
+    ANIMAL_POOL.forEach(a => {
+      const opt = document.createElement("option");
+      opt.value = a.key;
+      opt.textContent = `${a.icon} ${a.defaultName.replace(/隊$/, "")}`;
+      if (a.key === slot.animalKey) opt.selected = true;
+      animalSel.appendChild(opt);
+    });
+
+    const nameInput = document.createElement("input");
+    nameInput.type = "text";
+    nameInput.className = "team-slot-name";
+    nameInput.maxLength = 14;
+    nameInput.value = slot.name;
+    nameInput.placeholder = "自訂隊名";
+
+    animalSel.addEventListener("change", () => {
+      const prevAnimal = getAnimalByKey(slot.animalKey);
+      const nextAnimal = getAnimalByKey(animalSel.value);
+      slot.animalKey = nextAnimal.key;
+      card.style.setProperty("--slot-color", nextAnimal.color);
+      // 若老師未手動改名（仍為舊動物預設名），自動更新為新動物隊名
+      if (!nameInput.value.trim() || nameInput.value.trim() === prevAnimal.defaultName) {
+        nameInput.value = nextAnimal.defaultName;
+        slot.name = nextAnimal.defaultName;
+      }
+    });
+
+    nameInput.addEventListener("input", () => {
+      slot.name = nameInput.value;
+    });
+
+    card.appendChild(idxLabel);
+    card.appendChild(animalSel);
+    card.appendChild(nameInput);
+    teamSlotsGrid.appendChild(card);
+  }
+}
+
+function randomizeDraftAnimals() {
+  const count = parseInt(selectTeamCount.value, 10) || 4;
+  const pool = shuffleArray([...ANIMAL_POOL]);
+  settingsDraftTeamSlots = [];
+  for (let i = 0; i < count; i++) {
+    const a = pool[i % pool.length];
+    settingsDraftTeamSlots.push({ animalKey: a.key, name: a.defaultName });
+  }
+  renderTeamSlotEditors();
+}
+
+function updateDeckCountBadges() {
+  const cCount = inputChanceCards.value.split(/\r?\n/).map(s => s.trim()).filter(Boolean).length;
+  const dCount = inputDestinyCards.value.split(/\r?\n/).map(s => s.trim()).filter(Boolean).length;
+  if (chanceCountBadge) chanceCountBadge.textContent = `${cCount} 張`;
+  if (destinyCountBadge) destinyCountBadge.textContent = `${dCount} 張`;
+}
+
+function updateCustomQuizParseStatus() {
+  const { questions, errors } = parseCustomQuestionsText(inputCustomQuestions.value);
+  if (!inputCustomQuestions.value.trim()) {
+    customQuizParseStatus.className = "quiz-parse-status";
+    customQuizParseStatus.textContent = "ℹ️ 尚未輸入自訂題目（格式：題目 | A | B | C | D | 答案A~D或1~4 | 解析選填）";
+    return;
+  }
+  if (errors.length > 0) {
+    customQuizParseStatus.className = "quiz-parse-status has-warn";
+    customQuizParseStatus.textContent = `⚠️ 已解析 ${questions.length} 道有效題目；第 ${errors.join("、")} 行格式不完整，請確認選項與答案欄位。`;
+  } else {
+    customQuizParseStatus.className = "quiz-parse-status";
+    customQuizParseStatus.textContent = `✅ 目前已解析 ${questions.length} 道有效自訂題目！`;
+  }
+}
+
+function openSettings(defaultTab = "teams") {
+  settingsErrorMsg?.classList.add("hidden");
+  customQuizFileMsg?.classList.add("hidden");
+  dispatchNoticeMsg?.classList.add("hidden");
+
+  selectGameMode.value = gameMode;
+  selectTimerSeconds.value = String(timerSeconds);
+  selectTeamCount.value = String(activeTeamCount);
+  soloRosterSection?.classList.toggle("hidden", gameMode !== "solo");
+
+  settingsDraftTeamSlots = selectedTeamConfigs.slice(0, activeTeamCount).map(tc => ({ ...tc }));
+  renderTeamSlotEditors();
+
+  inputChanceCards.value = chanceCards.join("\n");
+  inputDestinyCards.value = destinyCards.join("\n");
+  updateDeckCountBadges();
+
+  selectCustomQMode.value = customQMode;
+  inputCustomQuestions.value = customQuestionsRaw;
+  updateCustomQuizParseStatus();
+
+  switchSettingsTab(defaultTab);
+  openModal(settingsModal);
+}
+
+function collectConfigFromSettingsForm() {
+  const mode = selectGameMode.value === "solo" ? "solo" : "group";
+  const count = Math.min(8, Math.max(2, parseInt(selectTeamCount.value, 10) || 4));
+  const tSec = parseInt(selectTimerSeconds.value, 10);
+  ensureDraftTeamSlots(count);
+  const teamConfigs = settingsDraftTeamSlots.slice(0, count).map(s => {
+    const a = getAnimalByKey(s.animalKey);
+    return { animalKey: a.key, name: (s.name || "").trim() || a.defaultName };
+  });
+
+  const cLines = inputChanceCards.value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+  const dLines = inputDestinyCards.value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+
+  const parsedQ = parseCustomQuestionsText(inputCustomQuestions.value);
+  let qm = selectCustomQMode.value;
+  if (qm !== "shared" && parsedQ.questions.length === 0) {
+    qm = "shared";
+  }
+
+  const unitVal = qm === "custom" ? "CUSTOM_ONLY" : (selectUnit.value || DEFAULT_FAST_UNIT_FILE);
+
+  return {
+    gameMode: mode,
+    activeTeamCount: count,
+    timerSeconds: Number.isNaN(tSec) ? 30 : tSec,
+    unit: unitVal,
+    teamConfigs,
+    chanceCards: cLines.length > 0 ? cLines : [...DEFAULT_CHANCE_CARDS],
+    destinyCards: dLines.length > 0 ? dLines : [...DEFAULT_DESTINY_CARDS],
+    customQMode: qm,
+    customQuestions: parsedQ.questions,
+    rosterText: inputStudents ? inputStudents.value : ""
+  };
+}
+
+async function saveSettings(openDispatchAfter = false) {
+  const cfg = collectConfigFromSettingsForm();
+  applyNormalizedConfig(cfg);
+  saveTeacherConfigLocal(cfg);
+
+  if (customQMode === "custom" && customQuestions.length > 0) {
+    ensureCustomOnlyOption();
+    selectUnit.value = "CUSTOM_ONLY";
+  } else {
+    const customOpt = Array.from(selectUnit.options).find(o => o.value === "CUSTOM_ONLY");
+    if (customOpt) customOpt.remove();
+    if (!selectUnit.value && allManifestUnits.length > 0) {
+      applySelectUnitValue(DEFAULT_FAST_UNIT_FILE);
+    }
+  }
+
+  if (openDispatchAfter) {
+    initTeamsAndBoard();
+    await prepareSelectedUnit();
+    switchSettingsTab("dispatch");
+    await refreshDispatchPreviewFromForm();
+    return;
+  }
+
+  closeModal(settingsModal);
+  initTeamsAndBoard();
+  await prepareSelectedUnit();
+  diceResultBanner.textContent = "⚙️ 已套用教師設定，開始全新生態戰局！";
+}
+
+async function buildDispatchUrlFromConfig(cfg) {
+  const compact = buildCompactShareConfig(cfg);
+  const encodedHash = await encodeTeacherConfigToHash(compact);
+  const isLocal = location.hostname === "127.0.0.1" || location.hostname === "localhost";
+  const baseStr = isLocal ? `${location.origin}${location.pathname}` : PROD_BASE_URL;
+  const u = new URL(baseStr);
+  u.searchParams.set("student", "1");
+  u.searchParams.set("unit", cfg.unit || DEFAULT_FAST_UNIT_FILE);
+  u.searchParams.set("v", "20261220_v6");
+  u.hash = `cfg=${encodedHash}`;
+  return u.toString();
+}
+
+function renderDispatchSummary(cfg) {
+  const animalPreview = cfg.teamConfigs.map(tc => `${getAnimalByKey(tc.animalKey).icon}${escapeHtml(tc.name)}`).join("、");
+  const modeLabel = cfg.gameMode === "solo" ? "個人模式" : "小組競賽";
+  const qLabel = cfg.customQMode === "custom"
+    ? `✨ 僅老師自訂題（${cfg.customQuestions.length} 題）`
+    : cfg.customQMode === "merge"
+      ? `🔀 單元＋自訂匯總（+${cfg.customQuestions.length} 題自訂）`
+      : `📚 生物單元題庫（${escapeHtml(cleanUnitTitle(cfg.unit))}）`;
+  const timerLabel = cfg.timerSeconds === 0 ? "不限時" : `${cfg.timerSeconds} 秒`;
+
+  dispatchSummaryBox.innerHTML = `
+    <div><strong>模式與計時：</strong>${modeLabel} ｜ 每題 ${timerLabel} ｜ ${cfg.activeTeamCount} 隊</div>
+    <div><strong>隊伍動物：</strong>${animalPreview}</div>
+    <div><strong>機會／命運：</strong>✨ 機會 ${cfg.chanceCards.length} 張 ｜ 💢 命運 ${cfg.destinyCards.length} 張</div>
+    <div><strong>出題來源：</strong>${qLabel}</div>
+  `;
+}
+
+async function refreshDispatchPreviewFromForm() {
+  const cfg = settingsModal.classList.contains("hidden")
+    ? getCurrentConfigSnapshot()
+    : collectConfigFromSettingsForm();
+  renderDispatchSummary(cfg);
+
+  const url = await buildDispatchUrlFromConfig(cfg);
+  dispatchUrlInput.value = url;
+  btnOpenStudentPreview.href = url;
+  dispatchNoticeMsg?.classList.add("hidden");
+
+  dispatchQrcode.innerHTML = "";
+  if (url.length > 2100) {
+    dispatchQrcode.innerHTML = `<div style="padding:18px; color:#9a3412; font-weight:800; text-align:center; line-height:1.6;">💡 因本次自訂題目較多（網址 ${url.length} 字元）<br>請直接點擊「📋 複製派發網址」貼到 Google Classroom 派發給同學，<br>學生點開即可完整載入所有自訂題目與設定！</div>`;
+    dispatchQrHint.textContent = "Google Classroom / LINE 連結長度無上限，所有設定與自訂題目都會完整保留。";
+    return;
+  }
+
+  let rendered = false;
+  try {
+    if (window.QRCode) {
+      const level = (window.QRCode.CorrectLevel && window.QRCode.CorrectLevel.L !== undefined)
+        ? window.QRCode.CorrectLevel.L
+        : 1;
+      new window.QRCode(dispatchQrcode, {
+        text: url,
+        width: 240,
+        height: 240,
+        colorDark: "#14532d",
+        colorLight: "#ffffff",
+        correctLevel: level
+      });
+      if (dispatchQrcode.querySelector("canvas, img")) rendered = true;
+    }
+  } catch (err) {
+    console.warn("QRCode.js 產生失敗，改用備用圖檔:", err);
+  }
+
+  if (!rendered) {
+    const img = document.createElement("img");
+    img.src = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(url)}`;
+    img.alt = "大富翁學生派卷 QR Code";
+    img.width = 240;
+    img.height = 240;
+    img.onerror = () => {
+      dispatchQrcode.innerHTML = `<div style="color:#15803d;font-weight:700;padding:12px;">📲 請點擊下方「複製派發網址」貼至班級群組或 Classroom！</div>`;
+    };
+    dispatchQrcode.appendChild(img);
+  }
+
+  dispatchQrHint.textContent = `學生掃描 QR Code 即直接套用本次設定進入實名作答！（網址長度 ${url.length} 字元）`;
+}
+
+async function copyDispatchUrl() {
+  const val = dispatchUrlInput.value;
+  if (!val) return;
+  try {
+    await navigator.clipboard.writeText(val);
+    dispatchNoticeMsg.textContent = "✅ 已複製派發網址！可直接貼到 Google Classroom 或班級群組給學生！";
+    dispatchNoticeMsg.classList.remove("hidden");
+  } catch (_) {
+    dispatchUrlInput.select();
+    document.execCommand("copy");
+    dispatchNoticeMsg.textContent = "✅ 已選取並複製派發網址！";
+    dispatchNoticeMsg.classList.remove("hidden");
+  }
+}
+
+// 範本下載 & 自訂題目匯入
+function downloadCustomQuizTemplate() {
+  const csv = "\uFEFF題目,選項A,選項B,選項C,選項D,答案,解析\n" +
+    "光合作用主要在哪一個胞器進行？,粒線體,葉綠體,細胞核,液胞,B,葉綠體含葉綠素可吸收光能進行光合作用。\n" +
+    "下列何者屬於單細胞生物？,榕樹,草履蟲,青蛙,菇類,B,草履蟲僅由單一細胞構成。";
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = "動物城大富翁_自訂題目範本.csv";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1500);
+}
+
+function showInlineMsg(el, msg, isError = false) {
+  if (!el) return;
+  el.textContent = msg;
+  el.style.background = isError ? "#fef2f2" : "#f0fdf4";
+  el.style.borderColor = isError ? "#fca5a5" : "#86efac";
+  el.style.color = isError ? "#991b1b" : "#166534";
+  el.classList.remove("hidden");
+}
+
+function handleCustomQuizFileUpload(e) {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  const lower = file.name.toLowerCase();
+
+  if (lower.endsWith(".csv") || lower.endsWith(".txt") || lower.endsWith(".json")) {
+    const reader = new FileReader();
+    reader.onload = (evt) => {
+      const content = String(evt.target.result || "").trim();
+      const parsed = parseCustomQuestionsText(content);
+      if (parsed.questions.length > 0) {
+        const prev = inputCustomQuestions.value.trim();
+        const added = serializeQuestionsToText(parsed.questions);
+        inputCustomQuestions.value = prev ? `${prev}\n${added}` : added;
+        if (selectCustomQMode.value === "shared") selectCustomQMode.value = "merge";
+        updateCustomQuizParseStatus();
+        showInlineMsg(customQuizFileMsg, `✅ 已成功匯入並匯總 ${parsed.questions.length} 道題目！`);
+      } else {
+        showInlineMsg(customQuizFileMsg, "⚠️ 未解析到有效題目，請確認欄位符合範本格式！", true);
+      }
+    };
+    reader.readAsText(file, "UTF-8");
+    return;
+  }
+
+  if (typeof XLSX === "undefined") {
+    showInlineMsg(customQuizFileMsg, "⚠️ Excel 解析元件尚未載入，請改上傳 CSV / TXT / JSON 檔案。", true);
+    return;
+  }
+
+  const reader = new FileReader();
+  reader.onload = (evt) => {
+    try {
+      const wb = XLSX.read(evt.target.result, { type: "array" });
+      const sheet = wb.Sheets[wb.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(sheet, { header: 1 });
+      const lines = rows.filter(r => r && r.length >= 6).map(r => r.join("\t")).join("\n");
+      const parsed = parseCustomQuestionsText(lines);
+      if (parsed.questions.length > 0) {
+        const prev = inputCustomQuestions.value.trim();
+        const added = serializeQuestionsToText(parsed.questions);
+        inputCustomQuestions.value = prev ? `${prev}\n${added}` : added;
+        if (selectCustomQMode.value === "shared") selectCustomQMode.value = "merge";
+        updateCustomQuizParseStatus();
+        showInlineMsg(customQuizFileMsg, `✅ 已從 Excel 成功匯入並匯總 ${parsed.questions.length} 道題目！`);
+      } else {
+        showInlineMsg(customQuizFileMsg, "⚠️ Excel 內容未符合題目範本格式，請下載 CSV 範本對照。", true);
+      }
+    } catch (_) {
+      showInlineMsg(customQuizFileMsg, "⚠️ Excel 匯入失敗，請確認檔案未損毀。", true);
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function handleRosterFileUpload(e) {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  const lower = file.name.toLowerCase();
+
+  if (lower.endsWith(".csv") || lower.endsWith(".txt")) {
+    const reader = new FileReader();
+    reader.onload = (evt) => {
+      inputStudents.value = String(evt.target.result || "").trim();
+      showInlineMsg(settingsErrorMsg, `✅ 已成功匯入文字名單：${file.name}`);
+    };
+    reader.readAsText(file, "UTF-8");
+    return;
+  }
+
+  if (typeof XLSX === "undefined") {
+    showInlineMsg(settingsErrorMsg, "⚠️ Excel 解析元件尚未載入，請改匯入 CSV / TXT 名單。", true);
+    return;
+  }
+
+  const reader = new FileReader();
+  reader.onload = (evt) => {
+    try {
+      const workbook = XLSX.read(evt.target.result, { type: "array" });
+      const sheet = workbook.Sheets[workbook.SheetNames[0]];
+      const json = XLSX.utils.sheet_to_json(sheet, { header: 1 });
+      inputStudents.value = json.filter(row => row && row.length > 0).map(row => row.join(",")).join("\n");
+      showInlineMsg(settingsErrorMsg, `✅ 已成功匯入 Excel 名單：${file.name}`);
+    } catch (_) {
+      showInlineMsg(settingsErrorMsg, "⚠️ 匯入失敗，請確認檔案格式為 .xlsx / .xls！", true);
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+// ========== 10. 戰報紀錄與教師凍結 ==========
 function addHistoryLog(target, detail) {
   const now = new Date();
   const timeStr = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}:${String(now.getSeconds()).padStart(2, "0")}`;
@@ -1742,81 +2865,18 @@ function exportHistoryCSV() {
   setTimeout(() => URL.revokeObjectURL(link.href), 1500);
 }
 
-// 11. 教師一鍵凍結與設定
 function toggleTeacherFreeze() {
   isTeacherFrozen = !isTeacherFrozen;
-  if (isTeacherFrozen) {
-    openModal(teacherFreezeModal);
-  } else {
-    closeModal(teacherFreezeModal);
-  }
+  if (isTeacherFrozen) openModal(teacherFreezeModal);
+  else closeModal(teacherFreezeModal);
 }
 
-function openSettings() {
-  settingsErrorMsg?.classList.add("hidden");
-  selectGameMode.value = gameMode;
-  selectTeamCount.value = String(activeTeamCount);
-  openModal(settingsModal);
-}
-
-function saveSettings() {
-  gameMode = selectGameMode.value;
-  activeTeamCount = parseInt(selectTeamCount.value, 10) || 4;
-  closeModal(settingsModal);
-  initTeamsAndBoard();
-  diceResultBanner.textContent = "⚙️ 已套用新設定，開始全新戰局！";
-}
-
-function showSettingsNotice(msg, isError = false) {
-  if (!settingsErrorMsg) return;
-  settingsErrorMsg.textContent = msg;
-  settingsErrorMsg.style.background = isError ? "#fef2f2" : "#f0fdf4";
-  settingsErrorMsg.style.borderColor = isError ? "#fca5a5" : "#86efac";
-  settingsErrorMsg.style.color = isError ? "#991b1b" : "#166534";
-  settingsErrorMsg.classList.remove("hidden");
-}
-
-function handleFileUpload(e) {
-  const file = e.target.files?.[0];
-  if (!file) return;
-  const lower = file.name.toLowerCase();
-
-  if (lower.endsWith(".csv") || lower.endsWith(".txt")) {
-    const reader = new FileReader();
-    reader.onload = (evt) => {
-      inputStudents.value = String(evt.target.result || "").trim();
-      showSettingsNotice(`✅ 已成功匯入文字名單：${file.name}`);
-    };
-    reader.readAsText(file, "UTF-8");
-    return;
-  }
-
-  if (typeof XLSX === "undefined") {
-    showSettingsNotice("⚠️ Excel 解析元件尚未載入，請改匯入 CSV / TXT 名單或稍後再試。", true);
-    return;
-  }
-
-  const reader = new FileReader();
-  reader.onload = (evt) => {
-    try {
-      const workbook = XLSX.read(evt.target.result, { type: "array" });
-      const sheet = workbook.Sheets[workbook.SheetNames[0]];
-      const json = XLSX.utils.sheet_to_json(sheet, { header: 1 });
-      const list = json.filter(row => row && row.length > 0).map(row => row.join(",")).join("\n");
-      inputStudents.value = list;
-      showSettingsNotice(`✅ 已成功匯入 Excel 名單：${file.name}`);
-    } catch (err) {
-      showSettingsNotice("⚠️ 匯入失敗，請確認檔案格式為正確的 .xlsx / .xls！", true);
-    }
-  };
-  reader.readAsArrayBuffer(file);
-}
-
-// 12. LocalStorage 快照機制（教師預覽模式嚴禁讀寫）
+// ========== 11. LocalStorage 快照（教師預覽不讀寫；設定變更自動區隔） ==========
 function saveSnapshot() {
   if (isTeacherPreview) return;
   try {
     const snapshot = {
+      cfgSignature: activeCfgSignature,
       gameMode,
       activeTeamCount,
       currentTurnIndex,
@@ -1828,7 +2888,7 @@ function saveSnapshot() {
       time: Date.now()
     };
     localStorage.setItem(SNAPSHOT_KEY, JSON.stringify(snapshot));
-  } catch (e) {}
+  } catch (_) {}
 }
 
 function checkSnapshotOnLoad() {
@@ -1837,10 +2897,11 @@ function checkSnapshotOnLoad() {
   if (!raw) return;
   try {
     const snap = JSON.parse(raw);
-    if (snap && Array.isArray(snap.teams) && snap.teams.length > 0) {
-      openModal(snapshotModal);
-    }
-  } catch (e) {}
+    if (!snap || !Array.isArray(snap.teams) || snap.teams.length === 0) return;
+    // 若學生掃了新的 #cfg 派卷網址，不拿舊戰局覆蓋新設定
+    if (hasHashConfig && snap.cfgSignature && snap.cfgSignature !== activeCfgSignature) return;
+    openModal(snapshotModal);
+  } catch (_) {}
 }
 
 async function restoreSnapshot() {
