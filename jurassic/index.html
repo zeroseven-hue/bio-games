@@ -9,10 +9,10 @@
   <link rel="stylesheet" href="encounter.css?v=1.0">
   <link rel="stylesheet" href="vines.css?v=1.0">
   <link rel="stylesheet" href="explorers.css?v=5.0">
-  <link rel="stylesheet" href="classroom.css?v=qr-2">
+  <link rel="stylesheet" href="classroom.css?v=compact-1">
 </head>
 <body>
-  <div class="game-wrapper" data-expedition-build="qr-2">
+  <div class="game-wrapper" data-expedition-build="compact-1">
     <!-- 頂部標題與主控列 -->
     <header class="game-header">
       <div class="header-titles">
@@ -27,7 +27,7 @@
           <button id="btnFreeze" class="btn-tool btn-freeze" title="快捷鍵：空白鍵 (Space)">⏸️ 凍結畫面</button>
           <button id="btnRules" class="btn-tool btn-rules">📖 逃生指南</button>
           <button id="jclassSound" class="btn-tool" aria-pressed="true">🔊 音效</button>
-          <button id="jclassTimer" class="btn-tool">⏱️ 計時</button>
+          <button id="jclassFullscreen" class="btn-tool" aria-pressed="false" title="全螢幕顯示遊戲">⛶ 全螢幕</button>
           <button id="jclassOpenReport" class="btn-tool">📜 戰報</button>
           <button id="jclassOpenSettings" class="btn-tool">⚙️ 設定</button>
           <button id="jclassRegister" class="btn-tool">🚀 登錄成績</button>
@@ -140,7 +140,6 @@
         <div class="quiz-top-bar">
           <span class="quiz-type-tag" id="quizTypeTag">🌿 演化藤蔓挑戰</span>
           <span class="quiz-diff-tag" id="quizDiffTag">難度：中</span>
-          <button id="jclassQuizTools" class="btn-tool">⚙️ 課堂工具</button>
           <div style="display:flex; align-items:center; gap:8px;"><button id="btnQuizHelp" class="btn-tool" style="background:#ff9800; color:#fff; padding:3px 8px; font-size:0.8rem; border-radius:6px; cursor:pointer;" type="button">💡 刪除干擾項 (剩2次)</button><button id="btnQuizAddTime" class="btn-tool" style="background:#00897b; color:#fff; padding:3px 8px; font-size:0.8rem; border-radius:6px; cursor:pointer;" type="button">⏱️ +15s 加時</button><span class="quiz-timer-num" id="quizTimerNum">30s</span></div>
         </div>
 
@@ -273,15 +272,15 @@
           <p>選擇試卷後產生 QR Code，學生掃碼即可帶入這次的隊伍與計時設定。</p>
           <div id="jclassDispatchSummary" class="jclass-dispatch-summary" aria-label="本次派卷設定摘要"></div>
           <figure class="jclass-qr-card">
-            <div id="jclassQrCode" role="img" aria-label="學生派卷 QR Code"><p>📱 準備好後，按「產生／更新 QR Code」</p></div>
+            <div id="jclassQrCode" role="img" aria-label="學生派卷 QR Code"><p>QR Code 自動準備中…</p></div>
             <figcaption id="jclassQrHint" role="status">學生掃碼後，仍需完成原本的實名核對。</figcaption>
           </figure>
-          <div class="jclass-dispatch-link"><label>學生派卷網址<input id="jclassDispatchUrl" type="text" readonly placeholder="產生 QR Code 後顯示網址"></label><button class="btn-tool" id="jclassCopyDispatch" disabled>📋 複製派卷網址</button></div>
-          <div class="jclass-actions"><button class="btn-action-continue jclass-primary-blue" id="jclassBuildDispatch">📱 產生／更新 QR Code</button><a id="jclassStudentPreview" class="btn-tool hidden" target="_blank" rel="noopener">🎓 開新分頁預覽學生端</a></div>
+          <div class="jclass-dispatch-link"><label>學生派卷網址<input id="jclassDispatchUrl" type="text" readonly placeholder="自動產生學生派卷網址"></label><button class="btn-tool" id="jclassCopyDispatch" disabled>📋 複製派卷網址</button></div>
+          <div class="jclass-actions"><button class="btn-action-continue jclass-primary-blue" id="jclassBuildDispatch">↻ 重新整理 QR Code</button><a id="jclassStudentPreview" class="btn-tool hidden" target="_blank" rel="noopener">🎓 開新分頁預覽學生端</a></div>
           <button class="btn-tool" id="jclassSaveSettings">💾 儲存設定到本機</button>
         </section>
         <p class="jclass-notice" id="jclassSettingsNotice" role="status">設定與派卷集中於此，不另顯示重複派卷按鈕。</p>
-        <div class="jclass-actions jclass-settings-footer"><button class="btn-tool" data-jclose="jclassSettings">取消關閉</button><button class="btn-action-continue jclass-primary-blue" id="jclassDispatchFromFooter">📱 套用並派卷</button><button class="btn-action-continue" id="jclassApplySettings">💾 套用設定開始遊戲</button></div>
+        <div class="jclass-actions jclass-settings-footer"><button class="btn-tool" data-jclose="jclassSettings">取消關閉</button><button class="btn-action-continue jclass-primary-blue" id="jclassDispatchFromFooter">📱 查看派卷 QR Code</button><button class="btn-action-continue" id="jclassApplySettings">💾 套用設定開始遊戲</button></div>
       </div>
     </div>
 
@@ -373,7 +372,7 @@
   <script src="classroom-model.js?v=1.0"></script>
   <script src="explorers.js?v=6.0"></script>
   <script src="game.js?v=classroom-1"></script>
-  <script src="classroom.js?v=qr-2"></script>
+  <script src="classroom.js?v=compact-1"></script>
   <script src="encounter.js?v=1.0"></script>
   <script src="vines.js?v=1.0"></script>
 </body>

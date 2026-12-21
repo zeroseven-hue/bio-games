@@ -16,6 +16,7 @@
   let initialSnapshot = null;
   let draftNames = {};
   let dispatchReady = false;
+  let dispatchTimer = null;
   const read = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch (_) { return fallback; } };
   try { initialSnapshot = localStorage.getItem('jurassic_snapshot'); } catch (_) {}
   let initial = preview ? read(settingsKey, {}) : {};
@@ -96,11 +97,14 @@
     dispatchReady = false; $('jclassDispatchUrl').value = ''; $('jclassCopyDispatch').disabled = true;
     $('jclassStudentPreview').classList.add('hidden'); $('jclassStudentPreview').removeAttribute('href');
     $('jclassQrCode').replaceChildren(); const p = document.createElement('p'); p.textContent = '📱 請產生／更新 QR Code'; $('jclassQrCode').appendChild(p);
-    $('jclassQrHint').textContent = '設定變更後請重新產生，學生才會取得最新設定。'; renderDispatchSummary();
+    $('jclassQrHint').textContent = '正在自動更新本次派卷設定…'; renderDispatchSummary();
+    clearTimeout(dispatchTimer);
+    dispatchTimer = setTimeout(() => { if (visible('jclassSettings') && unitSelect.value) buildDispatch(); }, 220);
   }
   function switchTab(tab) {
     document.querySelectorAll('[data-jtab]').forEach(el => el.setAttribute('aria-selected', String(el.dataset.jtab === tab)));
     document.querySelectorAll('[data-jpanel]').forEach(el => el.classList.toggle('hidden', el.dataset.jpanel !== tab));
+    if (tab === 'dispatch' && unitSelect.value) buildDispatch();
   }
   function openSettings(tab = 'teams') {
     teacher(() => {
@@ -114,6 +118,7 @@
   function updateCaption() {
     if ($('jclassUnitCaption')) $('jclassUnitCaption').textContent = selectedUnitTitle();
     if ($('jclassModeCaption')) $('jclassModeCaption').textContent = getModeDisplayName();
+    if (visible('jclassSettings')) invalidateDispatch();
   }
   function currentReport(reason = '', ended = sessionEnded) {
     return M.report({
@@ -189,13 +194,14 @@
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
   function buildDispatch() {
+    clearTimeout(dispatchTimer);
     const file = unitSelect.value;
     if (!file || ![...unitSelect.options].some(option => option.value === file)) return notice('jclassSettingsNotice', '請先從下拉選單選擇試卷。', true);
     const cfg = formConfig();
     const url = new URL(location.href);
     ['preview', 'reset', 'fresh', 'file', 'timer'].forEach(key => url.searchParams.delete(key));
     url.searchParams.set('student', '1'); url.searchParams.set('unit', file); url.searchParams.set('mode', cfg.mode);
-    url.searchParams.set('v', 'qr-2');
+    url.searchParams.set('v', 'compact-1');
     const bytes = new TextEncoder().encode(JSON.stringify(cfg));
     const encoded = btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
     url.hash = new URLSearchParams({ jc: encoded }).toString();
@@ -255,6 +261,30 @@
       });
     });
   }
+  function updateFullscreenButton() {
+    const fallback = document.documentElement.classList.contains('jclass-fill-screen');
+    const active = !!(document.fullscreenElement || document.webkitFullscreenElement || fallback);
+    const button = $('jclassFullscreen');
+    button.textContent = active ? (fallback ? '⛶ 退出滿版' : '⛶ 退出全螢幕') : '⛶ 全螢幕';
+    button.setAttribute('aria-pressed', String(active));
+    button.title = fallback ? '此瀏覽器使用滿版顯示；再按一次或按 Esc 退出' : active ? '退出全螢幕' : '全螢幕顯示遊戲';
+    window.dispatchEvent(new Event('resize'));
+  }
+  async function toggleFullscreen() {
+    const root = document.documentElement;
+    if (root.classList.contains('jclass-fill-screen')) { root.classList.remove('jclass-fill-screen'); updateFullscreenButton(); return; }
+    try {
+      if (document.fullscreenElement || document.webkitFullscreenElement) {
+        const exit = document.exitFullscreen || document.webkitExitFullscreen;
+        if (exit) await exit.call(document);
+      } else {
+        const enter = root.requestFullscreen || root.webkitRequestFullscreen;
+        if (!enter) throw new Error('Fullscreen unavailable');
+        await enter.call(root);
+      }
+    } catch (_) { root.classList.add('jclass-fill-screen'); }
+    updateFullscreenButton();
+  }
   function mount() {
     $('jclassTeamControls').append(teamCountSelect.closest('.control-group'), gameModeSelect.closest('.control-group'));
     $('jclassUnitControl').append(unitSelect.closest('.control-group'));
@@ -269,8 +299,10 @@
     }));
     document.querySelectorAll('[data-jtab]').forEach(button => button.addEventListener('click', () => switchTab(button.dataset.jtab)));
     $('jclassOpenSettings').addEventListener('click', () => openSettings());
-    $('jclassTimer').addEventListener('click', () => openSettings('timers'));
-    $('jclassQuizTools').addEventListener('click', () => openSettings('manage'));
+    $('jclassFullscreen').addEventListener('click', toggleFullscreen);
+    document.addEventListener('fullscreenchange', updateFullscreenButton);
+    document.addEventListener('webkitfullscreenchange', updateFullscreenButton);
+    document.addEventListener('keydown', event => { if (event.key === 'Escape' && document.documentElement.classList.contains('jclass-fill-screen')) { document.documentElement.classList.remove('jclass-fill-screen'); updateFullscreenButton(); } });
     $('jclassReportFromSettings').addEventListener('click', openReport);
     $('jclassOpenReport').addEventListener('click', openReport);
     $('jclassRegister').addEventListener('click', openReport);
@@ -281,7 +313,7 @@
     $('jclassEndLesson').addEventListener('click', () => teacher(() => confirm('結束本堂並保存全部組別（含未完成與尚未作答）的成績與戰報？', () => { hide('jclassSettings'); requestLessonEnd('老師結束本堂'); })));
     $('jclassRestorePrevious').addEventListener('click', restorePrevious);
     $('jclassBuildDispatch').addEventListener('click', buildDispatch);
-    $('jclassDispatchFromFooter').addEventListener('click', () => { switchTab('dispatch'); buildDispatch(); $('jclassQrCode').scrollIntoView({ block: 'nearest' }); });
+    $('jclassDispatchFromFooter').addEventListener('click', () => { switchTab('dispatch'); $('jclassQrCode').scrollIntoView({ block: 'nearest' }); });
     [teamCountSelect, gameModeSelect].forEach(el => el.addEventListener('change', () => { renderTeamRoster(); invalidateDispatch(); }));
     [unitSelect, $('jclassLessonMinutes'), $('jclassQuestionSeconds'), $('jclassTimeoutAction')].forEach(el => el.addEventListener('input', invalidateDispatch));
     $('jclassDefaultNames').addEventListener('click', () => { for (let i = 0; i < Number(teamCountSelect.value); i++) draftNames[i] = '第 ' + (i + 1) + ' 組'; renderTeamRoster(); invalidateDispatch(); });
@@ -315,6 +347,6 @@
     $('jclassStepApply').addEventListener('click', () => { const steps = Number($('jclassStepInput').value); if (!Number.isInteger(steps) || steps < 1 || steps > 6) return $('jclassStepInput').reportValidity(); hide('jclassStepPicker'); const callback = stepAction; stepAction = null; callback?.(steps); });
     draftNames = { ...customTeamNames }; setForm(); renderTeamRoster(); updateCaption();
   }
-  window.JurassicClassroom = { applyStartupSettings, toolsOpen, persist, archive, openReport, onSummary, updateCaption, openSettings, confirm, openStepPicker, unitSelected: () => notice('jclassSettingsNotice', '試卷已選取。產生派卷網址可派發給學生；套用設定會另開新局。') };
+  window.JurassicClassroom = { applyStartupSettings, toolsOpen, persist, archive, openReport, onSummary, updateCaption, openSettings, confirm, openStepPicker, unitSelected: () => notice('jclassSettingsNotice', '試卷已選取，QR Code 會自動更新；套用設定會另開新局。') };
   window.addEventListener('DOMContentLoaded', mount);
 })();

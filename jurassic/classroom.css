@@ -113,3 +113,25 @@
   .game-wrapper .control-buttons { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); }
   .game-wrapper .control-buttons .btn-tool { width: 100%; min-width: 0; font-size: 14px; }
 }
+/* Compact controls share the same box model, including anchors and action buttons. */
+.game-wrapper .control-buttons { display: grid; grid-template-columns: repeat(8,minmax(0,1fr)); gap: 6px; }
+.game-wrapper .control-buttons .btn-tool { box-sizing: border-box; width: 100%; min-width: 0; min-height: 44px; height: 44px; margin: 0; padding: 6px 7px; font-size: 13px; line-height: 1.25; border-radius: 11px; white-space: normal; }
+.game-wrapper .classroom-status-strip { font-size: 11px; }
+.game-wrapper #jclassSettings .jclass-actions { align-items: stretch; }
+.game-wrapper #jclassSettings :is(button.btn-tool,button.btn-action-continue,a.btn-tool) { box-sizing: border-box; display: flex; align-items: center; justify-content: center; min-height: 52px; height: auto; margin: 0; padding: 10px 14px; line-height: 1.4; font-size: 16px; font-weight: 750; text-align: center; }
+.game-wrapper #jclassSettings .jclass-settings-footer { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px; }
+.game-wrapper #jclassSettings .jclass-settings-footer > * { min-height: 56px; font-size: 17px; }
+.game-wrapper #jclassSettings .jclass-actions > * { margin: 0; }
+.game-wrapper #jclassCopyDispatch { min-height: 58px; }
+html:is(:fullscreen,.jclass-fill-screen) body { margin: 0; padding: 8px; min-height: 100svh; }
+html:is(:fullscreen,.jclass-fill-screen) .game-wrapper { width: 100%; max-width: none; height: calc(100svh - 16px); }
+html.jclass-fill-screen { background: #183e30; }
+@media (min-width: 900px) and (max-width: 1249px) and (min-height: 500px) and (orientation: landscape) {
+  .game-wrapper .control-buttons { grid-template-columns: repeat(4,minmax(0,1fr)); }
+  .game-wrapper .control-buttons .btn-tool { min-height: 44px; height: 44px; font-size: 13px; padding: 6px; }
+}
+@media (max-width: 760px) {
+  .game-wrapper .control-buttons { grid-template-columns: repeat(4,minmax(0,1fr)); }
+  .game-wrapper .control-buttons .btn-tool { min-height: 44px; font-size: 12px; }
+  .game-wrapper #jclassSettings .jclass-settings-footer { grid-template-columns: minmax(0,1fr); }
+}
