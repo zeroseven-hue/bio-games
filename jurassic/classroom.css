@@ -109,3 +109,7 @@
   .game-wrapper .jclass-settings-footer > * { flex-basis: 100%; }
   .game-wrapper .control-buttons .btn-tool { font-size: 14px; min-height: 48px; }
 }
+@media (min-width: 900px) and (max-width: 1249px) and (min-height: 500px) and (orientation: landscape) {
+  .game-wrapper .control-buttons { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); }
+  .game-wrapper .control-buttons .btn-tool { width: 100%; min-width: 0; font-size: 14px; }
+}

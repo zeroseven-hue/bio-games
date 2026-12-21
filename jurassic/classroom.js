@@ -195,7 +195,7 @@
     const url = new URL(location.href);
     ['preview', 'reset', 'fresh', 'file', 'timer'].forEach(key => url.searchParams.delete(key));
     url.searchParams.set('student', '1'); url.searchParams.set('unit', file); url.searchParams.set('mode', cfg.mode);
-    url.searchParams.set('v', 'qr-1');
+    url.searchParams.set('v', 'qr-2');
     const bytes = new TextEncoder().encode(JSON.stringify(cfg));
     const encoded = btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
     url.hash = new URLSearchParams({ jc: encoded }).toString();
