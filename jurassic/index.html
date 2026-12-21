@@ -9,9 +9,10 @@
   <link rel="stylesheet" href="encounter.css?v=1.0">
   <link rel="stylesheet" href="vines.css?v=1.0">
   <link rel="stylesheet" href="explorers.css?v=5.0">
+  <link rel="stylesheet" href="classroom.css?v=1.0">
 </head>
 <body>
-  <div class="game-wrapper" data-expedition-build="expedition-4">
+  <div class="game-wrapper" data-expedition-build="classroom-1">
     <!-- 頂部標題與主控列 -->
     <header class="game-header">
       <div class="header-titles">
@@ -20,46 +21,16 @@
       </div>
 
       <div class="header-controls">
-        <div class="control-group">
-          <label for="teamCountSelect">隊伍數：</label>
-          <select id="teamCountSelect" class="styled-select">
-            <option value="2">2 隊</option>
-            <option value="3">3 隊</option>
-            <option value="4" selected>4 隊</option>
-            <option value="5">5 隊</option>
-            <option value="6">6 隊</option>
-            <option value="7">7 隊</option>
-            <option value="8">8 隊</option>
-            <option value="9">9 隊</option>
-            <option value="10">10 隊</option>
-            <option value="11">11 隊</option>
-            <option value="12">12 隊</option>
-          </select>
-        </div>
-
-        <div class="control-group">
-          <label for="unitSelect">挑戰單元：</label>
-          <select id="unitSelect" class="styled-select">
-            <option value="">載入單元清單中...</option>
-          </select>
-        </div>
-
-        <div class="control-group">
-          <label for="gameModeSelect">遊玩模式：</label>
-          <select id="gameModeSelect" class="styled-select">
-            <option value="group-tablet">👥 各組平板輪流競賽</option>
-            <option value="projector">🖥️ 全班大螢幕投影主持</option>
-            <option value="solo">🧑‍🚀 個人單機自主挑戰</option>
-          </select>
-        </div>
-
+        <div class="classroom-status-strip"><span id="jclassModeCaption"></span><span id="jclassUnitCaption"></span></div>
         <div class="control-buttons">
           <button id="btnZoomFont" class="btn-tool btn-zoom">🔍 放大題目</button>
           <button id="btnFreeze" class="btn-tool btn-freeze" title="快捷鍵：空白鍵 (Space)">⏸️ 凍結畫面</button>
           <button id="btnRules" class="btn-tool btn-rules">📖 逃生指南</button>
-          <button id="btnEditTeams" class="btn-tool" style="background:#5c6bc0; color:#fff;" title="自訂各小隊隊名">🏷️ 隊名設定</button>
-          <button id="btnManualMove" class="btn-tool btn-manual hidden">🔢 指定步數</button>
-          <button id="btnReset" class="btn-tool btn-reset">🚀 重新開始</button>
+          <button id="jclassSound" class="btn-tool" aria-pressed="true">🔊 音效</button>
+          <button id="jclassTimer" class="btn-tool">⏱️ 計時</button>
+          <button id="jclassOpenReport" class="btn-tool">📜 戰報</button>
+          <button id="jclassOpenSettings" class="btn-tool">⚙️ 設定</button>
+          <button id="jclassRegister" class="btn-tool">🚀 登錄成績</button>
         </div>
       </div>
     </header>
@@ -169,9 +140,13 @@
         <div class="quiz-top-bar">
           <span class="quiz-type-tag" id="quizTypeTag">🌿 演化藤蔓挑戰</span>
           <span class="quiz-diff-tag" id="quizDiffTag">難度：中</span>
+          <button id="jclassQuizTools" class="btn-tool">⚙️ 課堂工具</button>
           <div style="display:flex; align-items:center; gap:8px;"><button id="btnQuizHelp" class="btn-tool" style="background:#ff9800; color:#fff; padding:3px 8px; font-size:0.8rem; border-radius:6px; cursor:pointer;" type="button">💡 刪除干擾項 (剩2次)</button><button id="btnQuizAddTime" class="btn-tool" style="background:#00897b; color:#fff; padding:3px 8px; font-size:0.8rem; border-radius:6px; cursor:pointer;" type="button">⏱️ +15s 加時</button><span class="quiz-timer-num" id="quizTimerNum">30s</span></div>
         </div>
 
+        <div class="jclass-notice" id="jclassQuizStatus" role="status">等待上台</div>
+        <div class="jclass-ready hidden" id="jclassReadyPanel"><strong id="jclassReadyTeam"></strong><p>請這一組到位後再開始。<br>現在不倒數，也不會提前結束回合。</p><button class="btn-action-continue" id="jclassStartQuiz">▶️ 已到位，開始作答</button></div>
+        <button class="btn-tool hidden" id="jclassMarkTimeout">老師判定本題逾時</button>
         <div class="quiz-main-area">
           <h3 class="quiz-stem" id="quizStem">題目加載中...</h3>
           <div class="quiz-choices" id="quizChoices">
@@ -222,6 +197,7 @@
       <div class="modal-dialog summary-dialog">
         <h2>🏆 課堂戰局結算與觀念總結 📊</h2>
         <div id="summaryWinnerBox" class="summary-winner-box"></div>
+        <div id="jclassSummaryScores"></div>
         <div class="summary-section">
           <h3>💡 本堂課 Top 3 高頻錯題觀念覆盤</h3>
           <div id="top3WrongBox" class="top3-wrong-box"></div>
@@ -262,11 +238,136 @@
         <button id="btnSaveTeamNames" class="btn-action-continue" style="margin-top:16px; background:#1b5e20;" type="button">💾 儲存並更新隊名</button>
       </div>
     </div>
+    <div class="modal-overlay hidden jclass-modal" id="jclassSettings">
+      <div class="modal-dialog jclass-dialog" role="dialog" aria-modal="true" aria-labelledby="jclassSettingsTitle">
+        <button class="modal-close-btn" data-jclose="jclassSettings" aria-label="關閉設定">×</button>
+        <h2 id="jclassSettingsTitle">⚙️ 侏羅紀課堂設定</h2>
+        <div class="jclass-tabs" role="tablist" aria-label="課堂設定分頁">
+          <button class="btn-tool" data-jtab="teams" role="tab" aria-selected="true">1. 隊伍與遊玩</button>
+          <button class="btn-tool" data-jtab="timers" role="tab" aria-selected="false">2. 計時與等待</button>
+          <button class="btn-tool" data-jtab="manage" role="tab" aria-selected="false">3. 戰局管理</button>
+          <button class="btn-tool" data-jtab="dispatch" role="tab" aria-selected="false">4. 儲存與派卷</button>
+        </div>
+        <section class="jclass-panel" data-jpanel="teams">
+          <div class="jclass-grid" id="jclassTeamControls"></div>
+          <div class="jclass-actions" id="jclassTeamActions"></div>
+          <p>保留原本的 2～12 隊、個人模式、隊名設定與探險家角色。更改隊伍數或模式後，請按下方「套用並開新局」。</p>
+        </section>
+        <section class="jclass-panel hidden" data-jpanel="timers">
+          <div class="jclass-grid">
+            <label>整場時間（分鐘，0 表示不限時）<input id="jclassLessonMinutes" type="number" min="0" max="120" value="15"></label>
+            <label>每題作答秒數（0 表示不限時）<input id="jclassQuestionSeconds" type="number" min="0" max="600" value="30"></label>
+          </div>
+          <label>作答時間到時<select id="jclassTimeoutAction"><option value="hold">暫停等候老師：可加時，不自動結束回合</option><option value="mark">依原計時規則判定逾時</option></select></label>
+          <div class="jclass-notice">每題先顯示「等待上台」。學生到位後按「已到位，開始作答」才開放題目與倒數。等待上台期間，整場倒數也暫停；開啟設定、戰報或凍結時同樣暫停計時。</div>
+        </section>
+        <section class="jclass-panel hidden" data-jpanel="manage">
+          <div class="jclass-actions" id="jclassOriginalActions"></div>
+          <button class="btn-action-continue" id="jclassEndLesson">結束本堂並保留所有組別戰報</button>
+          <button class="btn-tool" id="jclassReportFromSettings">查看目前全組戰報</button>
+          <button class="btn-tool" id="jclassRestorePrevious">恢復本機上一局快照</button>
+          <p>結束時，尚未作答與未完成組別也會保存現有成績。重開新局前會先保留上一局戰報。</p>
+        </section>
+        <section class="jclass-panel hidden" data-jpanel="dispatch">
+          <div id="jclassUnitControl"></div>
+          <p>在此下拉選擇要派發的試卷。選擇本身不會中斷目前戰局；「產生派卷網址」會把這份試卷與目前設定一起帶給學生。</p>
+          <div class="jclass-actions"><button class="btn-tool" id="jclassSaveSettings">💾 儲存設定到本機</button><button class="btn-action-continue" id="jclassBuildDispatch">📱 產生派卷網址</button></div>
+          <label>學生派卷網址<input id="jclassDispatchUrl" type="text" readonly placeholder="選擇試卷後產生網址"></label>
+          <div class="jclass-actions"><button class="btn-tool" id="jclassCopyDispatch">📋 複製派卷網址</button><a id="jclassStudentPreview" class="btn-tool hidden" target="_blank" rel="noopener">開啟學生端</a></div>
+        </section>
+        <p class="jclass-notice" id="jclassSettingsNotice" role="status">設定與派卷集中於此，不另顯示重複派卷按鈕。</p>
+        <div class="jclass-actions"><button class="btn-tool" data-jclose="jclassSettings">關閉設定</button><button class="btn-action-continue" id="jclassApplySettings">套用設定並開新局</button></div>
+      </div>
+    </div>
+
+    <div class="modal-overlay hidden jclass-modal" id="jclassReport">
+      <div class="modal-dialog jclass-dialog" role="dialog" aria-modal="true" aria-labelledby="jclassReportTitle">
+        <button class="modal-close-btn" data-jclose="jclassReport" aria-label="關閉戰報">×</button>
+        <h2 id="jclassReportTitle">📜 全組課堂戰報與成績</h2>
+        <p id="jclassReportStatus"></p><p id="jclassReportUnit"></p>
+        <div id="jclassReportScores"></div>
+        <p class="jclass-notice">成績沿用原規則：已確認抵達的格數（0～36）。未完成與尚未作答組別也會列出並保留紀錄；未作答不會被當成答錯。</p>
+        <div class="jclass-actions"><button class="btn-tool" id="jclassSaveReport">💾 保存目前戰報</button><button class="btn-tool" id="jclassCsvReport">下載全部組別成績 CSV</button><button class="btn-tool" id="jclassTxtReport">下載原有戰報 TXT</button></div>
+        <details><summary>查看逐題紀錄</summary><ol class="jclass-ledger" id="jclassLedger"></ol></details>
+        <div class="jclass-actions"><button class="btn-tool" id="jclassShowHistory">查看本機歷史戰報</button><button class="btn-tool" data-jclose="jclassReport">返回遊戲</button></div>
+        <label class="hidden" id="jclassHistoryLabel">本機戰報<select id="jclassHistorySelect"></select></label>
+        <hr style="margin:20px 0;border:0;border-top:1px solid #cbd8c0">
+        <h3>🚀 登錄所選組別成績</h3>
+        <label>選擇組別<select id="jclassScoreTeam"></select></label>
+        <p>全部組別先保留在本機戰報。正式登錄仍走原本的班級、座號、姓名再確認流程，不會把所有組別冒用同一位學生身分上傳。</p>
+        <button class="btn-action-continue" id="jclassSubmitSelected">核對身分並登錄此組成績</button>
+        <p class="jclass-notice" id="jclassReportNotice" role="status"></p>
+      </div>
+    </div>
+
+    <div class="modal-overlay hidden jclass-confirm" id="jclassConfirm">
+      <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="jclassConfirmTitle">
+        <h2 id="jclassConfirmTitle">請確認操作</h2><p id="jclassConfirmText" style="margin:16px 0;line-height:1.8"></p>
+        <div class="jclass-actions"><button class="btn-tool" id="jclassConfirmCancel">取消，返回遊戲</button><button class="btn-action-continue" id="jclassConfirmOk">確認並繼續</button></div>
+      </div>
+    </div>
+    <div class="modal-overlay hidden jclass-pin" id="jclassPin">
+      <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="jclassPinTitle">
+        <h2 id="jclassPinTitle">🔒 教師管理功能</h2>
+        <label>教師密碼<input id="jclassPinInput" type="password" autocomplete="off" placeholder="請輸入教師密碼"></label>
+        <p id="jclassPinError" role="status"></p>
+        <div class="jclass-actions"><button class="btn-tool" data-jclose="jclassPin">取消</button><button class="btn-action-continue" id="jclassPinUnlock">解鎖</button></div>
+      </div>
+    </div>
+    <div class="modal-overlay hidden jclass-modal" id="jclassStepPicker">
+      <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="jclassStepTitle">
+        <h2 id="jclassStepTitle">🔢 教師指定步數</h2>
+        <label>前進步數（1～6）<input id="jclassStepInput" type="number" min="1" max="6" value="3"></label>
+        <div class="jclass-actions"><button class="btn-tool" data-jclose="jclassStepPicker">取消</button><button class="btn-action-continue" id="jclassStepApply">依指定步數前進</button></div>
+      </div>
+    </div>
+
+    <div class="hidden" id="jclassOriginalControls">
+        <div class="control-group">
+          <label for="teamCountSelect">隊伍數：</label>
+          <select id="teamCountSelect" class="styled-select">
+            <option value="2">2 隊</option>
+            <option value="3">3 隊</option>
+            <option value="4" selected>4 隊</option>
+            <option value="5">5 隊</option>
+            <option value="6">6 隊</option>
+            <option value="7">7 隊</option>
+            <option value="8">8 隊</option>
+            <option value="9">9 隊</option>
+            <option value="10">10 隊</option>
+            <option value="11">11 隊</option>
+            <option value="12">12 隊</option>
+          </select>
+        </div>
+
+        <div class="control-group">
+          <label for="unitSelect">挑戰單元：</label>
+          <select id="unitSelect" class="styled-select">
+            <option value="">載入單元清單中...</option>
+          </select>
+        </div>
+
+        <div class="control-group">
+          <label for="gameModeSelect">遊玩模式：</label>
+          <select id="gameModeSelect" class="styled-select">
+            <option value="group-tablet">👥 各組平板輪流競賽</option>
+            <option value="projector">🖥️ 全班大螢幕投影主持</option>
+            <option value="solo">🧑‍🚀 個人單機自主挑戰</option>
+          </select>
+        </div>
+
+
+<button id="btnEditTeams" class="btn-tool" style="background:#5c6bc0; color:#fff;" title="自訂各小隊隊名">🏷️ 隊名設定</button>
+<button id="btnManualMove" class="btn-tool btn-manual hidden">🔢 指定步數</button>
+<button id="btnReset" class="btn-tool btn-reset">🚀 重新開始</button>
+    </div>
   </div>
 
   <script src="../score-submit-modal.js?v=20261220_v2"></script>
+  <script src="classroom-model.js?v=1.0"></script>
   <script src="explorers.js?v=6.0"></script>
-  <script src="game.js?v=expedition-3"></script>
+  <script src="game.js?v=classroom-1"></script>
+  <script src="classroom.js?v=1.0"></script>
   <script src="encounter.js?v=1.0"></script>
   <script src="vines.js?v=1.0"></script>
 </body>

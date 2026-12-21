@@ -198,6 +198,19 @@ let pendingResumeTurn = false; // ⭐ 凍結恢復時若有被卡住的回合切
 let customTeamNames = {};      // ⭐ 支援自訂小隊名稱或「第 1 組～第 N 組」
 
 let audioCtx = null;
+let lessonSettings = { lessonMinutes: 15, questionSeconds: 30, timeoutAction: "hold" };
+let quizPhase = "idle";
+let currentQuestionResult = null;
+let questionLedger = [];
+let pendingMoveOrigin = null;
+let pendingLessonEnd = false;
+let lessonEndReason = "";
+let lessonStarted = false;
+let sessionEnded = false;
+let classroomSessionId = "";
+let classroomStartedAt = "";
+let loadedUnitFile = "";
+let gameEpoch = 0;
 
 // DOM
 const teamCountSelect = document.getElementById("teamCountSelect");
@@ -269,6 +282,7 @@ window.addEventListener("DOMContentLoaded", () => {
 });
 
 function parseUrlParameters() {
+  window.JurassicClassroom?.applyStartupSettings();
   const urlParams = new URLSearchParams(window.location.search);
   const mode = urlParams.get("mode");
   const timer = urlParams.get("timer");
@@ -304,28 +318,22 @@ function initEventListeners() {
   });
 
   teamCountSelect.addEventListener("change", () => {
-    resetGame();
+    window.JurassicClassroom?.unitSelected();
   });
 
   window.addEventListener("keydown", (e) => {
-    if (e.code === "Space" && e.target.tagName !== "INPUT" && e.target.tagName !== "TEXTAREA") {
+    if (e.code === "Space" && !e.target.closest("input,textarea,select,button,[role=dialog]") && !window.JurassicClassroom?.toolsOpen()) {
       e.preventDefault();
       toggleFreeze();
     }
   });
 
-  gameModeSelect.addEventListener("change", (e) => {
-    currentMode = e.target.value;
-    if (currentMode === "projector") {
-      btnManualMove.classList.remove("hidden");
-    } else {
-      btnManualMove.classList.add("hidden");
-    }
-    resetGame();
+  gameModeSelect.addEventListener("change", () => {
+    window.JurassicClassroom?.unitSelected();
   });
 
   unitSelect.addEventListener("change", (e) => {
-    loadSingleUnit(e.target.value);
+    window.JurassicClassroom?.unitSelected();
   });
 
   btnRules.addEventListener("click", () => openModal(rulesModal));
@@ -349,18 +357,7 @@ function initEventListeners() {
     closeModal(summaryModal);
     startGame();
   });
-    document.getElementById("btnSubmitScoreModal")?.addEventListener("click", () => {
-    if (typeof showScoreSubmitModal === "function") {
-      const w = [...players].sort((a,b) => b.pos - a.pos)[0];
-      showScoreSubmitModal({
-        gameTitle: "侏羅紀公園 (逃生挑戰)",
-        score: w ? w.pos : 36,
-        scoreDisplay: (w ? w.name : "小組") + "：第 " + (w ? w.pos : 36) + " 格",
-        groupMode: currentMode !== "solo",
-        duration: "叢林生存"
-      });
-    }
-  });
+  document.getElementById("btnSubmitScoreModal")?.addEventListener("click", () => window.JurassicClassroom?.openReport());
   document.getElementById("btnDownloadLogModal")?.addEventListener("click", downloadGameLog);
   btnEditTeams?.addEventListener("click", openTeamEditModal);
   btnSetDefaultGroups?.addEventListener("click", applyDefaultGroupNames);
@@ -459,11 +456,14 @@ async function loadSingleUnit(fileName) {
     const res = await fetch(`../questions/${fileName}`);
     if (!res.ok) throw new Error("題庫讀取失敗");
     const data = await res.json();
+    if (!Array.isArray(data.questions) || !data.questions.length) throw new Error("題庫沒有可用題目");
     questionBank = data.questions;
+    loadedUnitFile = fileName;
     // 重置洗牌抽題池
     questionPool = [...questionBank].sort(() => Math.random() - 0.5);
     updateMessage(`單元題庫載入成功！共收錄 ${questionBank.length} 題。`);
     startGame();
+    window.JurassicClassroom?.updateCaption();
   } catch (err) {
     console.error(err);
     updateMessage("⚠️ 題庫載入失敗，請確認 questions/ 目錄與 JSON 檔案！");
@@ -601,7 +601,25 @@ function drawConnections() {
 
 // 6. 遊戲開始與流程 (⭐ 精準讀取選單隊伍數量，支援 2~12 隊!)
 function startGame() {
+  if (players.length && !sessionEnded) window.JurassicClassroom?.archive("重新開局");
+  gameEpoch++;
   clearInterval(gameTimer);
+  clearInterval(quizTimerInterval);
+  currentQuizCallback = null;
+  currentCardCallback = null;
+  currentActiveQuestion = null;
+  quizPhase = "idle";
+  currentQuestionResult = null;
+  questionLedger = [];
+  pendingMoveOrigin = null;
+  pendingLessonEnd = false;
+  lessonEndReason = "";
+  lessonStarted = false;
+  sessionEnded = false;
+  pendingResumeTurn = false;
+  classroomStartedAt = new Date().toISOString();
+  classroomSessionId = "jc-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 7);
+  closeModal(quizModal); closeModal(cardModal); closeModal(summaryModal);
   players = [];
   gameLog = [];
   errorQuestionsLog = [];
@@ -635,8 +653,8 @@ function startGame() {
     });
   }
 
-  if (!isTimerDisabled) {
-    timeLeft = 15 * 60;
+  if (!isTimerDisabled && lessonSettings.lessonMinutes > 0) {
+    timeLeft = lessonSettings.lessonMinutes * 60;
     updateTimerDisplay();
     gameTimer = setInterval(handleTimerTick, 1000);
   } else {
@@ -649,6 +667,8 @@ function startGame() {
 
   currentPlayerIndex = 0;
   nextTurn(true);
+  window.JurassicClassroom?.persist();
+  window.JurassicClassroom?.updateCaption();
 }
 
 function getModeDisplayName() {
@@ -710,6 +730,8 @@ function updateTokenPosition(player, movement = null) {
 }
 
 function nextTurn(isFirstTurn = false) {
+  if (sessionEnded) return;
+  const epoch = gameEpoch;
   if (isTeacherFrozen) { pendingResumeTurn = true; return; }
 
   if (!isFirstTurn) {
@@ -731,7 +753,7 @@ function nextTurn(isFirstTurn = false) {
     curPlayer.skipTurn = false;
     updateMessage(`🦗 【${curPlayer.name}】 受到外來種干擾，本回合暫停一次！`);
     addLog(`  -> 🦗 【${curPlayer.name}】 暫停行動一回合。`);
-    setTimeout(() => nextTurn(), 1800);
+    setTimeout(() => { if (epoch === gameEpoch && !sessionEnded) nextTurn(); }, 1800);
     return;
   }
 
@@ -756,7 +778,9 @@ function nextTurn(isFirstTurn = false) {
 }
 
 function handleRollDice() {
-  if (isMoving || isTeacherFrozen) return;
+  if (isMoving || isTeacherFrozen || sessionEnded || !questionBank.length) return;
+  lessonStarted = true;
+  const epoch = gameEpoch;
   isMoving = true;
   btnRollDice.disabled = true;
 
@@ -772,6 +796,8 @@ function handleRollDice() {
   diceResultDisplay.textContent = "🎲...";
   let rolls = 0;
   const interval = setInterval(() => {
+    if (sessionEnded || epoch !== gameEpoch) { clearInterval(interval); return; }
+    if (isTeacherFrozen) return;
     playDiceTone();
     diceResultDisplay.textContent = Math.floor(Math.random() * 6) + 1;
     rolls++;
@@ -785,22 +811,22 @@ function handleRollDice() {
 }
 
 function handleManualMove() {
-  if (isMoving || isTeacherFrozen) return;
-  const stepsStr = prompt("【教師專用】請輸入欲指定前進的步數 (1~6)：", "3");
-  if (!stepsStr) return;
-  const steps = parseInt(stepsStr, 10);
-  if (isNaN(steps) || steps < 1 || steps > 6) {
-    alert("請輸入有效的 1~6 數字！");
-    return;
-  }
-  isMoving = true;
-  btnRollDice.disabled = true;
-  diceResultDisplay.textContent = steps;
-  addLog(`[教師指定] 【${players[currentPlayerIndex].name}】 前進 ${steps} 步`);
-  movePlayer(players[currentPlayerIndex], steps);
+  if (isMoving || isTeacherFrozen || sessionEnded || !questionBank.length) return;
+  window.JurassicClassroom?.openStepPicker(steps => {
+    if (isMoving || isTeacherFrozen || sessionEnded) return;
+    lessonStarted = true;
+    isMoving = true;
+    btnRollDice.disabled = true;
+    diceResultDisplay.textContent = steps;
+    addLog(`[教師指定] 【${players[currentPlayerIndex].name}】 前進 ${steps} 步`);
+    movePlayer(players[currentPlayerIndex], steps);
+  });
 }
 
 function movePlayer(player, steps) {
+  if (sessionEnded) return;
+  const epoch = gameEpoch;
+  pendingMoveOrigin = { teamId: player.id, pos: player.pos };
   const originPos = player.pos; // 💡 記錄本回合擲骰前的原格
   let targetPos = player.pos + steps;
   const tokenEl = document.getElementById(`token-${player.id}`);
@@ -823,6 +849,7 @@ function movePlayer(player, steps) {
   updateLeaderboard();
 
   const completeMove = () => {
+    if (sessionEnded || epoch !== gameEpoch) return;
     if (tokenEl) tokenEl.classList.remove("running");
 
     if (player.pos === TOTAL_CELLS) {
@@ -830,6 +857,10 @@ function movePlayer(player, steps) {
       return;
     }
 
+    if (pendingLessonEnd && lessonEndReason !== "課堂時間到") {
+      player.pos = originPos; updateTokenPosition(player);
+      quizPhase = "idle"; showSummaryModal(null); return;
+    }
     triggerTileQuizEvent(player, originPos);
 
   };
@@ -895,6 +926,8 @@ function handleWrongAnswerRetreat(player, originPos, message, logText) {
 
 // ⭐ 【全場每格問答】 (方案 A：答錯動態退回本回合擲骰前原格 originPos) + 藤蔓攀爬 + 暴龍爪痕跌落
 function triggerTileQuizEvent(player, originPos) {
+  if (sessionEnded) return;
+  const epoch = gameEpoch;
   const cellNum = player.pos;
 
   // 情況 A: 藤蔓起點格 (3, 10, 18, 22) -> 答對攀爬 (18 ➜ 29)，答錯退回原點 originPos!
@@ -905,9 +938,7 @@ function triggerTileQuizEvent(player, originPos) {
     quizTypeTag.style.color = "#2e7d32";
 
     setupQuizModal(question, (isCorrect) => {
-      player.totalAnswers++;
       if (isCorrect) {
-        player.correctAnswers++;
         player.consecutiveErrors = 0;
         playClimbTone();
 
@@ -934,7 +965,7 @@ function triggerTileQuizEvent(player, originPos) {
             vineFg.setAttribute("stroke-width", "2.5");
             vineFg.style.filter = "drop-shadow(1px 1px 2px rgba(0,0,0,0.5))";
           }
-          finishTurn();
+          finishTurn(epoch);
         };
         if (window.JurassicPresentation?.afterClimb) {
           window.JurassicPresentation.afterClimb(tokenEl, completeClimb);
@@ -962,7 +993,7 @@ function triggerTileQuizEvent(player, originPos) {
       player.immune = false;
       updateMessage(`🛡️ 【${player.name}】 消耗「暴龍免疫卡」，抵銷傷害安全留在原地！`);
       addLog(`  -> 🛡️ 免疫卡發動，抵銷暴龍傷害。`);
-      finishTurn();
+      finishTurn(epoch);
       return;
     }
 
@@ -971,9 +1002,7 @@ function triggerTileQuizEvent(player, originPos) {
     quizTypeTag.style.color = "#b71c1c";
 
     setupQuizModal(question, (isCorrect) => {
-      player.totalAnswers++;
       if (isCorrect) {
-        player.correctAnswers++;
         player.consecutiveErrors = 0;
         playSleepTone();
 
@@ -991,7 +1020,7 @@ function triggerTileQuizEvent(player, originPos) {
             dinoEl.classList.remove("dino-sleep");
             dinoEl.textContent = "🦖";
           }
-          finishTurn();
+          finishTurn(epoch);
         }, 1500);
       } else {
         player.consecutiveErrors++;
@@ -1036,7 +1065,7 @@ function triggerTileQuizEvent(player, originPos) {
               fallGroup.style.transition = "none";
             }, 1000);
           }
-          finishTurn();
+          finishTurn(epoch);
         }, 1500);
       }
     });
@@ -1050,9 +1079,7 @@ function triggerTileQuizEvent(player, originPos) {
     quizTypeTag.style.color = "#d32f2f";
 
     setupQuizModal(question, (isCorrect) => {
-      player.totalAnswers++;
       if (isCorrect) {
-        player.correctAnswers++;
         player.consecutiveErrors = 0;
         updateMessage(`✅ 【${player.name}】 解答正確！觸發環境變遷卡試煉！`);
         triggerEnvironmentCard(player);
@@ -1074,13 +1101,11 @@ function triggerTileQuizEvent(player, originPos) {
   quizTypeTag.style.color = "#0288d1";
 
   setupQuizModal(question, (isCorrect) => {
-    player.totalAnswers++;
     if (isCorrect) {
-      player.correctAnswers++;
       player.consecutiveErrors = 0;
       updateMessage(`✅ 【${player.name}】 答對生物題！安全在第 ${cellNum} 格整備休息！`);
       addLog(`  -> 🔍 【${player.name}】 答對題目，平安留在第 ${cellNum} 格。`);
-      finishTurn();
+      finishTurn(epoch);
     } else {
       handleWrongAnswerRetreat(
         player,
@@ -1093,8 +1118,13 @@ function triggerTileQuizEvent(player, originPos) {
 }
 
 function setupQuizModal(question, callback) {
+  if (sessionEnded) return;
+  if (!question) { updateMessage("目前沒有可用題目，保留戰報並請老師檢查題庫。"); finishTurn(); return; }
   currentActiveQuestion = question;
   currentQuizCallback = callback;
+  currentQuestionResult = null;
+  quizPhase = "waiting";
+  clearInterval(quizTimerInterval);
 
   quizDiffTag.textContent = `難度：${question.difficulty || "中"}`;
   quizStem.innerHTML = highlightKeywords(question.question);
@@ -1111,25 +1141,17 @@ function setupQuizModal(question, callback) {
     quizChoices.appendChild(btn);
   });
 
-  if (!isTimerDisabled) {
-    quizTimerNum.classList.remove("hidden");
-    quizTimeRemaining = 30;
-    quizTimerNum.textContent = `${quizTimeRemaining}s`;
-    clearInterval(quizTimerInterval);
-    quizTimerInterval = setInterval(() => {
-      if (isTeacherFrozen) return;
-      quizTimeRemaining--;
-      quizTimerNum.textContent = `${quizTimeRemaining}s`;
-      if (quizTimeRemaining <= 0) {
-        clearInterval(quizTimerInterval);
-        handleChoiceSelect(-1);
-      }
-    }, 1000);
-  } else {
-    quizTimerNum.classList.add("hidden");
-  }
+  quizTimerNum.classList.remove("hidden");
+  quizTimerNum.textContent = "待開始";
+  quizTimeRemaining = lessonSettings.questionSeconds;
+  quizModal.querySelector(".quiz-main-area").classList.add("hidden");
+  document.getElementById("jclassReadyPanel").classList.remove("hidden");
+  document.getElementById("jclassReadyTeam").textContent = players[currentPlayerIndex].name;
+  document.getElementById("jclassQuizStatus").textContent = "等待學生上台，作答與整場倒數均暫停。";
+  document.getElementById("jclassMarkTimeout").classList.add("hidden");
+  quizChoices.querySelectorAll("button").forEach(button => { button.disabled = true; });
+  if (btnQuizAddTime) btnQuizAddTime.disabled = true;
 
-  
   const curP = players[currentPlayerIndex];
   if (btnQuizHelp) {
     if (curP && curP.helpsLeft > 0) {
@@ -1143,12 +1165,31 @@ function setupQuizModal(question, callback) {
     }
   }
 
+  if (btnQuizHelp) btnQuizHelp.disabled = true;
   openModal(quizModal);
+  saveSnapshot();
+  window.JurassicClassroom?.persist();
 }
 
 function handleChoiceSelect(selectedIdx) {
+  if (sessionEnded || !currentActiveQuestion || !["answering", "expired"].includes(quizPhase)) return;
+  if (isTeacherFrozen && selectedIdx !== -1) return;
+  if (quizPhase === "expired" && selectedIdx !== -1) return;
   clearInterval(quizTimerInterval);
+  quizPhase = "answered";
+  document.getElementById("jclassMarkTimeout").classList.add("hidden");
+  if (btnQuizAddTime) btnQuizAddTime.disabled = true;
+  if (btnQuizHelp) btnQuizHelp.disabled = true;
   const isCorrect = (selectedIdx === currentActiveQuestion.answer);
+  currentQuestionResult = isCorrect;
+  const actingPlayer = players[currentPlayerIndex];
+  actingPlayer.totalAnswers++;
+  if (isCorrect) actingPlayer.correctAnswers++;
+  questionLedger.push({ id: classroomSessionId + "-" + (questionLedger.length + 1), teamId: actingPlayer.id, teamName: actingPlayer.name,
+    round: roundCounter, question: currentActiveQuestion.question, selectedIdx,
+    selectedAnswer: currentActiveQuestion.options[selectedIdx] ?? "未作答", correctAnswer: currentActiveQuestion.options[currentActiveQuestion.answer],
+    status: selectedIdx === -1 ? "timeout" : isCorrect ? "correct" : "wrong", at: new Date().toISOString() });
+  document.getElementById("jclassQuizStatus").textContent = "本題已記錄，查看解析後繼續。";
 
   const btns = quizChoices.querySelectorAll(".btn-choice");
   btns.forEach((btn, i) => {
@@ -1179,14 +1220,17 @@ function handleChoiceSelect(selectedIdx) {
 
   feedbackMemoText.textContent = currentActiveQuestion.explanation || "本題暫無詳細觀念解析。";
   quizFeedbackBox.classList.remove("hidden");
+  saveSnapshot(); window.JurassicClassroom?.persist();
 }
 
 function handleQuizFinish() {
+  if (sessionEnded || quizPhase !== "answered") return;
   closeModal(quizModal);
-  const btns = quizChoices.querySelectorAll(".btn-choice");
-  const isCorrect = btns[currentActiveQuestion.answer].classList.contains("correct") &&
-                    !quizFeedbackBox.classList.contains("error-theme");
-  if (currentQuizCallback) currentQuizCallback(isCorrect);
+  const callback = currentQuizCallback;
+  const result = currentQuestionResult;
+  currentQuizCallback = null;
+  quizPhase = "resolving";
+  if (callback) callback(result);
 }
 
 function triggerEnvironmentCard(player) {
@@ -1212,27 +1256,42 @@ function triggerEnvironmentCard(player) {
 }
 
 function handleCardAccept() {
+  if (sessionEnded) return;
   closeModal(cardModal);
-  if (currentCardCallback) currentCardCallback();
+  const callback = currentCardCallback;
+  currentCardCallback = null;
+  if (callback) callback();
 }
 
-function finishTurn() {
-  isMoving = false; // 解鎖狀態
+function finishTurn(epoch = gameEpoch) {
+  if (sessionEnded || epoch !== gameEpoch) return;
+  quizPhase = "idle";
+  pendingMoveOrigin = null;
+  currentActiveQuestion = null;
+  currentQuestionResult = null;
+  isMoving = false;
   updateLeaderboard();
+  saveSnapshot(); window.JurassicClassroom?.persist();
+  if (pendingLessonEnd) { showSummaryModal(null); return; }
   nextTurn();
 }
 
 function handleTimerTick() {
-  if (isTeacherFrozen) return;
+  if (!window.JurassicClassroomModel.lessonCanTick({ started: lessonStarted, frozen: isTeacherFrozen, ended: sessionEnded,
+    phase: quizPhase, toolsOpen: window.JurassicClassroom?.toolsOpen() })) return;
   if (timeLeft > 0) {
-    timeLeft--;
-    updateTimerDisplay();
+    timeLeft--; updateTimerDisplay();
     if (timeLeft <= 100 && !isRushMode) activateRushMode();
-  } else {
+  }
+  if (timeLeft <= 0) {
     clearInterval(gameTimer);
+    pendingLessonEnd = true;
+    lessonEndReason = "課堂時間到";
     timerClock.textContent = "00:00";
-    updateMessage("🔔 鐘聲響起，逃生時間結束！遊戲結算！");
-    showSummaryModal(null);
+    if (isMoving || quizPhase !== "idle") {
+      updateMessage("課堂時間到：保留目前這題，完成後再結算所有組別。");
+      window.JurassicClassroom?.persist();
+    } else showSummaryModal(null);
   }
 }
 
@@ -1258,6 +1317,12 @@ function handleGameOver(winner) {
 }
 
 function showSummaryModal(winner) {
+  sessionEnded = true;
+  isMoving = true;
+  clearInterval(gameTimer); clearInterval(quizTimerInterval);
+  btnRollDice.disabled = true;
+  closeModal(quizModal); closeModal(cardModal);
+  window.JurassicClassroom?.persist(lessonEndReason || (winner ? "隊伍抵達終點" : "課堂結束"));
   const summaryWinnerBox = document.getElementById("summaryWinnerBox");
   const top3WrongBox = document.getElementById("top3WrongBox");
 
@@ -1285,6 +1350,7 @@ function showSummaryModal(winner) {
     });
   }
 
+  window.JurassicClassroom?.onSummary();
   openModal(summaryModal);
 }
 
@@ -1318,6 +1384,7 @@ function addLog(text) {
   const now = new Date();
   const timeStr = `${now.getHours().toString().padStart(2, "0")}:${now.getMinutes().toString().padStart(2, "0")}:${now.getSeconds().toString().padStart(2, "0")}`;
   gameLog.push(`[${timeStr}] ${text}`);
+  window.JurassicClassroom?.persist();
 }
 
 function downloadGameLog() {
@@ -1330,11 +1397,13 @@ function downloadGameLog() {
   content += "====================================================\n\n";
   content += `【遊玩模式】：${getModeDisplayName()}\n`;
   content += `【結算時間】：${new Date().toLocaleString()}\n\n`;
+  content += "【紀錄說明】：包含未完成與尚未作答組別，未作答不計為答錯。\n";
   content += "--- 🏆 最終逃生順位與答對率 ---\n";
   const sorted = [...players].sort((a, b) => b.pos - a.pos);
   sorted.forEach((p, idx) => {
     const acc = p.totalAnswers > 0 ? Math.round((p.correctAnswers / p.totalAnswers) * 100) : 0;
-    content += `第 ${idx + 1} 名：${p.name} | 抵達第 ${p.pos} 格 | 答題次數: ${p.totalAnswers} | 答對率: ${acc}%\n`;
+    const row = window.JurassicClassroom?.persist()?.rows.find(row => row.id === p.id);
+    content += `第 ${idx + 1} 名：${p.name} | 狀態: ${row?.status || "進行中"} | 成績: ${row?.score ?? p.pos} | 答題次數: ${p.totalAnswers} | 答對率: ${acc}%\n`;
   });
   content += "\n--- 💡 課堂高頻錯題與觀念分析 ---\n";
   if (errorQuestionsLog.length === 0) {
@@ -1360,9 +1429,12 @@ function downloadGameLog() {
 }
 
 function resetGame() {
-  if (!confirm("確定要重設當前遊戲進度嗎？")) return;
-  localStorage.removeItem("jurassic_snapshot");
-  startGame();
+  const reset = () => {
+    closeModal(document.getElementById("jclassSettings"));
+    localStorage.removeItem("jurassic_snapshot"); startGame();
+  };
+  if (window.JurassicClassroom) window.JurassicClassroom.confirm("重開新局前會保存目前所有組別戰報，是否繼續？", reset);
+  else if (confirm("確定要重設當前遊戲進度嗎？")) reset();
 }
 
 // LocalStorage 快照機制
@@ -1374,7 +1446,9 @@ function saveSnapshot() {
       roundCounter,
       timeLeft,
       isRushMode,
-      unitFile: unitSelect.value,
+      unitFile: loadedUnitFile,
+      gameLog, errorQuestionsLog, questionLedger, lessonSettings, currentMode,
+      classroomSessionId, classroomStartedAt, pendingMoveOrigin, quizPhase, sessionEnded,
       timestamp: new Date().getTime()
     };
     localStorage.setItem("jurassic_snapshot", JSON.stringify(snapshot));
@@ -1393,17 +1467,33 @@ function restoreSnapshot() {
   if (!saved) return;
   try {
     const data = JSON.parse(saved);
+    if (!Array.isArray(data.players) || !data.players.length || (data.unitFile && data.unitFile !== loadedUnitFile)) throw new Error("快照題庫不符");
     players = data.players;
-    currentPlayerIndex = data.currentPlayerIndex;
+    if (data.currentMode) { currentMode = data.currentMode; gameModeSelect.value = currentMode; }
+    if (data.lessonSettings) Object.assign(lessonSettings, window.JurassicClassroomModel.settings(data.lessonSettings));
+    if (currentMode !== "solo") teamCountSelect.value = String(players.length);
+    currentPlayerIndex = Math.max(0, Math.min(players.length - 1, data.currentPlayerIndex || 0));
     roundCounter = data.roundCounter;
     timeLeft = data.timeLeft;
     isRushMode = data.isRushMode;
-
+    if (data.unitFile && data.unitFile !== loadedUnitFile) throw new Error("請先切換至快照對應試卷");
+    gameLog = data.gameLog || []; errorQuestionsLog = data.errorQuestionsLog || []; questionLedger = data.questionLedger || [];
+    classroomSessionId = data.classroomSessionId || classroomSessionId;
+    classroomStartedAt = data.classroomStartedAt || classroomStartedAt;
+    if (["waiting", "answering", "expired"].includes(data.quizPhase) && data.pendingMoveOrigin) {
+      const player = players.find(player => player.id === data.pendingMoveOrigin.teamId);
+      if (player) player.pos = data.pendingMoveOrigin.pos;
+    }
+    quizPhase = "idle"; currentQuizCallback = null; pendingMoveOrigin = null; sessionEnded = false; lessonStarted = true;
+    clearInterval(gameTimer); clearInterval(quizTimerInterval);
+    if (!isTimerDisabled && lessonSettings.lessonMinutes > 0) gameTimer = setInterval(handleTimerTick, 1000);
+    updateTimerDisplay();
     initPlayerTokens();
     players.forEach(p => updateTokenPosition(p));
     updateLeaderboard();
     closeModal(snapshotModal);
-    updateMessage("✅ 已成功復原上次戰局狀態！");
+    nextTurn(true);
+    updateMessage("✅ 已成功復原上次戰局狀態；未完成題目由該組重新擲骰。");
   } catch (e) {
     alert("快照損毀，開啟新遊戲。");
     closeModal(snapshotModal);
@@ -1455,6 +1545,7 @@ function playRushAlarmTone() { playTone(400, "square", 0.1, 0); playTone(600, "s
 
 // 1. 刪除干擾項錦囊 (50/50 二選一)
 function handleQuizHelp() {
+  if (quizPhase !== "answering" || sessionEnded) return;
   const curP = players[currentPlayerIndex];
   if (!curP || curP.helpsLeft <= 0 || !currentActiveQuestion) return;
 
@@ -1469,6 +1560,7 @@ function handleQuizHelp() {
   const toDisable = shuffledWrong.slice(0, 2);
   toDisable.forEach(btn => {
     btn.disabled = true;
+    btn.dataset.eliminated = "true";
     btn.style.opacity = "0.25";
     btn.style.textDecoration = "line-through";
   });
@@ -1486,17 +1578,23 @@ function handleQuizHelp() {
 
 // 2. 老師端 +15s 加時討論
 function handleQuizAddTime() {
-  quizTimeRemaining += 15;
-  if (quizTimerNum) {
-    quizTimerNum.textContent = `${quizTimeRemaining}s`;
-    quizTimerNum.style.transform = "scale(1.2)";
-    setTimeout(() => { quizTimerNum.style.transform = "scale(1)"; }, 300);
+  if (sessionEnded || !["answering", "expired"].includes(quizPhase)) return;
+  if (isTimerDisabled || lessonSettings.questionSeconds === 0) return;
+  quizTimeRemaining = Math.max(0, quizTimeRemaining) + 15;
+  if (quizPhase === "expired") {
+    quizPhase = "answering";
+    quizChoices.querySelectorAll("button").forEach(button => { button.disabled = button.dataset.eliminated === "true"; });
+    document.getElementById("jclassMarkTimeout").classList.add("hidden");
+    quizTimerInterval = setInterval(handleQuizTimerTick, 1000);
   }
+  quizTimerNum.textContent = `${quizTimeRemaining}s`;
+  document.getElementById("jclassQuizStatus").textContent = "已加時，可繼續作答。";
   addLog(`⏱️ 老師已為當前題目延長 15 秒討論時間！`);
 }
 
 // 3. 自訂隊伍名稱相關
 function openTeamEditModal() {
+  closeModal(document.getElementById("jclassSettings"));
   if (!teamEditList) return;
   teamEditList.innerHTML = "";
   players.forEach((p, idx) => {
@@ -1630,4 +1728,57 @@ function printWrongQuestionsA4() {
   } else {
     alert("瀏覽器攔截了彈出視窗，請允許彈出視窗以列印錯題單！");
   }
+}
+
+
+function startCurrentQuiz() {
+  if (sessionEnded || isTeacherFrozen || quizPhase !== "waiting") return;
+  quizPhase = "answering";
+  document.getElementById("jclassReadyPanel").classList.add("hidden");
+  quizModal.querySelector(".quiz-main-area").classList.remove("hidden");
+  quizChoices.querySelectorAll("button").forEach(button => { button.disabled = false; });
+  btnQuizHelp.disabled = !(players[currentPlayerIndex]?.helpsLeft > 0);
+  const timed = !isTimerDisabled && lessonSettings.questionSeconds > 0;
+  btnQuizAddTime.disabled = !timed;
+  quizTimerNum.textContent = timed ? `${quizTimeRemaining}s` : "不限時";
+  document.getElementById("jclassQuizStatus").textContent = timed ? "學生已到位，作答計時中。" : "學生已到位，不限時作答。";
+  if (timed) quizTimerInterval = setInterval(handleQuizTimerTick, 1000);
+  addLog(`▶️ 【${players[currentPlayerIndex].name}】 已到位，開始作答。`);
+  saveSnapshot();
+}
+
+function handleQuizTimerTick() {
+  const frozen = isTeacherFrozen || window.JurassicClassroom?.toolsOpen();
+  const tick = window.JurassicClassroomModel.quizTick({ phase: quizPhase, remaining: quizTimeRemaining }, frozen, lessonSettings.timeoutAction);
+  quizTimeRemaining = tick.remaining;
+  if (tick.phase === "timeout") { handleChoiceSelect(-1); return; }
+  quizPhase = tick.phase;
+  if (quizPhase === "answering") quizTimerNum.textContent = `${quizTimeRemaining}s`;
+  if (quizPhase === "expired") {
+    clearInterval(quizTimerInterval); quizTimerNum.textContent = "待加時";
+    quizChoices.querySelectorAll("button").forEach(button => { button.disabled = true; });
+    document.getElementById("jclassQuizStatus").textContent = "作答時間到，回合尚未結束。老師可按加時，或明確判定逾時。";
+    document.getElementById("jclassMarkTimeout").classList.remove("hidden");
+    window.JurassicClassroom?.persist();
+  }
+}
+
+function requestLessonEnd(reason = "老師結束本堂") {
+  if (sessionEnded) { window.JurassicClassroom?.openReport(); return; }
+  pendingLessonEnd = true; lessonEndReason = reason;
+  clearInterval(gameTimer);
+  if (quizPhase === "answered") { handleQuizFinish(); return; }
+  if (quizPhase === "resolving" || (!currentActiveQuestion && isMoving)) {
+    updateMessage("正在完成最後一個事件，隨後保留全組戰報。"); return;
+  }
+  if (["waiting", "answering", "expired"].includes(quizPhase)) {
+    const player = players[currentPlayerIndex];
+    questionLedger.push({ id: classroomSessionId + "-" + (questionLedger.length + 1), teamId: player.id, teamName: player.name,
+      question: currentActiveQuestion?.question || "", status: "unanswered", round: roundCounter, at: new Date().toISOString() });
+    if (pendingMoveOrigin?.teamId === player.id) { player.pos = pendingMoveOrigin.pos; updateTokenPosition(player); }
+    quizPhase = "closed"; currentQuizCallback = null;
+  }
+  clearInterval(quizTimerInterval);
+  addLog(`📜 ${reason}：保存所有組別，未完成亦保留成績。`);
+  showSummaryModal(null);
 }

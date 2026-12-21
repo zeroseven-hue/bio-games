@@ -1,0 +1,52 @@
+.game-wrapper .classroom-status-strip { display: flex; gap: 10px; min-width: 0; align-items: center; color: #3a5945; font-size: 12px; }
+.game-wrapper #jclassUnitCaption { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.game-wrapper .header-controls { display: flex; flex-direction: column; align-items: stretch; }
+.game-wrapper .control-buttons { width: 100%; }
+.game-wrapper .control-buttons .btn-tool { flex: 1 1 auto; }
+.game-wrapper #jclassRegister { background: #24573f !important; color: #fffdf2 !important; }
+.game-wrapper .jclass-modal { z-index: 1100; }
+.game-wrapper .jclass-dialog { max-width: 920px; }
+.game-wrapper .jclass-dialog h2 { padding-right: 32px; margin-bottom: 12px; }
+.game-wrapper .jclass-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }
+.game-wrapper .jclass-tabs button { flex: 1 1 140px; }
+.game-wrapper .jclass-tabs button[aria-selected="true"] { background: #24573f !important; color: #fffdf2 !important; }
+.game-wrapper .jclass-panel { display: grid; gap: 14px; }
+.game-wrapper .jclass-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.game-wrapper .jclass-dialog :is(label,.control-group) { display: flex; flex-direction: column; align-items: stretch; gap: 7px; font-size: 15px; color: #244834; min-width: 0; }
+.game-wrapper .jclass-dialog :is(select,input,textarea) { min-width: 0; max-width: 100%; width: 100%; min-height: 44px; border: 1px solid #a9bda0; border-radius: 8px; padding: 9px 12px; background: #fffef8; color: #193d2c; font: inherit; font-size: 16px; }
+.game-wrapper .jclass-dialog p { line-height: 1.7; color: #46614c; }
+.game-wrapper .jclass-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+.game-wrapper .jclass-actions > * { flex: 1 1 180px; }
+.game-wrapper .jclass-notice { border: 1px solid #c9d7ba; background: #edf4e5; color: #284c31; padding: 12px 14px; border-radius: 10px; font-size: 14px; line-height: 1.7; overflow-wrap: anywhere; }
+.game-wrapper .jclass-notice.error { color: #7a3825; background: #fff0e5; border-color: #d5a283; }
+.game-wrapper .jclass-ready { text-align: center; padding: 28px 12px; }
+.game-wrapper .jclass-ready strong { display: block; font-size: 27px; color: #214a34; margin-bottom: 12px; }
+.game-wrapper .jclass-ready p { font-size: 17px; line-height: 1.8; margin: 12px 0; }
+.game-wrapper .jclass-ready button { min-height: 56px; font-size: 19px; }
+.game-wrapper #jclassQuizStatus { margin: 12px 0; }
+.game-wrapper #jclassStartQuiz { background: #24573f; color: #fffdf2; }
+.game-wrapper .jclass-table-wrap { overflow-x: auto; max-width: 100%; }
+.game-wrapper .jclass-report-table { border-collapse: collapse; width: 100%; font-size: 14px; margin: 12px 0; }
+.game-wrapper .jclass-report-table :is(th,td) { padding: 11px 8px; text-align: left; border-bottom: 1px solid #d4dec9; white-space: nowrap; }
+.game-wrapper .jclass-report-table th { color: #214532; background: #eaf0e1; }
+.game-wrapper .jclass-report-table td:first-child { font-weight: 800; }
+.game-wrapper .jclass-ledger { max-height: 240px; overflow-y: auto; padding-left: 24px; line-height: 1.8; margin: 14px 0; font-size: 14px; }
+.game-wrapper #jclassReportStatus { font-weight: 750; }
+.game-wrapper .jclass-dialog button:disabled { opacity: .55; cursor: not-allowed; }
+.game-wrapper .jclass-pin, .game-wrapper .jclass-confirm { z-index: 1250; }
+.game-wrapper .jclass-confirm .modal-dialog, .game-wrapper .jclass-pin .modal-dialog { max-width: 520px; }
+.game-wrapper #jclassSummaryScores { margin: 16px 0; }
+.game-wrapper #jclassSummaryScores .jclass-report-table { font-size: 13px; }
+.game-wrapper .jclass-modal .modal-close-btn { z-index: 1; }
+@media (min-width: 900px) and (min-height: 500px) and (orientation: landscape) {
+  .game-wrapper .header-controls { display: flex; gap: 8px; }
+  .game-wrapper .control-buttons { flex-wrap: wrap; }
+  .game-wrapper .control-buttons .btn-tool { flex: 1 1 70px; font-size: 12px; padding: 7px; }
+}
+@media (max-width: 760px) {
+  .game-wrapper .jclass-grid { grid-template-columns: minmax(0, 1fr); }
+  .game-wrapper .jclass-report-table { font-size: 13px; }
+  .game-wrapper .classroom-status-strip { flex-wrap: wrap; }
+  .game-wrapper .jclass-tabs button { flex-basis: 42%; }
+}
+@media (prefers-reduced-motion: reduce) { .game-wrapper .jclass-modal * { animation: none !important; } }
