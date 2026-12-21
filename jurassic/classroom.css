@@ -50,3 +50,62 @@
   .game-wrapper .jclass-tabs button { flex-basis: 42%; }
 }
 @media (prefers-reduced-motion: reduce) { .game-wrapper .jclass-modal * { animation: none !important; } }
+/* Teacher console: shared visual language, scoped to Jurassic. */
+.game-wrapper .game-header { border-bottom: 1px solid #bdceb2; }
+.game-wrapper .control-buttons { gap: 8px; }
+.game-wrapper .control-buttons .btn-tool { min-height: 52px; padding: 12px 15px; border-radius: 14px; font-size: 16px; font-weight: 800; white-space: nowrap; box-shadow: inset 0 1px 0 #fff9; }
+.game-wrapper #btnZoomFont { background: #edf2e7 !important; border-color: #c0ceb7; }
+.game-wrapper #btnRules { background: #e5f0dd !important; border-color: #a9c997; }
+.game-wrapper #btnFreeze { background: #eee8f7 !important; border-color: #c8b3e0; color: #4a3d70 !important; }
+.game-wrapper #jclassOpenReport { background: #fff0df !important; color: #89451d !important; border-color: #e8bd95; }
+.game-wrapper #jclassOpenSettings { background: #e4f1fa !important; color: #205570 !important; border-color: #a4cce5; }
+.game-wrapper #jclassRegister { box-shadow: 0 4px 10px #1b56302b; }
+.game-wrapper #jclassSettings .jclass-dialog { max-width: 960px; padding: 28px; border: 1px solid #c7d5bb; border-top: 5px solid #315e42; background: #fffdf6; border-radius: 26px; }
+.game-wrapper #jclassSettingsTitle { color: #183d30; font-size: clamp(23px, 3vw, 34px); line-height: 1.4; padding-right: 55px; margin: 0; }
+.game-wrapper #jclassSettings .jclass-subtitle { margin: 8px 0 18px; font-size: 15px; }
+.game-wrapper #jclassSettings .modal-close-btn { width: 48px; height: 48px; border: 1px solid #bdceb2; border-radius: 50%; background: #eff3e8; color: #234936; font-size: 28px; }
+.game-wrapper #jclassSettings .jclass-tabs { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); padding-bottom: 18px; margin: 0 0 22px; border-bottom: 1px solid #c8d4bb; gap: 10px; }
+.game-wrapper #jclassSettings .jclass-tabs button { min-height: 62px; border: 2px solid #c2d1b7; border-radius: 16px; background: #f0f4e9; font-size: 18px; padding: 12px 8px; }
+.game-wrapper #jclassSettings .jclass-tabs button[aria-selected="true"] { background: #204e3a !important; border-color: #173d2e; box-shadow: 0 4px 10px #204e3a24; }
+.game-wrapper #jclassSettings .jclass-panel { gap: 18px; }
+.game-wrapper #jclassSettings :is(label,.control-group) { font-size: 18px; font-weight: 700; line-height: 1.5; }
+.game-wrapper #jclassSettings :is(input,select) { min-height: 58px; border-radius: 14px; font-size: 18px; background: #fff; padding: 12px 14px; font-weight: 500; }
+.game-wrapper #jclassSettings .control-group label { margin: 0; }
+.game-wrapper .jclass-section-title { color: #244b35; font-size: 20px; margin: 6px 0 0; }
+.game-wrapper .jclass-roster { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
+.game-wrapper #jclassSettings .jclass-team-card { position: relative; display: grid; grid-template-columns: 55px minmax(0,1fr); grid-template-rows: auto auto; align-items: center; column-gap: 12px; padding: 14px; border: 1px solid #c7d5bc; border-left: 6px solid var(--team-color); border-radius: 18px; background: #f4f7ee; }
+.game-wrapper .jclass-roster-explorer { grid-row: 1 / 3; width: 54px; height: 72px; background: url('assets/explorer-atlas-v1.webp') 0 0 / 300% 100% no-repeat; filter: drop-shadow(0 3px 2px #21493820); }
+.game-wrapper .jclass-team-label { color: #4e6755; font-size: 14px; }
+.game-wrapper #jclassSettings .jclass-team-card input { min-height: 46px; padding: 8px 10px; }
+.game-wrapper .jclass-current-names summary { cursor: pointer; color: #315e42; padding: 10px 0; font-size: 16px; }
+.game-wrapper .jclass-dispatch-summary { border: 1px solid #c0d0b2; background: #f0f5e9; padding: 18px 22px; border-radius: 20px; overflow-wrap: anywhere; }
+.game-wrapper #jclassSettings .jclass-dispatch-summary p { margin: 4px 0; color: #234c37; font-size: 17px; }
+.game-wrapper .jclass-qr-card { margin: 0; padding: 24px; background: #fff; border: 1px solid #c0d0b2; border-radius: 22px; text-align: center; }
+.game-wrapper #jclassQrCode { width: min(100%,440px); aspect-ratio: 1; margin: 0 auto; padding: 20px; background: #fff; display: flex; align-items: center; justify-content: center; }
+.game-wrapper #jclassQrCode :is(img,canvas,svg) { width: 100%; height: auto; max-width: 100%; image-rendering: pixelated; }
+.game-wrapper #jclassQrCode p { margin: 0; color: #496652; }
+.game-wrapper #jclassQrHint { margin-top: 14px; color: #214e38; font-size: 17px; line-height: 1.6; font-weight: 700; }
+.game-wrapper .jclass-dispatch-link { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: end; gap: 12px; }
+.game-wrapper #jclassCopyDispatch { min-height: 58px; background: #fff3d4; color: #705022 !important; border-color: #d6ba78; padding: 12px 20px; }
+.game-wrapper #jclassSettings :is(.btn-tool,.btn-action-continue) { min-height: 48px; font-size: 17px; border-radius: 14px; }
+.game-wrapper #jclassSettings .btn-action-continue { background: #24563f; color: #fffef8; padding: 15px 20px; }
+.game-wrapper #jclassSettings .jclass-primary-blue { background: #007ead; color: white; }
+.game-wrapper #jclassSettings a.btn-tool { display: flex; align-items: center; justify-content: center; text-align: center; text-decoration: none; background: #edf2e5; border: 1px solid #bdcdb1; padding: 12px; }
+.game-wrapper .jclass-settings-footer { margin-top: 20px; padding-top: 20px; border-top: 1px solid #c8d4bb; }
+.game-wrapper #jclassSettings .jclass-settings-footer > * { min-height: 65px; font-size: 20px; }
+.game-wrapper :is(button,a,input,select):focus-visible { outline: 3px solid #0083ac; outline-offset: 3px; }
+@media (min-width: 900px) and (min-height: 500px) and (orientation: landscape) {
+  .game-wrapper .game-header { grid-template-columns: minmax(185px,.65fr) minmax(0,2fr); gap: 12px; }
+  .game-wrapper .control-buttons .btn-tool { flex: 1 1 auto; min-height: 48px; font-size: 14px; padding: 10px; }
+}
+@media (max-width: 760px) {
+  .game-wrapper #jclassSettings .jclass-dialog { padding: 20px 16px; border-radius: 20px; }
+  .game-wrapper #jclassSettings .jclass-tabs { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+  .game-wrapper #jclassSettings .jclass-tabs button { font-size: 16px; min-height: 54px; }
+  .game-wrapper .jclass-roster { grid-template-columns: minmax(0,1fr); }
+  .game-wrapper .jclass-dispatch-link { grid-template-columns: minmax(0,1fr); }
+  .game-wrapper #jclassSettings :is(input,select) { font-size: 16px; }
+  .game-wrapper .jclass-qr-card { padding: 12px; }
+  .game-wrapper .jclass-settings-footer > * { flex-basis: 100%; }
+  .game-wrapper .control-buttons .btn-tool { font-size: 14px; min-height: 48px; }
+}

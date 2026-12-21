@@ -14,6 +14,8 @@
   let stepAction = null;
   let settingsBaseline = null;
   let initialSnapshot = null;
+  let draftNames = {};
+  let dispatchReady = false;
   const read = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch (_) { return fallback; } };
   try { initialSnapshot = localStorage.getItem('jurassic_snapshot'); } catch (_) {}
   let initial = preview ? read(settingsKey, {}) : {};
@@ -55,13 +57,46 @@
       lessonMinutes: $('jclassLessonMinutes').value,
       questionSeconds: $('jclassQuestionSeconds').value,
       timeoutAction: $('jclassTimeoutAction').value,
-      teamCount: teamCountSelect.value, mode: gameModeSelect.value, names: customTeamNames
+      teamCount: teamCountSelect.value, mode: gameModeSelect.value, names: draftNames
     });
   }
   function setForm() {
     $('jclassLessonMinutes').value = lessonSettings.lessonMinutes;
     $('jclassQuestionSeconds').value = lessonSettings.questionSeconds;
     $('jclassTimeoutAction').value = lessonSettings.timeoutAction;
+  }
+  function renderTeamRoster() {
+    const host = $('jclassTeamRoster'); host.replaceChildren();
+    const count = gameModeSelect.value === 'solo' ? 1 : Number(teamCountSelect.value);
+    for (let i = 0; i < count; i++) {
+      const preset = ALL_TEAM_COLORS[i];
+      const card = document.createElement('label'); card.className = 'jclass-team-card';
+      card.style.setProperty('--team-color', preset.color);
+      const figure = document.createElement('span'); figure.className = 'jclass-roster-explorer'; figure.setAttribute('aria-hidden', 'true');
+      const title = document.createElement('span'); title.textContent = '探險隊 ' + (i + 1); title.className = 'jclass-team-label';
+      const input = document.createElement('input'); input.type = 'text'; input.maxLength = 40;
+      input.setAttribute('aria-label', '第 ' + (i + 1) + ' 隊隊名'); input.value = draftNames[i] || (count === 1 ? '自主探險家' : preset.name);
+      input.addEventListener('input', () => { draftNames[i] = input.value; invalidateDispatch(); });
+      card.append(figure, title, input); host.appendChild(card);
+    }
+  }
+  function renderDispatchSummary() {
+    const cfg = formConfig(); const host = $('jclassDispatchSummary'); host.replaceChildren();
+    const count = cfg.mode === 'solo' ? 1 : cfg.teamCount;
+    const mode = [...gameModeSelect.options].find(o => o.value === cfg.mode)?.textContent || cfg.mode;
+    const rows = [
+      ['模式與計時', mode + '｜' + count + ' 隊｜整場 ' + (cfg.lessonMinutes ? cfg.lessonMinutes + ' 分鐘' : '不限時') + '｜每題 ' + (cfg.questionSeconds ? cfg.questionSeconds + ' 秒' : '不限時')],
+      ['探險隊伍', Array.from({ length: count }, (_, i) => cfg.names[i] || (count === 1 ? '自主探險家' : ALL_TEAM_COLORS[i].name)).join('、')],
+      ['等待與逾時', '到位後開始作答｜' + (cfg.timeoutAction === 'hold' ? '時間到暫停等候加時' : '時間到判定逾時')],
+      ['出題來源', selectedUnitTitle(unitSelect.value)]
+    ];
+    rows.forEach(([title, text]) => { const row = document.createElement('p'); const strong = document.createElement('strong'); strong.textContent = title + '：'; row.append(strong, document.createTextNode(text)); host.appendChild(row); });
+  }
+  function invalidateDispatch() {
+    dispatchReady = false; $('jclassDispatchUrl').value = ''; $('jclassCopyDispatch').disabled = true;
+    $('jclassStudentPreview').classList.add('hidden'); $('jclassStudentPreview').removeAttribute('href');
+    $('jclassQrCode').replaceChildren(); const p = document.createElement('p'); p.textContent = '📱 請產生／更新 QR Code'; $('jclassQrCode').appendChild(p);
+    $('jclassQrHint').textContent = '設定變更後請重新產生，學生才會取得最新設定。'; renderDispatchSummary();
   }
   function switchTab(tab) {
     document.querySelectorAll('[data-jtab]').forEach(el => el.setAttribute('aria-selected', String(el.dataset.jtab === tab)));
@@ -70,7 +105,7 @@
   function openSettings(tab = 'teams') {
     teacher(() => {
       if (!visible('jclassSettings')) settingsBaseline = { team: teamCountSelect.value, mode: gameModeSelect.value, unit: unitSelect.value };
-      setForm(); switchTab(tab); show('jclassSettings');
+      draftNames = { ...customTeamNames }; setForm(); renderTeamRoster(); invalidateDispatch(); switchTab(tab); show('jclassSettings');
     });
   }
   function selectedUnitTitle(file = loadedUnitFile) {
@@ -160,11 +195,21 @@
     const url = new URL(location.href);
     ['preview', 'reset', 'fresh', 'file', 'timer'].forEach(key => url.searchParams.delete(key));
     url.searchParams.set('student', '1'); url.searchParams.set('unit', file); url.searchParams.set('mode', cfg.mode);
-    url.searchParams.set('v', 'classroom-1');
+    url.searchParams.set('v', 'qr-1');
     const bytes = new TextEncoder().encode(JSON.stringify(cfg));
     const encoded = btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
     url.hash = new URLSearchParams({ jc: encoded }).toString();
     $('jclassDispatchUrl').value = url.href;
+    dispatchReady = true; $('jclassCopyDispatch').disabled = false; renderDispatchSummary();
+    const qrHost = $('jclassQrCode'); qrHost.replaceChildren();
+    try {
+      if (!window.QRCode) throw new Error('QR component unavailable');
+      new QRCode(qrHost, { text: url.href, width: 480, height: 480, colorDark: '#155333', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.L });
+      $('jclassQrHint').textContent = '學生掃描 QR Code，即可套用本次設定並進入實名作答。';
+    } catch (_) {
+      const message = document.createElement('p'); message.textContent = 'QR Code 暫時無法產生，請複製下方派卷網址。'; qrHost.appendChild(message);
+      $('jclassQrHint').textContent = '派卷網址仍可使用；若隊名過長，可縮短後重新產生。';
+    }
     $('jclassStudentPreview').href = url.href; $('jclassStudentPreview').classList.remove('hidden');
     notice('jclassSettingsNotice', `已產生「${selectedUnitTitle(file)}」派卷網址，含隊伍、模式與計時設定。學生端仍需原本的實名核對。`);
     return url;
@@ -236,12 +281,16 @@
     $('jclassEndLesson').addEventListener('click', () => teacher(() => confirm('結束本堂並保存全部組別（含未完成與尚未作答）的成績與戰報？', () => { hide('jclassSettings'); requestLessonEnd('老師結束本堂'); })));
     $('jclassRestorePrevious').addEventListener('click', restorePrevious);
     $('jclassBuildDispatch').addEventListener('click', buildDispatch);
+    $('jclassDispatchFromFooter').addEventListener('click', () => { switchTab('dispatch'); buildDispatch(); $('jclassQrCode').scrollIntoView({ block: 'nearest' }); });
+    [teamCountSelect, gameModeSelect].forEach(el => el.addEventListener('change', () => { renderTeamRoster(); invalidateDispatch(); }));
+    [unitSelect, $('jclassLessonMinutes'), $('jclassQuestionSeconds'), $('jclassTimeoutAction')].forEach(el => el.addEventListener('input', invalidateDispatch));
+    $('jclassDefaultNames').addEventListener('click', () => { for (let i = 0; i < Number(teamCountSelect.value); i++) draftNames[i] = '第 ' + (i + 1) + ' 組'; renderTeamRoster(); invalidateDispatch(); });
     $('jclassSaveSettings').addEventListener('click', () => {
       try { localStorage.setItem(settingsKey, JSON.stringify(formConfig())); notice('jclassSettingsNotice', '設定已保存；目前戰局不變。'); }
       catch (_) { notice('jclassSettingsNotice', '本機設定無法保存，仍可產生派卷網址。', true); }
     });
     $('jclassCopyDispatch').addEventListener('click', async () => {
-      if (!$('jclassDispatchUrl').value) buildDispatch();
+      if (!dispatchReady || !$('jclassDispatchUrl').value) return;
       try { await navigator.clipboard.writeText($('jclassDispatchUrl').value); notice('jclassSettingsNotice', '派卷網址已複製，可貼到班級平台。'); }
       catch (_) { $('jclassDispatchUrl').focus(); $('jclassDispatchUrl').select(); notice('jclassSettingsNotice', '已選取網址，請手動複製。'); }
     });
@@ -264,7 +313,7 @@
     });
     $('jclassPinInput').addEventListener('keydown', event => { if (event.key === 'Enter') $('jclassPinUnlock').click(); });
     $('jclassStepApply').addEventListener('click', () => { const steps = Number($('jclassStepInput').value); if (!Number.isInteger(steps) || steps < 1 || steps > 6) return $('jclassStepInput').reportValidity(); hide('jclassStepPicker'); const callback = stepAction; stepAction = null; callback?.(steps); });
-    setForm(); updateCaption();
+    draftNames = { ...customTeamNames }; setForm(); renderTeamRoster(); updateCaption();
   }
   window.JurassicClassroom = { applyStartupSettings, toolsOpen, persist, archive, openReport, onSummary, updateCaption, openSettings, confirm, openStepPicker, unitSelected: () => notice('jclassSettingsNotice', '試卷已選取。產生派卷網址可派發給學生；套用設定會另開新局。') };
   window.addEventListener('DOMContentLoaded', mount);
