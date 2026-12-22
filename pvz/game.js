@@ -29,7 +29,7 @@ function upgradePotatoWithArmor(laneIdx, colIdx, plantObj) {
   const slotEl = document.getElementById(`slot-${laneIdx}-${colIdx}`);
   const plantEl = document.getElementById(`plant-${laneIdx}-${colIdx}`);
   if (plantEl) {
-    plantEl.innerHTML = SVG_ASSETS.potatoArmor;
+    plantEl.dataset.unit = "armor";
     plantEl.classList.add("plant-armored-pop");
     setTimeout(() => plantEl.classList.remove("plant-armored-pop"), 600);
   }
@@ -57,7 +57,7 @@ function executeCherryBomb(laneIdx, colIdx) {
 
   const cherryEl = document.createElement("div");
   cherryEl.className = "plant-sprite cherry-countdown";
-  cherryEl.innerHTML = SVG_ASSETS.cherry;
+  cherryEl.dataset.unit = "cherry";
   slotEl.appendChild(cherryEl);
 
   showToast("🍒 櫻桃果實引信已點燃！0.8 秒後大爆炸！", "warning", 1000);
@@ -85,6 +85,7 @@ function executeCherryBomb(laneIdx, colIdx) {
         z.hp = 0;
         const zEl = document.getElementById(z.id);
         if (zEl) {
+          forestImpact(z, true);
           zEl.classList.add("zombie-ash");
           setTimeout(() => zEl.remove(), 400);
         }
@@ -158,11 +159,11 @@ function spawnZombie() {
   zEl.className = "zombie-sprite";
   zEl.id = zId;
   zEl.innerHTML = `
-    <span>${zType.avatar}</span>
+    <span class="forest-unit" data-unit="${["walker","virus","wing","boss"][ZOMBIE_TYPES.indexOf(zType)]}" role="img" aria-label="${zType.name}"></span>
     <div class="zombie-hp-bar"><div class="zombie-hp-fill" id="hp-${zId}" style="width:100%;"></div></div>
   `;
   const startX = (containerRect.width > 100) ? (containerRect.width - 50) : 600;
-  zEl.style.left = `${startX}px`;
+  zEl.style.left = `min(${startX}px, 100% - 65px)`;
 
   const laneEl = document.getElementById(`lane-${lane}`);
   if (laneEl) laneEl.appendChild(zEl);
@@ -400,6 +401,7 @@ function initEventListeners() {
 
   // 答對確認按鈕：點擊關閉視窗返回草地部署
   btnConfirmQuiz.addEventListener("click", () => {
+    if (isQuizAnsweredCorrectly) forestReward();
     closeModal(quizModal);
     isQuizOpen = false;
     updateUI();
@@ -668,15 +670,7 @@ function deployPlantToCell(laneIdx, colIdx) {
     const pEl = document.createElement("div");
     pEl.className = "plant-sprite";
     pEl.id = `plant-${laneIdx}-${colIdx}`;
-    if (pData.id === 'pea') {
-      pEl.innerHTML = SVG_ASSETS.pea;
-    } else if (pData.id === 'nut') {
-      pEl.innerHTML = SVG_ASSETS.potato;
-    } else if (pData.id === 'cherry') {
-      pEl.innerHTML = SVG_ASSETS.cherry;
-    } else {
-      pEl.textContent = pData.icon;
-    }
+    pEl.dataset.unit = pData.id;
     slotEl.appendChild(pEl);
   }
 
@@ -707,7 +701,7 @@ function resetGameState(autoStart = true) {
   btnStartQuiz.disabled = false;
   btnStartQuiz.style.opacity = "1.0";
   btnStartQuiz.style.cursor = "pointer";
-  btnStartQuiz.textContent = "❓ 答題賺陽光與部署植物！";
+  btnStartQuiz.textContent = "答題賺陽光 +60";
 
   lawnState = [
     [null, null, null, null, null, null, null, null, null, null],
@@ -795,6 +789,7 @@ function deploySelectedPlantToLane(laneIdx) {
 
     activeZombies.forEach((z) => {
       if (z.lane === laneIdx) {
+        forestImpact(z, true);
         const zEl = document.getElementById(z.id);
         if (zEl) zEl.remove();
       }
@@ -845,15 +840,7 @@ function deploySelectedPlantToLane(laneIdx) {
     const pEl = document.createElement("div");
     pEl.className = "plant-sprite";
     pEl.id = `plant-${laneIdx}-${emptyCol}`;
-    if (pData.id === 'pea') {
-      pEl.innerHTML = SVG_ASSETS.pea;
-    } else if (pData.id === 'nut') {
-      pEl.innerHTML = SVG_ASSETS.potato;
-    } else if (pData.id === 'cherry') {
-      pEl.innerHTML = SVG_ASSETS.cherry;
-    } else {
-      pEl.textContent = pData.icon;
-    }
+    pEl.dataset.unit = pData.id;
     slotEl.appendChild(pEl);
   }
 
@@ -951,7 +938,7 @@ function gameLoop() {
           plant.hasArmor = false;
           const pEl = document.getElementById(`plant-${z.lane}-${targetCol}`);
           if (pEl) {
-            pEl.innerHTML = SVG_ASSETS.potato;
+            pEl.dataset.unit = "nut";
             showToast("⚠️ 第 " + (z.lane + 1) + " 路馬鈴薯防護衣已碎裂！請適時加固！", "warning", 1500);
           }
         }
@@ -969,7 +956,7 @@ function gameLoop() {
     }
 
     const zEl = document.getElementById(z.id);
-    if (zEl) zEl.style.left = `${z.posX}px`;
+    if (zEl) zEl.style.left = `min(${z.posX}px, 100% - 65px)`;
 
     if (z.posX <= 10) {
       if (zEl) zEl.remove();
@@ -992,6 +979,12 @@ function gameLoop() {
     }
   }
 
+  const threats = new Set(activeZombies.filter(z => z.posX < colWidth * 2).map(z => z.lane));
+  for (let i=0; i<5; i++) {
+    document.getElementById("lane-"+i)?.classList.toggle("threat", threats.has(i));
+    document.getElementById("btnDeployLane"+i)?.classList.toggle("threat", threats.has(i));
+  }
+
   // 4. 反向陣列迴圈修正子彈軌跡與碰撞
   for (let bIdx = activeBullets.length - 1; bIdx >= 0; bIdx--) {
     const b = activeBullets[bIdx];
@@ -1004,7 +997,8 @@ function gameLoop() {
     for (let zIdx = activeZombies.length - 1; zIdx >= 0; zIdx--) {
       const z = activeZombies[zIdx];
       if (z.lane === b.lane && Math.abs(z.posX - b.posX) < 35) {
-        z.hp -= 20; // 傷害調整為 20
+        z.hp -= 20;
+        forestImpact(z, z.hp <= 0); // 傷害調整為 20
         playZombieHit();
         hit = true;
 
@@ -1032,7 +1026,7 @@ function firePeaBullet(lane, col, colWidth) {
   const bEl = document.createElement("div");
   bEl.className = "pea-bullet";
   bEl.id = bId;
-  bEl.textContent = "🟢";
+  bEl.setAttribute("aria-hidden","true");
   bEl.style.left = `${col * colWidth + 20}px`;
 
   const laneEl = document.getElementById(`lane-${lane}`);
@@ -1083,13 +1077,17 @@ function openQuizModal() {
 
 function startQuizCountdownTimer() {
   let timeLeft = 30;
-  quizTimerBanner.textContent = `⏱️ 倒數計時：${timeLeft} 秒 (殭屍已龜速緩速中)`;
+  quizTimerBanner.style.setProperty("--remaining", (timeLeft/30*100)+"%");
+    quizTimerBanner.classList.toggle("urgent", timeLeft <= 5);
+    quizTimerBanner.textContent = `剩餘 ${timeLeft} 秒　·　敵人已減速`;
   clearInterval(quizCountdownTimer);
 
   quizCountdownTimer = setInterval(() => {
     if (isTeacherFrozen) return;
     timeLeft--;
-    quizTimerBanner.textContent = `⏱️ 倒數計時：${timeLeft} 秒 (殭屍已龜速緩速中)`;
+    quizTimerBanner.style.setProperty("--remaining", (timeLeft/30*100)+"%");
+    quizTimerBanner.classList.toggle("urgent", timeLeft <= 5);
+    quizTimerBanner.textContent = `剩餘 ${timeLeft} 秒　·　敵人已減速`;
     if (timeLeft <= 0) {
       clearInterval(quizCountdownTimer);
       quizTimerBanner.textContent = "🚨 時間到！超過 30 秒自動判定答錯並發動冷卻懲罰！";
@@ -1126,6 +1124,7 @@ function handleQuizSelect(selectedIndex, btnEl) {
     updateUI();
     explanationText.innerHTML = `<b>✅ 答對了！已獲得 +60 ☀️ 陽光能量！</b><br><br>💡 生物觀念解析：${currentActiveQuestion.explanation || "恭喜答對！"}`;
     quizExplanation.classList.remove("hidden");
+    requestAnimationFrame(() => quizExplanation.scrollIntoView({block:"nearest"}));
     btnConfirmQuiz.classList.remove("hidden");
     btnCloseWrong.classList.add("hidden");
 
@@ -1143,6 +1142,7 @@ function handleQuizSelect(selectedIndex, btnEl) {
 
     explanationText.innerHTML = `<b style="color:#dc2626;">❌ 答錯囉！無獲得陽光，且觸發 10 秒答題冷卻懲罰與第 1 路植物 3 秒萎蔫！</b><br><br>💡 正確觀念解析：${currentActiveQuestion.explanation || "請仔細查看觀念筆記！"}`;
     quizExplanation.classList.remove("hidden");
+    requestAnimationFrame(() => quizExplanation.scrollIntoView({block:"nearest"}));
     btnConfirmQuiz.classList.add("hidden");
     btnCloseWrong.classList.remove("hidden");
 
@@ -1177,7 +1177,7 @@ function startQuizCooldownPenalty(seconds = 10) {
       btnStartQuiz.disabled = false;
       btnStartQuiz.style.opacity = "1.0";
       btnStartQuiz.style.cursor = "pointer";
-      btnStartQuiz.textContent = "❓ 答題賺陽光與部署植物！";
+      btnStartQuiz.textContent = "答題賺陽光 +60";
     }
   }, 1000);
 }
@@ -1226,3 +1226,38 @@ function toggleTeacherFreeze() {
 
 function openModal(el) { el.classList.remove("hidden"); }
 function closeModal(el) { el.classList.add("hidden"); }
+if (new URLSearchParams(location.search).get("preview")==="teacher") document.querySelector(".game-wrapper").classList.add("ranger-preview");
+
+// Presentation only. Use the existing hit, defeat and confirmation events.
+function forestImpact(enemy, defeated) {
+  const host = document.getElementById("lane-" + enemy.lane);
+  if (!host || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const burst = document.createElement("i");
+  burst.className = defeated ? "forest-burst finish" : "forest-burst";
+  burst.style.left = (enemy.posX + 16) + "px";
+  host.appendChild(burst);
+  setTimeout(() => burst.remove(), 490);
+}
+function forestReward() {
+  const target = document.getElementById("sunDisplay");
+  if (!target || !target.animate || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const from = btnConfirmQuiz.getBoundingClientRect(), to = target.getBoundingClientRect();
+  const x = from.left + from.width/2, y = from.top + from.height/2;
+  const dx = to.left + to.width/2 - x, dy = to.top + to.height/2 - y;
+  const orb = document.createElement("div");
+  orb.className = "forest-reward";
+  orb.textContent = "+60";
+  orb.setAttribute("aria-hidden","true");
+  orb.style.left = x + "px";
+  orb.style.top = y + "px";
+  document.body.appendChild(orb);
+  orb.animate([
+    {transform:"scale(.6)"},
+    {transform:"translate(0,-40px) scale(1.1)",offset:.25},
+    {transform:`translate(${dx*.55+52}px,${dy*.68}px)`,offset:.72},
+    {transform:`translate(${dx}px,${dy}px) scale(.3)`}
+  ],{duration:850,easing:"ease-in",fill:"forwards"});
+  target.animate([{color:"#fff",textShadow:"0 0 15px gold"},{color:"#ffdd69"}],{duration:500,delay:820});
+  setTimeout(()=>orb.remove(),860);
+}
+
