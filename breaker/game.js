@@ -1009,6 +1009,10 @@
       inp.value = String(targetQCount);
       inp.classList.toggle('hidden', isPreset);
     });
+    if (!state.started) {
+      if (el('qProgressBadge')) el('qProgressBadge').textContent = `🎯 第 1 / ${targetQCount} 題`;
+      if (el('qNumberBadge')) el('qNumberBadge').textContent = `第 1 / ${targetQCount} 題`;
+    }
   }
 
   function bindEvents() {

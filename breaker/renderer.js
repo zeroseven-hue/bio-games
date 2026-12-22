@@ -304,8 +304,8 @@
       if (meta.id === 'hex') {
         // 蜂巢琉璃晶陣
         const rows = 4;
-        const startY = 46;
-        const rowH = 38;
+        const startY = 62;
+        const rowH = 36;
         for (let r = 0; r < rows; r++) {
           const cols = r % 2 === 0 ? 11 : 10;
           const spacing = 74;
@@ -347,7 +347,7 @@
       } else if (meta.id === 'orbital') {
         // 環狀細胞核星軌陣
         const cx = LOGICAL_W / 2;
-        const cy = 118;
+        const cy = 124;
         pushBrick({ x: cx, y: cy, w: 54, h: 54, r: 27, shape: 'circle', type: 'atp', hp: 1, palIdx: 0 });
         const innerCount = 8;
         for (let i = 0; i < innerCount; i++) {
@@ -369,7 +369,7 @@
             x: cx + Math.cos(ang) * 260,
             y: cy + Math.sin(ang) * 82,
             w: 50, h: 24, shape: 'capsule', type, hp: 1,
-            cx, cy, orbitAngle: ang, orbitRx: 265, orbitRy: 78, orbitSpeed: -0.22,
+            cx, cy, orbitAngle: ang, orbitRx: 265, orbitRy: 74, orbitSpeed: -0.22,
             palIdx: (i + 1) % 5
           });
         }
@@ -426,7 +426,7 @@
           const sx = s === 0 ? 155 : LOGICAL_W - 155;
           for (let r = 0; r < 4; r++) {
             const type = r === 1 ? 'catalyst' : (r === 2 ? 'atp' : 'normal');
-            pushBrick({ x: sx + (s === 0 ? r * 18 : -r * 18), y: 48 + r * 34, w: 56, h: 24, shape: 'capsule', type, hp: 1, palIdx: r });
+            pushBrick({ x: sx + (s === 0 ? r * 18 : -r * 18), y: 58 + r * 33, w: 56, h: 24, shape: 'capsule', type, hp: 1, palIdx: r });
           }
         }
       }

@@ -497,15 +497,16 @@ body.has-preview-banner .app-shell {
 
 .reading-shield-tag {
   position: absolute;
-  top: 8px;
+  top: 6px;
   right: 10px;
-  padding: 4px 12px;
+  padding: 3px 11px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.92);
   border: 1.5px solid #34d399;
   color: #065f46;
   font-size: 0.74rem;
   font-weight: 800;
+  line-height: 1.25;
   pointer-events: none;
   white-space: nowrap;
   box-shadow: 0 2px 8px rgba(16, 185, 129, 0.2);
@@ -1435,7 +1436,9 @@ body.has-preview-banner .app-shell {
 #appShell :focus-visible,#briefingModal :focus-visible{outline:3px solid #db7500;outline-offset:2px}
 #appShell:has(#quizPanel:not(.hidden)) #breakerCanvas{opacity:.43;filter:saturate(.55)}
 #breakerCanvas{transition:opacity .25s}
-#readingShieldTag{background:#103866;color:white;font-size:14px}
+#readingShieldTag{background:#103866;color:white;font-size:13px;line-height:1.25;top:6px;padding:3px 11px}
+#resultModal #bgsResultCard{max-width:536px}
+#resultModal #bgsResultCard div{text-wrap:balance}
 #appShell:has(#feverPanel:not(.hidden)) .deck-card{border-color:#e58c24;background:#fffbef}
 #expExplanationText,#expQuestionRecap{font-size:18px;line-height:1.65}
 @media(max-height:820px) and (min-width:761px){.arena-frame{max-height:33vh}.hud-header{padding:6px 10px}.deck-card{padding:10px 14px}}
