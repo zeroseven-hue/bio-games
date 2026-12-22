@@ -1,0 +1,147 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+  <defs>
+    <radialGradient id="bgRad" cx="42%" cy="32%" r="72%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="48%" stop-color="#e0f2fe"/>
+      <stop offset="100%" stop-color="#bae6fd"/>
+    </radialGradient>
+    <radialGradient id="coreGlow" cx="50%" cy="46%" r="44%">
+      <stop offset="0%" stop-color="#fef08a" stop-opacity="0.72"/>
+      <stop offset="52%" stop-color="#38bdf8" stop-opacity="0.26"/>
+      <stop offset="100%" stop-color="#0284c7" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="facetTopL" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#e0f2fe"/>
+      <stop offset="50%" stop-color="#7dd3fc"/>
+      <stop offset="100%" stop-color="#0284c7"/>
+    </linearGradient>
+    <linearGradient id="facetTopR" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ccfbf1"/>
+      <stop offset="55%" stop-color="#2dd4bf"/>
+      <stop offset="100%" stop-color="#059669"/>
+    </linearGradient>
+    <linearGradient id="facetMidL" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#0369a1"/>
+    </linearGradient>
+    <linearGradient id="facetMidR" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#34d399"/>
+      <stop offset="100%" stop-color="#047857"/>
+    </linearGradient>
+    <linearGradient id="facetBotL" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0ea5e9"/>
+      <stop offset="100%" stop-color="#1e40af"/>
+    </linearGradient>
+    <linearGradient id="facetBotR" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#10b981"/>
+      <stop offset="100%" stop-color="#0f766e"/>
+    </linearGradient>
+    <linearGradient id="facetGold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fefce8" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#f59e0b" stop-opacity="0.88"/>
+    </linearGradient>
+    <linearGradient id="trailCyan" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0284c7" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.85"/>
+    </linearGradient>
+    <linearGradient id="trailGold" x1="100%" y1="100%" x2="0%" y2="0%">
+      <stop offset="0%" stop-color="#f59e0b" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#fbbf24" stop-opacity="0.9"/>
+    </linearGradient>
+    <linearGradient id="trailMint" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#10b981" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#34d399" stop-opacity="0.85"/>
+    </linearGradient>
+    <radialGradient id="orbBlue" cx="35%" cy="32%" r="68%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="45%" stop-color="#7dd3fc"/>
+      <stop offset="100%" stop-color="#0284c7"/>
+    </radialGradient>
+    <radialGradient id="orbGold" cx="35%" cy="32%" r="68%">
+      <stop offset="0%" stop-color="#fefce8"/>
+      <stop offset="45%" stop-color="#fde047"/>
+      <stop offset="100%" stop-color="#ea580c"/>
+    </radialGradient>
+    <radialGradient id="orbMint" cx="35%" cy="32%" r="68%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="45%" stop-color="#6ee7b7"/>
+      <stop offset="100%" stop-color="#059669"/>
+    </radialGradient>
+  </defs>
+
+  <!-- 柔和冰川藍圓角底板 -->
+  <rect x="0" y="0" width="240" height="240" rx="44" fill="url(#bgRad)"/>
+  <circle cx="120" cy="118" r="98" fill="url(#coreGlow)"/>
+
+  <!-- 外圍生醫六角刻度環 -->
+  <polygon points="120,22 203,70 203,166 120,214 37,166 37,70"
+           fill="none" stroke="#38bdf8" stroke-width="2" stroke-opacity="0.38" stroke-dasharray="10 6"/>
+  <circle cx="120" cy="118" r="88" fill="none" stroke="#0284c7" stroke-width="1.5" stroke-opacity="0.2" stroke-dasharray="3 7"/>
+
+  <!-- 彗星軌跡線 -->
+  <path d="M 48 168 Q 52 84 114 48" fill="none" stroke="url(#trailCyan)" stroke-width="7" stroke-linecap="round"/>
+  <path d="M 192 84 Q 198 158 144 192" fill="none" stroke="url(#trailGold)" stroke-width="6.5" stroke-linecap="round"/>
+  <path d="M 76 186 Q 134 214 186 158" fill="none" stroke="url(#trailMint)" stroke-width="5.5" stroke-linecap="round"/>
+
+  <!-- 中央多切面琉璃晶核 -->
+  <g transform="translate(120,118) rotate(-10)">
+    <!-- 柔和陰影 -->
+    <polygon points="0,-68 54,-34 54,34 0,68 -54,34 -54,-34"
+             fill="#0c4a6e" fill-opacity="0.14" transform="translate(3,8)"/>
+
+    <!-- 頂層雙切面 -->
+    <polygon points="0,-68 -54,-34 0,-18" fill="url(#facetTopL)"/>
+    <polygon points="0,-68 54,-34 0,-18" fill="url(#facetTopR)"/>
+    <!-- 中左/中右切面 -->
+    <polygon points="-54,-34 -54,34 0,-18" fill="url(#facetMidL)"/>
+    <polygon points="54,-34 54,34 0,-18" fill="url(#facetMidR)"/>
+    <!-- 內部亮心菱形 -->
+    <polygon points="0,-42 30,0 0,42 -30,0" fill="#ffffff" fill-opacity="0.46"/>
+    <!-- 底層雙切面 -->
+    <polygon points="-54,34 0,68 0,20" fill="url(#facetBotL)"/>
+    <polygon points="54,34 0,68 0,20" fill="url(#facetBotR)"/>
+    <!-- 中央下三角反光 -->
+    <polygon points="-54,34 0,-18 0,20" fill="#38bdf8" fill-opacity="0.42"/>
+    <polygon points="54,34 0,-18 0,20" fill="#2dd4bf" fill-opacity="0.42"/>
+
+    <!-- DNA 雙螺旋核心與暖金鹼基節點 -->
+    <g transform="rotate(10)">
+      <path d="M -14,-34 C 14,-22 14,-10 -14,2 C -32,10 -14,24 14,34"
+            fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-opacity="0.95"/>
+      <path d="M 14,-34 C -14,-22 -14,-10 14,2 C 32,10 14,24 -14,34"
+            fill="none" stroke="url(#facetGold)" stroke-width="4" stroke-linecap="round"/>
+      <!-- 鹼基對連線與節點 -->
+      <line x1="-10" y1="-26" x2="10" y2="-26" stroke="#fef08a" stroke-width="2.5" stroke-linecap="round"/>
+      <line x1="-11" y1="-12" x2="11" y2="-12" stroke="#bae6fd" stroke-width="2.5" stroke-linecap="round"/>
+      <line x1="-8" y1="2" x2="8" y2="2" stroke="#fef08a" stroke-width="2.5" stroke-linecap="round"/>
+      <line x1="-12" y1="16" x2="12" y2="16" stroke="#a7f3d0" stroke-width="2.5" stroke-linecap="round"/>
+      <line x1="-10" y1="28" x2="10" y2="28" stroke="#fef08a" stroke-width="2.5" stroke-linecap="round"/>
+      <circle cx="0" cy="2" r="4.5" fill="#fef08a" stroke="#d97706" stroke-width="1.2"/>
+    </g>
+
+    <!-- 晶體外框銳利高光邊 -->
+    <polygon points="0,-68 54,-34 54,34 0,68 -54,34 -54,-34"
+             fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linejoin="round"/>
+    <polyline points="-54,-34 0,-18 54,-34" fill="none" stroke="#ffffff" stroke-width="1.5" stroke-opacity="0.72"/>
+    <line x1="0" y1="-68" x2="0" y2="68" stroke="#ffffff" stroke-width="1.1" stroke-opacity="0.45"/>
+
+    <!-- 左上鏡面閃光 -->
+    <polygon points="-40,-30 -8,-50 -16,-30" fill="#ffffff" fill-opacity="0.62"/>
+  </g>
+
+  <!-- 3 顆環繞分裂能量球 -->
+  <circle cx="114" cy="48" r="11.5" fill="url(#orbBlue)" stroke="#ffffff" stroke-width="1.8"/>
+  <circle cx="110" cy="44" r="3" fill="#ffffff" fill-opacity="0.9"/>
+
+  <circle cx="144" cy="192" r="12.5" fill="url(#orbGold)" stroke="#ffffff" stroke-width="1.8"/>
+  <circle cx="140" cy="188" r="3.2" fill="#ffffff" fill-opacity="0.92"/>
+
+  <circle cx="186" cy="158" r="9.5" fill="url(#orbMint)" stroke="#ffffff" stroke-width="1.6"/>
+  <circle cx="183" cy="155" r="2.4" fill="#ffffff" fill-opacity="0.9"/>
+
+  <!-- 十字星芒微粒 -->
+  <path d="M 62 62 L 65 71 L 74 74 L 65 77 L 62 86 L 59 77 L 50 74 L 59 71 Z" fill="#ffffff" fill-opacity="0.95"/>
+  <path d="M 186 48 L 188 53 L 193 55 L 188 57 L 186 62 L 184 57 L 179 55 L 184 53 Z" fill="#fef08a" fill-opacity="0.95"/>
+  <circle cx="52" cy="126" r="3.2" fill="#38bdf8" fill-opacity="0.72"/>
+  <circle cx="198" cy="120" r="2.8" fill="#10b981" fill-opacity="0.72"/>
+</svg>

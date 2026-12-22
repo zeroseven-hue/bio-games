@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 350" width="960" height="350" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="skyWash" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#dbeafe"/>
+      <stop offset="35%" stop-color="#f0f9ff"/>
+      <stop offset="72%" stop-color="#ecfeff"/>
+      <stop offset="100%" stop-color="#dcfce7"/>
+    </linearGradient>
+    <radialGradient id="centerGlow" cx="50%" cy="44%" r="55%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.95"/>
+      <stop offset="58%" stop-color="#f0f9ff" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#bae6fd" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="ray1" x1="0%" y1="0%" x2="35%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.65"/>
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="ray2" x1="100%" y1="0%" x2="65%" y2="100%">
+      <stop offset="0%" stop-color="#ccfbf1" stop-opacity="0.58"/>
+      <stop offset="100%" stop-color="#2dd4bf" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="domeArcL" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#7dd3fc" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#0284c7" stop-opacity="0.06"/>
+    </linearGradient>
+    <linearGradient id="domeArcR" x1="100%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#5eead4" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#059669" stop-opacity="0.06"/>
+    </linearGradient>
+    <pattern id="hexGrid" width="56" height="48.5" patternUnits="userSpaceOnUse">
+      <path d="M28 0 L56 16 L56 32.5 L28 48.5 L0 32.5 L0 16 Z"
+            fill="none" stroke="#0284c7" stroke-width="0.9" stroke-opacity="0.1"/>
+    </pattern>
+    <radialGradient id="edgeMaskL" cx="0%" cy="50%" r="48%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="edgeMaskR" cx="100%" cy="50%" r="48%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <mask id="hexEdgeMask">
+      <rect width="960" height="350" fill="url(#edgeMaskL)"/>
+      <rect width="960" height="350" fill="url(#edgeMaskR)"/>
+    </mask>
+    <linearGradient id="floorHaze" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#e0f2fe" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#bae6fd" stop-opacity="0.38"/>
+    </linearGradient>
+  </defs>
+
+  <!-- 明亮清透底色 -->
+  <rect width="960" height="350" fill="url(#skyWash)"/>
+  <ellipse cx="480" cy="155" rx="440" ry="185" fill="url(#centerGlow)"/>
+
+  <!-- 頂部斜射柔和體積光束 -->
+  <polygon points="90,0 245,0 415,350 220,350" fill="url(#ray1)"/>
+  <polygon points="365,0 510,0 610,350 435,350" fill="url(#ray1)" opacity="0.6"/>
+  <polygon points="710,0 875,0 715,350 535,350" fill="url(#ray2)"/>
+
+  <!-- 兩側微觀六角蜂巢晶格（中央保持乾淨低干擾） -->
+  <rect width="960" height="350" fill="url(#hexGrid)" mask="url(#hexEdgeMask)"/>
+
+  <!-- 未來生醫玻璃觀測艙弧形拱肋 -->
+  <path d="M -30 350 C 40 165, 110 42, 235 -10 L 185 -10 C 60 52, -10 175, -60 350 Z" fill="url(#domeArcL)"/>
+  <path d="M -5 350 C 62 180, 130 66, 250 0" fill="none" stroke="#ffffff" stroke-width="2" stroke-opacity="0.72"/>
+  <path d="M 990 350 C 920 165, 850 42, 725 -10 L 775 -10 C 900 52, 970 175, 1020 350 Z" fill="url(#domeArcR)"/>
+  <path d="M 965 350 C 898 180, 830 66, 710 0" fill="none" stroke="#ffffff" stroke-width="2" stroke-opacity="0.72"/>
+
+  <!-- 底部玻璃地坪霧氣反光 -->
+  <rect x="0" y="278" width="960" height="72" fill="url(#floorHaze)"/>
+  <line x1="0" y1="306" x2="960" y2="306" stroke="#38bdf8" stroke-width="1" stroke-opacity="0.22" stroke-dasharray="12 10"/>
+
+  <!-- 遠景淡雅散景微觀氣泡 -->
+  <g fill="#ffffff" fill-opacity="0.48" stroke="#7dd3fc" stroke-width="1" stroke-opacity="0.32">
+    <circle cx="118" cy="112" r="22"/>
+    <circle cx="152" cy="245" r="14"/>
+    <circle cx="72" cy="285" r="10"/>
+    <circle cx="842" cy="124" r="24"/>
+    <circle cx="808" cy="248" r="16"/>
+    <circle cx="892" cy="282" r="11"/>
+    <circle cx="290" cy="252" r="9" fill-opacity="0.3"/>
+    <circle cx="672" cy="264" r="11" fill-opacity="0.3"/>
+    <circle cx="482" cy="54" r="8" fill-opacity="0.32"/>
+  </g>
+</svg>

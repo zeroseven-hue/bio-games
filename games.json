@@ -83,5 +83,22 @@
     "btnText": "🚀 展開豚門遠征",
     "btnColor": "#16a34a",
     "url": "capybara/index.html"
+  },
+  {
+    "id": "bio_breaker",
+    "title": "生物晶核破壁戰：無限分裂球海",
+    "category": "shared",
+    "badgeText": "V1.0 全新上線",
+    "badgeColor": "#0284c7",
+    "icon": "💠",
+    "description": "致敬經典 Block 130 爽快分裂球海！讀題子彈時間不漏球，答對瞬間 ×3 瘋狂分裂至數十顆彗星球，搭配蜂巢／DNA 雙螺旋／風洞蟲洞五大晶陣與貫穿電漿武裝！",
+    "tags": [
+      "🌀 無限分裂球海",
+      "🛡️ 讀題子彈時間",
+      "⚡ 風洞雙向蟲洞"
+    ],
+    "btnText": "🚀 進入破壁挑戰",
+    "btnColor": "#0284c7",
+    "url": "breaker/index.html"
   }
 ]
