@@ -405,6 +405,10 @@
     const finalCount = Math.min(desiredCount, sourceList.length);
     state.questions = sourceList.slice(0, finalCount).map(shuffleQuestionOptions);
     state.totalQ = state.questions.length;
+    state.plan = planFor(state.totalQ);
+    state.bossCount = state.kills = 0;
+    state.boss = false;
+    state.pendingAnswer = null;
     state.qIndex = 0;
     state.hearts = 3;
     state.shieldCharges = 0;
@@ -412,6 +416,10 @@
     state.maxCombo = 0;
     state.score = 0;
     state.firstTryCorrect = 0;
+    state.returns = state.recovered = state.retryIndex = state.endMs = 0;
+    state.tier = 1;
+    el('returnCount').textContent = '0';
+    el('missionEnd').classList.remove('active');
     state.brokenBricks = 0;
     state.maxBalls = 1;
     state.reserveBalls = 0;
@@ -491,7 +499,7 @@
 
   function enterQuizRound() {
     if (state.qIndex >= state.totalQ) {
-      finishGame();
+      startDebrief();
       return;
     }
     stopAllTimers();
@@ -508,8 +516,9 @@
     el('qNumberBadge').textContent = `第 ${num} / ${state.totalQ} 題`;
     el('qDiffBadge').textContent = q.difficulty || '中';
     el('qPowerHint').textContent = state.combo >= 2
-      ? `🔥 連擊 ×${state.combo}！答對再爆超級分裂球海！`
-      : '答對立刻觸發 ×3 球海分裂＋6.5 秒狂熱破壁！';
+      ? `🔥 連擊 ×${state.combo}　留意題目問的是「正確」還是「錯誤」。`
+      : '先找題目關鍵詞，再選答案。';
+    if (isBossTurn()) el('qNumberBadge').textContent += '　魔王戰';
     el('questionText').textContent = q.question;
     el('statusFeedback').textContent = '';
     el('statusFeedback').className = 'status-feedback';
@@ -557,6 +566,18 @@
     wrap.classList.toggle('urgent', ceil <= 5);
   }
 
+  function afterFeedback(action) {
+    state.phase = 'feedback';
+    state.pendingAnswer = action;
+    function advance() {
+      if (state.pendingAnswer !== action || state.finished || state.phase !== 'feedback') return;
+      if (state.paused) { setTimeout(advance,100); return; }
+      state.pendingAnswer = null;
+      action();
+    }
+    setTimeout(advance,420);
+  }
+
   function handleAnswer(selectedIdx) {
     if (!state.started || state.finished || state.paused || state.phase !== 'quiz') return;
     if (state.qTimerInterval) { clearInterval(state.qTimerInterval); state.qTimerInterval = null; }
@@ -580,21 +601,18 @@
       state.correctSinceDraft++;
       const speedBonus = timerOff ? 35 : Math.round((state.qTimerLeft / QUESTION_TIME_SEC) * 60);
       state.score += 120 + speedBonus + state.combo * 25;
-      fb.textContent = `✅ 答對！啟動無限分裂球海 ×3（連擊 ×${state.combo}）！`;
+      fb.textContent = `✅ 答對！啟動晶球分裂（連擊 ×${state.combo}）！`;
       fb.className = 'status-feedback is-good';
       sfx.playBurst();
       updateHUD();
 
-      setTimeout(() => {
-        if (!state.finished && !state.paused) {
-          enterFeverPhase();
-        }
-      }, 420);
+      afterFeedback(enterFeverPhase);
     } else {
       state.combo = 0;
       const letters = ['A', 'B', 'C', 'D'];
       state.mistakes.push({
         qNum: state.qIndex + 1,
+        priority: (selectedIdx === -1 ? 4 : 0) + ({'易':3,'基礎':3,'中':2}[q.difficulty] || 1),
         question: q.question,
         correctOption: `${letters[q.answer]}. ${q.options[q.answer]}`,
         explanation: q.explanation
@@ -619,18 +637,51 @@
       sfx.playWrong(blocked);
       updateHUD();
 
-      setTimeout(() => {
-        if (!state.finished) openExplanationModal(q, blocked);
-      }, 420);
+      afterFeedback(() => openExplanationModal(q, blocked));
     }
   }
 
-  function enterFeverPhase() {
+  function enterFeverPhase(missed = false) {
     state.phase = 'fever';
+    state.boss = isBossTurn();
+    if (state.boss) {
+      state.bossCount++;
+      renderer.bossHP = 10 + 3*state.bossCount + Math.min(4,state.plan.stages) + Math.floor(renderer.getLiveBallCount()/5);
+      renderer.loadWave(4);
+      el('waveBanner').classList.remove('show');
+    }
+    const bonus = Math.min(3, Math.floor(state.combo/2));
     const splitLv = state.arsenal.split || 0;
-    state.reserveBalls += 3 + splitLv * 2;
-    renderer.setMode({ fever: true, timeScale: 1.0, safeNet: false });
-    renderer.triggerSplitBurst(splitLv);
+    state.reserveBalls += 3 + splitLv * 2 + bonus;
+    renderer.setMode({ fever: true, timeScale: 1 + .025*(state.plan.top-3), safeNet: false });
+    const nextTier = state.plan.goals.filter(goal => goal <= state.firstTryCorrect).length;
+    const evolved = nextTier > state.tier;
+    state.tier = nextTier;
+    const shield = shieldNames[nextTier];
+    if (!missed) renderer.triggerSplitBurst(splitLv, nextTier, evolved);
+    else renderer.spawnFanFromPaddle(6);
+    if (bonus) {
+      renderer.spawnFanFromPaddle(bonus);
+      renderer.buffs.wideTimer = Math.max(renderer.buffs.wideTimer || 0, 1.5 + bonus*.5);
+      renderer._refreshPaddleWidth();
+    }
+    const badge = document.querySelector('.fever-badge');
+    badge.textContent = state.boss ? '魔王戰 ' + state.bossCount + ' / ' + state.plan.stages + '　擊破晶核' : '答對了！左右滑動接球';
+    el('feverPanel').classList.toggle('bossRound',state.boss);
+    const count = renderer.getLiveBallCount();
+    state.maxBalls = Math.max(state.maxBalls, count);
+    el('feverOverlayTag').textContent = (missed ? '支援晶球　' : '分裂瞬間　') + count + ' 顆';
+    el('feverOverlayTag').dataset.tier = nextTier;
+    el('evoTrack').dataset.tier = nextTier;
+    el('evoTrack').textContent = 'Lv.' + nextTier + ' ' + shield + '　' + (nextTier === state.plan.top ? '本局最高階' :
+      '再答對 ' + (state.plan.goals[nextTier] - state.firstTryCorrect) + ' 題解鎖' + shieldNames[nextTier+1]) +
+      (bonus ? '　連擊 +' + bonus + ' 球 · 短暫寬盾' : '');
+    if (evolved) {
+      showWaveBanner('累積答對 ' + state.firstTryCorrect + ' 題　' + shield + ' 進化完成！');
+      sfx.playUpgrade();
+    }
+    el('btnNextQuestionNow').textContent = state.qIndex + 1 < state.totalQ ? '下一題 →' :
+      state.mistakes.length ? '錯題重挑 →' : '查看成就 →';
 
     el('quizPanel').classList.add('hidden');
     el('feverPanel').classList.remove('hidden');
@@ -668,11 +719,17 @@
   }
 
   function finishFeverAndAdvance() {
+    if (state.phase !== 'fever') return;
+    el('feverPanel').classList.add('hidden');
+    el('feverOverlayTag').classList.add('hidden');
     if (state.feverInterval) { clearInterval(state.feverInterval); state.feverInterval = null; }
+    if (state.boss) {
+      state.boss = false;
+      renderer.loadWave(state.bossCount % 4);
+    }
     state.qIndex++;
-
-    // 每答對 2 題（且本局尚未超過 3 次強化）觸發 Roguelike 超能三選一
-    const canDraft = state.qIndex < state.totalQ && state.draftsShown < 3 && state.correctSinceDraft >= 2;
+    // 每兩次首答正確獲得一次武裝選擇。
+    const canDraft = state.qIndex < state.totalQ && state.draftsShown < state.plan.drafts && state.correctSinceDraft >= 2;
     if (canDraft) {
       state.correctSinceDraft = 0;
       state.draftsShown++;
@@ -758,7 +815,7 @@
   // ==========================================================================
   function populateReportModal(showReplay) {
     const acc = state.totalQ > 0 ? Math.round((state.firstTryCorrect / state.totalQ) * 100) : 0;
-    const elapsedMs = state.startTimeMs ? (Date.now() - state.startTimeMs - state.pausedAccumMs) : 1000;
+    const elapsedMs = state.endMs || (state.startTimeMs ? Date.now() - state.startTimeMs - state.pausedAccumMs : 1000);
     el('reportSummaryGrid').innerHTML = `
       <div class="report-stat"><div class="rk">答題正確率</div><div class="rv">${acc}%</div></div>
       <div class="report-stat"><div class="rk">最高分裂球海</div><div class="rv">🌀 ${state.maxBalls} 顆</div></div>
@@ -786,6 +843,83 @@
     el('btnReplayFromReport').classList.toggle('hidden', !showReplay);
   }
 
+  const shieldNames = ['', '磁力盾', '紫晶盾', '日冕盾', '熾焰盾', '雷霆盾', '極光神盾'];
+  function planFor(n) {
+    const stages = Math.max(1, Math.floor(n/5));
+    const top = Math.min(6, stages+2);
+    const goals = Array.from({length:top}, (_,i)=> Math.ceil(i * Math.ceil(n*.8)/(top-1)));
+    return {goals, top, stages, drafts:Math.min(8,Math.floor(n*.4)), retries:Math.min(5, stages+1)};
+  }
+  function isBossTurn() {
+    return (state.qIndex+1)%5 === 0 || state.totalQ < 5 && state.qIndex+1 === state.totalQ;
+  }
+
+  function startDebrief() {
+    stopAllTimers();
+    clearInterval(state.hudSyncInterval);
+    state.endMs = Date.now() - state.startTimeMs - state.pausedAccumMs;
+    state.retryList = [...state.mistakes].sort((a,b)=>b.priority-a.priority).slice(0,state.plan.retries);
+    state.phase = 'retry';
+    renderer.setPaused(true);
+    el('missionEnd').classList.add('active');
+    renderRetry();
+  }
+
+  function renderRetry() {
+    const item = state.retryList[state.retryIndex];
+    const grid = el('retryOptions'), next = el('endNext'), feedback = el('endFeedback');
+    grid.replaceChildren();
+    feedback.replaceChildren();
+    next.classList.add('hidden');
+    if (!item) {
+      state.phase = 'awards';
+      const pct = Math.round(100 * state.firstTryCorrect / state.totalQ);
+      const knowledge = state.firstTryCorrect === state.totalQ ? '全題精通' : pct >= 80 ? '觀念達人' : '生物探索者';
+      const skill = state.returns >= 15 ? '神盾大師' : state.returns >= 5 ? '接球高手' : '磁盾新秀';
+      el('endLabel').textContent = 'BIO LAB　/　雙成就戰報';
+      el('endTitle').textContent = shieldNames[state.tier] + '　最高連對 ' + state.maxCombo + ' 題';
+      feedback.innerHTML = `<div class="medals">
+        <article>生物知識<strong>${knowledge}</strong>首答 ${state.firstTryCorrect} / ${state.totalQ} 題 · ${pct}%</article>
+        <article>破壁操作<strong>${skill}</strong>狂熱接球 ${state.returns} 次 · 碎磚 ${state.brokenBricks} 塊</article></div>
+        <p>${state.retryList.length ? '重挑答對 ' + state.recovered + ' / ' + state.retryList.length + ' 題' : '首答全對，無需重挑'}。成績只採計首答。</p>
+        <p>魔王擊破 ${state.kills} / ${state.bossCount}　武裝強化 ${state.draftsShown} 次　首答錯題 ${state.mistakes.length} 題</p>
+        <p>下局目標　${state.firstTryCorrect === state.totalQ ? '再拿一次全對' : state.tier < state.plan.top ? '累積答對 ' + state.plan.goals[state.tier] + ' 題解鎖' + shieldNames[state.tier+1] : '挑戰連對 ' + (state.maxCombo+1) + ' 題'}，接球 ${state.returns < 5 ? 5 : state.returns < 15 ? 15 : state.returns + 1} 次。</p>`;
+      next.textContent = '前往結算 →';
+      next.classList.remove('hidden');
+      next.onclick = () => {
+        el('missionEnd').classList.remove('active');
+        finishGame();
+      };
+    } else {
+      const q = shuffleQuestionOptions(state.questions[item.qNum - 1]);
+      el('endLabel').textContent = '錯題重挑　' + (state.retryIndex + 1) + ' / ' + state.retryList.length + '　不限時 · 不改首答分數';
+      el('endTitle').textContent = q.question;
+      let answered = false;
+      q.options.forEach((option,i) => {
+        const button = document.createElement('button');
+        button.className = 'opt-btn';
+        button.innerHTML = '<span class="opt-letter">' + 'ABCD'[i] + '</span><span>' + escapeHtml(option) + '</span>';
+        grid.append(button);
+        button.onclick = () => {
+          if (answered) return;
+          answered = true;
+          for (const b of grid.children) b.disabled = true;
+          grid.children[q.answer].classList.add('is-correct');
+          const ok = i === q.answer;
+          if (ok) { state.recovered++; sfx.playUpgrade(); }
+          else button.classList.add('is-wrong');
+          feedback.textContent = (ok ? '答對了！' : '再看一次，正確答案是「' + q.options[q.answer] + '」。') + ' ' + q.explanation;
+          next.textContent = state.retryIndex + 1 === state.retryList.length ? '查看雙成就 →' : '下一題 →';
+          next.classList.remove('hidden');
+          next.focus();
+        };
+      });
+      next.onclick = () => { if (answered) { state.retryIndex++; renderRetry(); } };
+    }
+    el('endTitle').focus();
+    el('endTitle').parentElement.scrollTop = 0;
+  }
+
   function finishGame() {
     if (state.finished) return;
     state.finished = true;
@@ -796,7 +930,7 @@
     sfx.playVictory();
 
     const accuracyPct = state.totalQ > 0 ? Math.round((state.firstTryCorrect / state.totalQ) * 100) : 0;
-    const elapsedMs = Date.now() - state.startTimeMs - state.pausedAccumMs;
+    const elapsedMs = state.endMs;
     const durationStr = formatDuration(elapsedMs);
     const errorCount = state.mistakes.length;
     const keywords = errorCount === 0
@@ -834,6 +968,7 @@
   // 9. 教師暫停、控制項同步與事件綁定
   // ==========================================================================
   function togglePause() {
+    if (state.phase === 'retry' || state.phase === 'awards') return;
     if (!state.started || state.finished) return;
     state.paused = !state.paused;
     renderer.setPaused(state.paused);
@@ -862,6 +997,8 @@
   }
 
   function syncCountControlsUI() {
+    const plan = planFor(targetQCount);
+    el('briefingScaleHint').textContent = '最高 ' + plan.top + ' 階 · ' + shieldNames[plan.top] + '　武裝最多 ' + plan.drafts + ' 次　魔王 ' + plan.stages + ' 戰　重挑最多 ' + plan.retries + ' 題';
     const presets = ['5', '8', '10', '12', '15', '20', '25'];
     const isPreset = presets.includes(String(targetQCount));
     [['qCountSelect', 'customQCountInput'], ['briefingQCountSelect', 'briefingCustomQCount']].forEach(([selId, inpId]) => {
@@ -892,6 +1029,7 @@
 
     el('btnAckExplanation').addEventListener('click', () => {
       el('explanationModal').classList.remove('active');
+      if (isBossTurn()) { enterFeverPhase(true); return; }
       state.qIndex++;
       enterQuizRound();
     });
@@ -948,6 +1086,7 @@
     });
 
     window.addEventListener('keydown', (e) => {
+      if (state.phase === 'retry' || state.phase === 'awards') return;
       if (e.code === 'Space' && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName || '')) {
         if (state.started && !state.finished) {
           e.preventDefault();
@@ -987,8 +1126,13 @@
 
   window.addEventListener('DOMContentLoaded', async () => {
     renderer = new window.PrismBreakerRenderer(el('breakerCanvas'), {
+      onReturn: () => { if (state.phase === 'fever') { state.returns++; el('returnCount').textContent = state.returns; } },
       onBrickHit: (br, destroyed) => {
         if (!state.started || state.finished) return;
+        if (br.type === 'boss') {
+          document.querySelector('.fever-badge').textContent = destroyed ? '魔王擊破！' : '魔王戰 ' + state.bossCount + '　HP ' + br.hp + '/' + br.maxHp;
+          if (destroyed) { state.kills++; sfx.playUpgrade(); }
+        }
         if (destroyed) {
           state.brokenBricks++;
           state.score += br.type === 'boss' ? 300 : (br.type === 'atp' ? 40 : (br.type === 'catalyst' ? 50 : 20));
@@ -1000,12 +1144,14 @@
       },
       onWaveClear: (clearedIdx) => {
         if (!state.started || state.finished) return;
+        if (state.boss) return;
+        const wave = renderer.bricks;
         state.score += 250;
         el('scoreDisplay').textContent = state.score.toLocaleString();
         sfx.playWaveClear();
         setTimeout(() => {
-          if (state.finished) return;
-          renderer.loadWave(clearedIdx + 1);
+          if (state.finished || state.endMs || wave !== renderer.bricks) return;
+          renderer.loadWave((clearedIdx + 1)%4);
           el('waveNameBadge').textContent = renderer.getWaveMeta().name;
           showWaveBanner(`🎉 全清 +250！${renderer.getWaveMeta().banner}`);
         }, 480);
@@ -1042,3 +1188,5 @@
     syncCountControlsUI();
   });
 })();
+
+

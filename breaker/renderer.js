@@ -228,6 +228,8 @@
     }
 
     resetAll() {
+      this.shieldTier = 1;
+      this.flare = null;
       this.waveIndex = 0;
       this.waveCycle = 0;
       this.balls = [];
@@ -405,9 +407,9 @@
         // 終極變異晶核魔王陣
         const cx = LOGICAL_W / 2;
         const cy = 104;
-        const bossHp = 18 + this.waveCycle * 8;
+        const bossHp = this.bossHP || 18;
         pushBrick({ x: cx, y: cy, w: 96, h: 96, r: 46, shape: 'boss', type: 'boss', hp: bossHp, maxHp: bossHp, palIdx: 4 });
-        const guards = 10;
+        const guards = Math.min(12, 6 + Math.floor(bossHp/6));
         for (let i = 0; i < guards; i++) {
           const ang = (i / guards) * Math.PI * 2;
           const type = i % 3 === 0 ? 'atp' : 'armor';
@@ -472,7 +474,14 @@
     }
 
     // 答對瞬間：全場現有能量球 ×3 扇形分裂！
-    triggerSplitBurst(extraSplitPerBall) {
+    triggerSplitBurst(extraSplitPerBall, tier = 1, evolved = false) {
+      this.shieldTier = tier;
+      this.paddle.pulse = 1;
+      if (!this.reducedMotion) {
+        const origins = this.balls.slice(0, 5).map(({x,y}) => ({x,y}));
+        origins.push({x:this.paddle.x, y:PADDLE_Y-8});
+        this.flare = {origins, born:this.elapsed, evolved};
+      }
       const current = this.balls.slice();
       if (current.length === 0) {
         this.spawnFanFromPaddle(6);
@@ -756,6 +765,7 @@
               b.vy = Math.sin(ang) * spd;
               b.y = PADDLE_Y - PADDLE_H / 2 - b.r;
               this.paddle.pulse = 0.7;
+              if (this.isFever) this.callbacks.onReturn?.();
               this.emitParticles(b.x, PADDLE_Y - PADDLE_H / 2, '#38bdf8', 5);
             }
           }
@@ -919,7 +929,12 @@
       }
 
       if (br.type === 'boss') {
-        this.addShake(0.32, 9);
+        if (!this.reducedMotion) {
+          this.flare={born:this.elapsed,evolved:true,origins:[{x:br.x,y:br.y}]};
+          for(const [i,color] of ['#f83071','#6d28ec','#ffa300'].entries())
+            this.rings.push({x:br.x,y:br.y,r:14,maxR:90+i*49,color,alpha:1});
+        }
+        this.addShake(0.22, 5);
         this.addFloatText(br.x, br.y, '💥 魔王晶核破壁！', '#7c3aed');
       }
 
@@ -1060,6 +1075,7 @@
       }
 
       // 13. 繪製懸浮磁力盾接球板
+      this._drawFlare(ctx);
       this._drawPaddle(ctx);
 
       // 14. 繪製碎晶粒子
@@ -1201,11 +1217,21 @@
       if (br.shape === 'boss') {
         // 終極變異晶核魔王
         ctx.save();
-        ctx.rotate(this.elapsed * 0.45);
+        const rage = br.hp <= br.maxHp*.4;
+        const spin = this.reducedMotion ? 0 : this.elapsed;
+        ctx.rotate(spin * (rage ? .9 : .45));
+        ctx.shadowBlur=12;
+        ctx.shadowColor = rage ? '#ff4025' : '#6931ff';
+        for(let i=0;i<12;i++){
+          ctx.rotate(Math.PI/6);
+          ctx.beginPath();ctx.moveTo(36,-11);ctx.lineTo(61+6*Math.sin(spin*4+i),0);ctx.lineTo(36,11);
+          ctx.closePath();ctx.fillStyle=rage?'#f95823':i%2?'#782fe8':'#2732a6';ctx.fill();
+          ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.stroke();
+        }
         const rad = br.r;
         const grad = ctx.createRadialGradient(-10, -12, 8, 0, 0, rad);
         grad.addColorStop(0, '#fef08a');
-        grad.addColorStop(0.42, '#38bdf8');
+        grad.addColorStop(0.42, rage ? '#ff8f31' : '#38bdf8');
         grad.addColorStop(0.85, '#4f46e5');
         grad.addColorStop(1, '#312e81');
         ctx.beginPath();
@@ -1217,7 +1243,7 @@
           else ctx.lineTo(px, py);
         }
         ctx.closePath();
-        ctx.fillStyle = br.hitFlash > 0.3 ? '#ffffff' : grad;
+        ctx.fillStyle = grad;
         ctx.fill();
         ctx.lineWidth = 3;
         ctx.strokeStyle = '#ffffff';
@@ -1237,7 +1263,8 @@
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillStyle = '#ffffff';
-        ctx.fillText(`HP ${br.hp}`, 0, 1);
+        ctx.fillStyle='#15113d';ctx.beginPath();ctx.roundRect(-32,-13,64,26,10);ctx.fill();
+        ctx.fillStyle='#fff';ctx.fillText(`HP ${br.hp}`, 0, 1);
         ctx.restore();
         return;
       }
@@ -1371,7 +1398,7 @@
         for (let i = 0; i < b.trail.length - 1; i++) {
           const t = (i + 1) / b.trail.length;
           ctx.save();
-          ctx.globalAlpha = t * 0.34;
+          ctx.globalAlpha = t * (this.isFever ? .56 : .34);
           ctx.fillStyle = b.isPlasma ? '#f59e0b' : b.color;
           ctx.beginPath();
           ctx.arc(b.trail[i].x, b.trail[i].y, b.r * t * 0.85, 0, Math.PI * 2);
@@ -1406,6 +1433,37 @@
       ctx.restore();
     }
 
+    _drawFlare(ctx) {
+      if (!this.flare || !this.isFever || this.reducedMotion) return;
+      const {origins,born,evolved} = this.flare;
+      const t = (this.elapsed-born)/(evolved ? 1.2 : .78);
+      if (t >= 1) { this.flare = null; return; }
+      const tint = ['','#007cc9','#8635fa','#ed7600','#f32a38','#3344f2','#00a488'][this.shieldTier];
+      for (const [i,origin] of origins.entries()) {
+        const crown = evolved && i === origins.length-1;
+        const r = (1-(1-t)**3)*(crown ? 172 : 74);
+        ctx.save();
+        ctx.translate(origin.x,origin.y);
+        ctx.globalAlpha = (1-t)**1.5;
+        ctx.strokeStyle = tint;
+        ctx.lineWidth = 4*(1-t)+1;
+        ctx.beginPath();
+        ctx.arc(0,0,r,0,Math.PI*2);
+        ctx.stroke();
+        ctx.rotate(t*.6);
+        const n = crown ? 24 : 10;
+        for(let j=0;j<n;j++) {
+          ctx.rotate(Math.PI*2/n);
+          const d = r*(j%2 ? .86 : 1.12);
+          ctx.fillStyle = j%2 ? tint : '#fff';
+          ctx.beginPath();
+          ctx.moveTo(d+14,0); ctx.lineTo(d,3); ctx.lineTo(d-9,0); ctx.lineTo(d,-3);
+          ctx.closePath(); ctx.fill();
+        }
+        ctx.restore();
+      }
+    }
+
     _drawPaddle(ctx) {
       const p = this.paddle;
       const hw = p.width / 2;
@@ -1421,11 +1479,53 @@
       ctx.ellipse(0, hh + 7, hw * 0.85, 5, 0, 0, Math.PI * 2);
       ctx.fill();
 
+      const gold = this.shieldTier === 3;
+      const level = this.shieldTier;
+      const hue = ['','#007cc9','#8635fa','#ed7600','#ee2434','#243dff','#009885'][level];
+      const cycle = this.reducedMotion ? 0 : this.elapsed;
+      if (level >= 4) {
+        ctx.save();
+        ctx.lineJoin='round';
+        ctx.shadowBlur=7; ctx.shadowColor=hue;
+        for (const side of [-1,1]) {
+          ctx.save(); ctx.scale(side,1);
+          if (level===4) {
+            for(let i=0;i<9;i++) {
+              const x=hw*i/9, h=12+7*Math.sin(i+cycle*9);
+              ctx.fillStyle=i%2?'#ffae00':'#fc3b21';
+              ctx.beginPath();ctx.moveTo(x,0);ctx.quadraticCurveTo(x+5,-7,x+13,-h-4);
+              ctx.lineTo(x+12,0);ctx.fill();
+            }
+          } else if(level===5) {
+            ctx.strokeStyle='#2941f1';ctx.lineWidth=5;
+            ctx.beginPath();ctx.moveTo(0,-5);
+            for(let i=1;i<=8;i++)ctx.lineTo(hw*i/8,-9-(i%2)*8+3*Math.sin(cycle*8+i));
+            ctx.stroke();ctx.strokeStyle='#aaffff';ctx.lineWidth=2;ctx.stroke();
+          } else {
+            for(let j=0;j<4;j++){
+              ctx.fillStyle=['#994bfd','#287aff','#00cda5','#ffbd24'][j];
+              ctx.beginPath();ctx.moveTo(12,0);
+              ctx.lineTo(hw+12-j*5,-26+j*7+3*Math.sin(cycle*5));
+              ctx.lineTo(hw-8,-14+j*5);ctx.closePath();ctx.fill();
+            }
+            ctx.strokeStyle='#00878b';ctx.lineWidth=2;ctx.beginPath();
+            ctx.ellipse(0,0,33,12,-.25,0,Math.PI*2);ctx.stroke();
+            ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(31*Math.cos(cycle*3),12*Math.sin(cycle*3),3,0,7);ctx.fill();
+          }
+          ctx.restore();
+        }
+        ctx.restore();
+      }
+      const upgraded = this.shieldTier > 1;
+      if (upgraded) {
+        ctx.shadowColor = hue;
+        ctx.shadowBlur = 14 + p.pulse*7;
+      }
       // 磁力盾本體
       const g = ctx.createLinearGradient(0, -hh, 0, hh);
       g.addColorStop(0, '#e0f2fe');
-      g.addColorStop(0.35, '#0ea5e9');
-      g.addColorStop(1, '#0369a1');
+      g.addColorStop(.35, level>=4 ? hue : gold ? '#ffcf36' : upgraded ? '#b874ff' : '#0ea5e9');
+      g.addColorStop(1, level>=4 ? '#091748' : gold ? '#b13700' : upgraded ? '#4516ac' : '#0369a1');
       ctx.fillStyle = g;
       ctx.beginPath();
       ctx.roundRect(-hw, -hh, p.width, PADDLE_H, 10);
@@ -1434,6 +1534,20 @@
       ctx.strokeStyle = '#ffffff';
       ctx.stroke();
 
+      if (upgraded) {
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = gold ? '#843006' : '#34107a';
+        for(const side of [-1,1]) {
+          ctx.save(); ctx.scale(side,1);
+          for(let j=0;j<(gold ? 3 : 2);j++){
+            const x=hw-8-j*9;
+            ctx.beginPath();ctx.moveTo(x,-hh+2);ctx.lineTo(x-5,0);
+            ctx.lineTo(x,hh-2);ctx.lineTo(x-5,hh-2);ctx.lineTo(x-10,0);
+            ctx.lineTo(x-5,-hh+2);ctx.closePath();ctx.fill();
+          }
+          ctx.restore();
+        }
+      }
       // 雷射砲口指示
       if ((this.arsenal.laser || 0) > 0 || this.buffs.laserTimer > 0) {
         ctx.fillStyle = '#7c3aed';
@@ -1443,10 +1557,21 @@
         ctx.fill();
       }
 
+      if (upgraded) {
+        ctx.save();
+        ctx.rotate(Math.PI/4);
+        ctx.fillStyle = hue;
+        ctx.fillRect(-10,-10,20,20);
+        ctx.strokeStyle = 'white'; ctx.strokeRect(-10,-10,20,20);
+        ctx.fillStyle = gold ? '#fffadc' : '#92ffff';
+        ctx.fillRect(-5,-5,10,10); ctx.restore();
+      }
       // 中央發光晶條
       ctx.fillStyle = '#fef08a';
       ctx.beginPath();
-      ctx.roundRect(-20, -2.5, 40, 5, 3);
+      if (upgraded) {
+        ctx.roundRect(-25,-2,12,4,2); ctx.roundRect(13,-2,12,4,2);
+      } else ctx.roundRect(-20, -2.5, 40, 5, 3);
       ctx.fill();
 
       ctx.restore();

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>生物晶核破壁戰：無限分裂球海</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>💠</text></svg>" />
-  <link rel="stylesheet" href="style.css?v=20261222_v2" />
+  <link rel="stylesheet" href="style.css?v=prism5" />
 </head>
 <body class="prism-body">
   <div id="appShell" class="app-shell">
@@ -105,7 +105,7 @@
           <canvas id="breakerCanvas" width="960" height="350" aria-label="琉璃晶陣與無限分裂球海畫布"></canvas>
           <div class="wave-banner" id="waveBanner" aria-live="polite"></div>
           <div class="fever-overlay-tag hidden" id="feverOverlayTag">🔥 FEVER 無限分裂狂熱中</div>
-          <div class="reading-shield-tag" id="readingShieldTag">🛡️ 子彈時間保護中：專心讀題不漏球</div>
+          <div class="reading-shield-tag" id="readingShieldTag">護網已開啟　專心讀題 ↓</div>
         </div>
       </section>
 
@@ -141,9 +141,9 @@
         <div id="feverPanel" class="fever-panel hidden" aria-live="polite">
           <div class="fever-header-row">
             <div class="fever-title-group">
-              <span class="fever-badge">🔥 狂熱破壁期</span>
+              <span class="fever-badge">答對了！左右滑動接球</span>
               <span class="fever-stats-inline">
-                場上晶球 <strong id="feverLiveBalls">6</strong> 顆 ｜ 已碎晶磚 <strong id="feverBrokenBricks">0</strong> 塊 ｜ 本波剩餘 <strong id="feverLeftBricks">0</strong> 塊
+                接球 <strong id="returnCount">0</strong> 次 ｜ 場上晶球 <strong id="feverLiveBalls">6</strong> 顆 ｜ 已碎晶磚 <strong id="feverBrokenBricks">0</strong> 塊 ｜ 本波剩餘 <strong id="feverLeftBricks">0</strong> 塊
               </span>
             </div>
             <div class="fever-countdown-wrap">
@@ -154,14 +154,14 @@
             </div>
           </div>
 
-          <p class="fever-tip">👆 左右拖曳上方畫布（或按 <strong>← →</strong> 鍵）移動磁力盾接球與接取道具膠囊！點擊畫布也可連發補球。</p>
+          <div id="evoTrack"></div><p class="fever-tip">👆 左右拖曳上方畫布（或按 <strong>← →</strong> 鍵）移動磁力盾接球與接取道具膠囊！點擊畫布也可連發補球。</p>
 
           <div class="fever-actions">
             <button type="button" id="btnLaunchReserve" class="btn-prism btn-prism-burst">
               ⚡ 連發補球 (<span id="reserveCountText">3</span>)
             </button>
             <button type="button" id="btnNextQuestionNow" class="btn-prism btn-prism-primary">
-              ⏩ 立即充能下一題 ➜
+              下一題 →
             </button>
           </div>
         </div>
@@ -175,36 +175,36 @@
       <div class="briefing-hero">
         <img src="art/prism-emblem.svg" alt="生物晶核徽章" class="briefing-emblem" width="96" height="96" />
         <div>
-          <div class="modal-eyebrow">BIO-PRISM BREAKER ‧ 生醫琉璃實驗艙</div>
-          <h2 id="briefingTitle" class="modal-title">生物晶核破壁戰：無限分裂球海</h2>
-          <p class="modal-sub">答對生物題引爆滿場彗星分裂球海，衝破五大動態有機晶陣！</p>
+          <div class="modal-eyebrow">BIO LAB   /   01     •     PRISM BREAKER</div>
+          <h2 id="briefingTitle" class="modal-title">生物晶核<span>破壁戰</span></h2>
+          <p class="modal-sub">累積答對進化磁力盾，連對加球，每 5 題挑戰魔王！</p>
         </div>
       </div>
 
       <div class="guide-steps">
         <div class="guide-step">
           <div class="step-num">1</div>
-          <div class="step-icon">🛡️</div>
-          <h3>子彈時間安心讀題</h3>
-          <p>讀題時上方自動減速並開啟奈米保護網，絕不會漏球扣心！</p>
+          
+          <h3>看題找線索</h3>
+          <p>讀題時有護網接球，專心選出答案。</p>
         </div>
         <div class="guide-step">
           <div class="step-num">2</div>
-          <div class="step-icon">💥</div>
-          <h3>答對引爆分裂球海</h3>
-          <p>答對瞬間球數 ×3 瘋狂分裂，還可隨時連發補球爽快清場！</p>
+          
+          <h3>拖曳接球</h3>
+          <p>答對後，在球場左右滑動，或按 ← → 移動磁力盾。</p>
         </div>
         <div class="guide-step">
           <div class="step-num">3</div>
-          <div class="step-icon">✨</div>
-          <h3>風洞蟲洞 × 超能武裝</h3>
-          <p>善用風洞與雙向蟲洞，解鎖貫穿巨球、雙管雷射與引力漩渦！</p>
+          
+          <h3>找出錯因</h3>
+          <p>讀解析找線索，最後重挑精選錯題。重挑不扣分。</p>
         </div>
       </div>
 
       <!-- 教師預覽 / 未鎖定模式：直接在簡報頁自由選單元與題數 -->
       <div class="briefing-setup hidden" id="briefingSetupBox">
-        <div class="setup-title">🧪 挑戰設定（教師預覽 / 自主練習）</div>
+        <div class="setup-title">挑戰設定</div>
         <div class="setup-grid">
           <label class="setup-field">
             <span>生物題庫單元</span>
@@ -228,7 +228,7 @@
           </label>
         </div>
         <div class="setup-preview-hint" id="briefingScaleHint">
-          💠 五大動態晶陣輪番登場：蜂巢晶陣 ➔ DNA 雙螺旋 ➔ 環狀星軌 ➔ 風洞蟲洞 ➔ 變異晶核魔王！
+          蜂巢晶陣　→　DNA 雙螺旋　→　環狀星軌　→　風洞蟲洞　→　晶核魔王
         </div>
       </div>
 
@@ -239,7 +239,7 @@
       <div class="modal-footer-btns">
         <button type="button" id="btnCloseBriefing" class="btn-prism btn-prism-secondary hidden">返回戰場</button>
         <button type="button" id="btnLaunchGame" class="btn-prism btn-prism-primary">
-          🚀 啟動磁力盾 ‧ 開始破壁 ➜
+          開始破壁　→
         </button>
       </div>
     </div>
@@ -261,7 +261,7 @@
   <div id="explanationModal" class="prism-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="expTitle">
     <div class="prism-modal-card exp-card">
       <div class="exp-badge" id="expStatusBadge">🩹 能量受阻！生醫觀念急救站</div>
-      <h2 id="expTitle" class="modal-title exp-title">正確答案在這裡</h2>
+      <h2 id="expTitle" class="modal-title exp-title">哪個線索能幫你選對？</h2>
       <div class="exp-question-recap" id="expQuestionRecap"></div>
       <div class="exp-answer-box">
         <span class="exp-ans-label">✅ 正確觀念</span>
@@ -299,6 +299,15 @@
   </div>
 
   <!-- 5. 教師空白鍵緊急暫停遮罩 -->
+  <div id="missionEnd" class="prism-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="endTitle">
+    <section class="prism-modal-card">
+      <div id="endLabel" class="modal-eyebrow"></div>
+      <h2 id="endTitle" tabindex="-1"></h2>
+      <div id="retryOptions" class="options-grid"></div>
+      <div id="endFeedback" role="status"></div>
+      <button class="btn-prism btn-prism-primary hidden" id="endNext"></button>
+    </section>
+  </div>
   <div id="teacherPauseModal" class="prism-modal-overlay pause-overlay" role="dialog" aria-modal="true" aria-labelledby="pauseTitle">
     <div class="prism-modal-card pause-card">
       <div class="pause-icon">👨‍🏫</div>
@@ -311,7 +320,8 @@
   <!-- 統一主題設定：清透冰川科技風 (scifi) -->
   <script>window.BGS_THEME = 'scifi';</script>
   <script src="../score-submit-modal.js?v=20261222_v1"></script>
-  <script src="renderer.js?v=20261222_v1"></script>
-  <script src="game.js?v=20261222_v1"></script>
+  <script src="renderer.js?v=prism5"></script>
+  <script src="game.js?v=prism5"></script>
 </body>
 </html>
+
