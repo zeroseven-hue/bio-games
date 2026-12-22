@@ -5,13 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>細胞防衛戰｜雨林守衛隊</title>
   <link rel="stylesheet" href="style.css?v=2.7">
-  <link rel="stylesheet" href="rainforest.css?v=forest2">
+  <link rel="stylesheet" href="rainforest.css?v=plant3">
 </head>
 <body>
 
   <div class="portrait-warning">👉 最佳防衛體驗：請將 iPad / 螢幕旋轉為「橫向模式」！</div>
 
-  <div class="game-wrapper">
+  <div class="game-wrapper" inert>
     <!-- 頂部主控列 (包含 ☀️ 陽光、⏱️ 波次計時器與工具列) -->
     <header class="game-header">
       <div class="header-left">
@@ -52,32 +52,33 @@
       </div>
     </div>
 
-    <!-- 下方巨型觸控按鈕部署區 (iPad 友善免拖曳 > 60px 按鈕) -->
+    <!-- 下方巨型觸控按鈕種植區 (iPad 友善免拖曳 > 60px 按鈕) -->
     <div class="deployment-control-panel">
       <!-- 植物卡片選擇 -->
+      <div class="plant-help"><span id="plantHint" aria-live="polite"></span><b id="prepLabel"></b></div>
       <div class="plant-cards-row">
-        <div class="plant-card active" id="cardPea" onclick="selectPlantType('pea')">
+        <div class="plant-card active" id="cardPea">
           <span class="card-icon" aria-hidden="true"></span>
           <div class="card-info">
             <b>葉片豌豆射手 (營養器官)</b>
             <small>☀️ 50 陽光</small>
           </div>
         </div>
-        <div class="plant-card" id="cardNut" onclick="selectPlantType('nut')">
+        <div class="plant-card" id="cardNut">
           <span class="card-icon" aria-hidden="true"></span>
           <div class="card-info">
             <b>馬鈴薯細胞壁 (塊莖器官)</b>
             <small>☀️ 50 陽光 · 可加甲</small>
           </div>
         </div>
-        <div class="plant-card" id="cardSun" onclick="selectPlantType('sun')">
+        <div class="plant-card" id="cardSun">
           <span class="card-icon" aria-hidden="true"></span>
           <div class="card-info">
-            <b>葉綠體葵花 (生殖器官)</b>
+            <b>向日葵 (生殖器官)</b>
             <small>☀️ 40 陽光</small>
           </div>
         </div>
-        <div class="plant-card" id="cardCherry" onclick="selectPlantType('cherry')">
+        <div class="plant-card" id="cardCherry">
           <span class="card-icon" aria-hidden="true"></span>
           <div class="card-info">
             <b>櫻桃果實爆彈 (生殖器官)</b>
@@ -88,22 +89,22 @@
         <button id="btnStartQuiz" class="btn-trigger-quiz">答題賺陽光 +60</button>
       </div>
 
-      <!-- 巨型 5 路部署大按鈕 (兩排式，> 60px 高度) -->
+      <!-- 巨型 5 路種植大按鈕 (兩排式，> 60px 高度) -->
       <div class="giant-lane-buttons-5lane">
         <button id="btnDeployLane0" class="btn-giant-lane" onclick="deploySelectedPlantToLane(0)">
-          <b>01</b> 部署第 1 路
+          種在第 1 排
         </button>
         <button id="btnDeployLane1" class="btn-giant-lane" onclick="deploySelectedPlantToLane(1)">
-          <b>02</b> 部署第 2 路
+          種在第 2 排
         </button>
         <button id="btnDeployLane2" class="btn-giant-lane" onclick="deploySelectedPlantToLane(2)">
-          <b>03</b> 部署第 3 路
+          種在第 3 排
         </button>
         <button id="btnDeployLane3" class="btn-giant-lane btn-lane-row2" onclick="deploySelectedPlantToLane(3)">
-          <b>04</b> 部署第 4 路
+          種在第 4 排
         </button>
         <button id="btnDeployLane4" class="btn-giant-lane btn-lane-row2" onclick="deploySelectedPlantToLane(4)">
-          <b>05</b> 部署第 5 路
+          種在第 5 排
         </button>
       </div>
     </div>
@@ -113,21 +114,22 @@
   <!-- ==================== 彈窗系統 ==================== -->
 
   <!-- 0. 🌱 開局新手戰備引導 Modal -->
-  <div class="modal-overlay hidden" id="introGuideModal">
+  <div class="modal-overlay" id="introGuideModal">
     <div class="modal-box intro-box">
 
       <div class="ranger" aria-hidden="true"></div>
       <section class="brief">
         <strong>雨林守衛隊　 /　任務 01</strong>
         <h2>細胞防衛戰</h2>
-        <p>殭屍正從右側逼近。你會先守哪一路？</p>
+        <p>殭屍正從右側逼近。你會先守哪一排？</p>
         <ol>
           <li><b>收集陽光</b>答對一題，獲得 <em>+60 陽光</em></li>
-          <li><b>布下防線</b>選一張植物卡，再點草地空格種下。</li>
+          <li><b>布下防線</b>選一張植物卡，點空格或按下方排鍵種植。</li>
           <li><b>化解危機</b>點馬鈴薯花 40 陽光加裝護甲，或用櫻桃爆彈清除 3 × 3 範圍的敵人。</li>
         </ol>
-        <button id="btnStartFirstQuiz">挑戰第一題　→</button>
-        <button id="btnEnterLawnDirect">先觀察戰場</button>
+        <div id="loadStatus" role="status">正在準備草地…</div>
+        <button id="btnStartFirstQuiz" disabled>準備中…</button>
+        <button id="btnEnterLawnDirect" disabled>開始並先答一題</button>
       </section>
     </div>
   </div>
@@ -156,7 +158,7 @@
 
       <!-- 動作按鈕區 -->
       <div class="modal-actions" id="quizActions">
-        <button id="btnConfirmQuiz" class="btn-action btn-success hidden">✅ 答對獲得 60 陽光！前往部署植物 🌻</button>
+        <button id="btnConfirmQuiz" class="btn-action btn-success hidden">✅ 答對獲得 60 陽光！前往種植植物 🌻</button>
         <button id="btnCloseWrong" class="btn-action btn-danger hidden">❌ 答錯植物萎蔫 3 秒！接續戰鬥 ➡️</button>
       </div>
     </div>
@@ -213,8 +215,8 @@
       </div>
       <div class="rules-content">
         <div class="rule-item green">
-          <b>🌱 1. 答題賺陽光與部署</b>
-          <p>點擊<b>「❓ 答題賺陽光」</b>答對生物題目可獲得 50 陽光能量，並點選下方<b>【第 1/2/3 路 🌿】巨型按鈕</b>精準部署植物！</p>
+          <b>🌱 1. 答題賺陽光與種植</b>
+          <p>答對一題可獲得 60 陽光。先選植物，再點草地空格，或按「種在第 1 排」到「種在第 5 排」。櫻桃可點格引爆 3×3 區域，或用排鍵引爆整排。</p>
         </div>
         <div class="rule-item yellow">
           <b>🐢 2. 讀題殭屍 10% 龜速緩速</b>
@@ -240,6 +242,6 @@
   </div>
 
   <script src="../score-submit-modal.js?v=20261220_v2"></script>
-  <script src="game.js?v=4.8-forest2"></script>
+  <script src="game.js?v=4.8-plant3"></script>
 </body>
 </html>

@@ -19,6 +19,8 @@ function upgradePotatoWithArmor(laneIdx, colIdx, plantObj) {
     return;
   }
 
+  const plantEl = document.getElementById(`plant-${laneIdx}-${colIdx}`);
+  if (!plantEl) return;
   sunEnergy -= armorCost;
   updateUI();
 
@@ -27,7 +29,7 @@ function upgradePotatoWithArmor(laneIdx, colIdx, plantObj) {
   plantObj.maxHp = 850;
 
   const slotEl = document.getElementById(`slot-${laneIdx}-${colIdx}`);
-  const plantEl = document.getElementById(`plant-${laneIdx}-${colIdx}`);
+
   if (plantEl) {
     plantEl.dataset.unit = "armor";
     plantEl.classList.add("plant-armored-pop");
@@ -35,7 +37,7 @@ function upgradePotatoWithArmor(laneIdx, colIdx, plantObj) {
   }
 
   playFanfare();
-  showToast(`🛡️ 成功為第 ${laneIdx + 1} 路第 ${colIdx + 1} 格馬鈴薯穿上【合金防護衣】！生命值暴增至 850，能阻擋飛天怪！`, "success", 3000);
+  showToast(`🛡️ 成功為第 ${laneIdx + 1} 排第 ${colIdx + 1} 格馬鈴薯穿上【合金防護衣】！生命值暴增至 850，能阻擋飛天怪！`, "success", 3000);
 }
 
 
@@ -48,22 +50,21 @@ function executeCherryBomb(laneIdx, colIdx) {
     return;
   }
 
-  sunEnergy -= pData.cost;
-  updateUI();
-
-  // 1. 櫻桃實體落地
   const slotEl = document.getElementById(`slot-${laneIdx}-${colIdx}`);
   if (!slotEl) return;
-
+  const round = roundId;
   const cherryEl = document.createElement("div");
   cherryEl.className = "plant-sprite cherry-countdown";
   cherryEl.dataset.unit = "cherry";
   slotEl.appendChild(cherryEl);
+  sunEnergy -= pData.cost;
+  updateUI();
 
   showToast("🍒 櫻桃果實引信已點燃！0.8 秒後大爆炸！", "warning", 1000);
 
   // 2. 引信倒數 0.8 秒後巨爆
   setTimeout(() => {
+    if (round !== roundId || phase !== "playing") return;
     cherryEl.remove();
     playExplosionSound();
 
@@ -204,13 +205,13 @@ function cleanUnitTitle(raw) {
 
 /**
  * 植物大戰殭屍：細胞防衛戰 (PVZ Cell Defense) - 遊戲引擎 V2.3 旗艦極致版
- * 1. 5 路草地戰場 (5 行 x 10 列)，縮窄植物間距、呈現精緻傳統 PVZ 戰場體驗。
+ * 1. 5 排草地戰場 (5 行 x 10 列)，縮窄植物間距、呈現精緻傳統 PVZ 戰場體驗。
  * 2. 豌豆射手火力與射速平衡：發射頻率調整為 ~1.25 秒/發 (傷害 20)，單一射手不再能秒殺殭屍！
  * 3. 飛天噬菌體殭屍 (🪰) 跳躍推進 2.2 個格子，直撲後排葵花與豌豆射手！
  * 4. 嚴格 4 重答錯鎖定與防套利機制：
  *    - isQuizAnsweredCorrectly 布林值狀態雙重驗證，未答對絕不發放陽光。
  *    - 答錯觸發「❓ 答題賺陽光」主按鈕 10 秒強烈冷卻懲罰 (⏳ 10s)，防止盲猜刷新題庫！
- *    - 答錯一字鎖死所有選項與答對按鈕，顯示 💡 觀念解析與第 1 路植物 3 秒萎蔫卡彈。
+ *    - 答錯一字鎖死所有選項與答對按鈕，顯示 💡 觀念解析與第 1 排植物 3 秒萎蔫卡彈。
  * 5. 太陽花平衡化：答題成為最主要陽光來源 (+60 ☀️)，自然與葵花產幣適度平衡，防止無腦掛機通關。
  * 6. 🍒 櫻桃胞器爆彈 (100 ☀️)：一擊清空整條路線病原體！
  * 7. 反向陣列迴圈修正子彈軌跡，防止綠色子彈積累卡死。
@@ -220,7 +221,7 @@ function cleanUnitTitle(raw) {
 const PLANT_TYPES = {
   pea: { id: "pea", name: "葉片豌豆射手 (營養器官)", icon: "🟢", cost: 50, maxHp: 120, atk: 22 },
   nut: { id: "nut", name: "馬鈴薯細胞壁 (塊莖器官)", icon: "🥔", cost: 50, maxHp: 380, atk: 0 },
-  sun: { id: "sun", name: "葉綠體葵花 (生殖器官)", icon: "🌻", cost: 40, maxHp: 80, atk: 0 },
+  sun: { id: "sun", name: "向日葵 (生殖器官)", icon: "🌻", cost: 40, maxHp: 80, atk: 0 },
   cherry: { id: "cherry", name: "櫻桃果實爆彈 (生殖器官)", icon: "🍒", cost: 100, maxHp: 1, atk: 999 }
 };
 
@@ -326,49 +327,61 @@ const btnCloseRules = document.getElementById("btnCloseRules");
 const teacherFreezeModal = document.getElementById("teacherFreezeModal");
 const btnUnfreeze = document.getElementById("btnUnfreeze");
 
-// 頁面初始化
-window.addEventListener("DOMContentLoaded", async () => {
-  initEventListeners();
-  await loadManifestAndUnits();
+let phase = "loading", prepSeconds = 0, prepTimer, roundId = 0;
+const plantHint = document.getElementById("plantHint");
+const prepLabel = document.getElementById("prepLabel");
+const loading = document.getElementById("loadStatus");
+const board = document.querySelector(".game-wrapper");
+
+window.addEventListener("DOMContentLoaded", () => {
   initLawnGrid();
-  // ⭐ 安全凍結守門員：頁面加載時僅初始化草地
-  resetGameState(false);
+  initEventListeners();
+  resetGameState();
+  prepareBanks();
+});
 
-  // 若使用者已先行登入完成（例如 sessionStorage 存在或由 BioGameSuite 驗證），自動喚醒時鐘與戰場
+async function prepareBanks() {
+  phase = "loading";
+  btnEnterLawnDirect.disabled = btnStartFirstQuiz.disabled = true;
+  loading.textContent = "正在讀取題庫清單…";
   try {
-    const authedRaw = sessionStorage.getItem('bgs_authed_student');
-    if (authedRaw || (window.BioGameSuite && typeof window.BioGameSuite.getStudent === 'function' && window.BioGameSuite.getStudent())) {
-      startTimers();
-    }
-  } catch (_) {}
-
-  // ⭐ 開局自動彈出居中作戰指引
-  setTimeout(() => {
-    showIntroGuideModal();
-  }, 600);
-});
-
-// 監聽 BioGameSuite 標準開局廣播
-window.addEventListener('biogame:start', () => {
+    await loadManifestAndUnits();
+    loading.textContent = "準備完成 · 開始後有 15 秒可先種植物";
+    btnStartFirstQuiz.disabled = false;
+    readyRound();
+  } catch (err) {
+    console.warn(err);
+    phase = "error";
+    loading.textContent = "題庫載入失敗，請檢查網路後重試。";
+    btnStartFirstQuiz.disabled = false;
+    btnStartFirstQuiz.textContent = "重新載入題庫";
+  }
+}
+function readyRound() {
+  phase = "ready";
+  updateUI();
+  showIntroGuideModal();
+  btnEnterLawnDirect.disabled = btnStartFirstQuiz.disabled = false;
+  btnStartFirstQuiz.textContent = "開始保衛戰　→";
+}
+// Shared login may signal before the banks are ready. Only a player's choice starts time.
+window.startGame = () => { if (phase === "ready") showIntroGuideModal(); };
+window.addEventListener("biogame:start", window.startGame);
+function beginRound(quiz) {
+  if (phase === "error") return prepareBanks();
+  if (phase !== "ready") return;
+  closeModal(introGuideModal);
+  board.inert = false;
+  phase = "playing";
   startTimers();
-});
+  if (quiz) openQuizModal();
+}
 
 function initEventListeners() {
 
-  if (btnStartFirstQuiz) {
-    btnStartFirstQuiz.addEventListener("click", () => {
-      closeModal(introGuideModal);
-      openQuizModal();
-    });
-  }
-  if (btnEnterLawnDirect) {
-    btnEnterLawnDirect.addEventListener("click", () => {
-      closeModal(introGuideModal);
-      showToast("🛡️ 戰備倒數中！請隨時點擊右下角【❓ 答題賺陽光】！", "info", 3000);
-      highlightQuizButton();
-    });
-  }
-
+  btnStartFirstQuiz.addEventListener("click", () => beginRound(false));
+  btnEnterLawnDirect.addEventListener("click", () => beginRound(true));
+  selectUnit.addEventListener("change", updateUI);
   if (cardPea) cardPea.addEventListener("click", () => selectPlantType("pea"));
   if (cardNut) cardNut.addEventListener("click", () => selectPlantType("nut"));
   if (cardSun) cardSun.addEventListener("click", () => selectPlantType("sun"));
@@ -399,7 +412,7 @@ function initEventListeners() {
   btnFlashMode.addEventListener("click", toggleFlashMode);
   btnStartQuiz.addEventListener("click", openQuizModal);
 
-  // 答對確認按鈕：點擊關閉視窗返回草地部署
+  // 答對確認按鈕：點擊關閉視窗返回草地種植
   btnConfirmQuiz.addEventListener("click", () => {
     if (isQuizAnsweredCorrectly) forestReward();
     closeModal(quizModal);
@@ -439,6 +452,7 @@ function initEventListeners() {
   btnRestartGame.addEventListener("click", () => {
     closeModal(victoryModal);
     resetGameState();
+    readyRound();
   });
 
   [inputSeatNo, inputStudentName].forEach(el => el.addEventListener("input", updateCertCode));
@@ -486,13 +500,20 @@ function toggleFlashMode() {
 }
 
 // 載入題庫
-async function loadManifestAndUnits() {
+async function fetchBankJSON(url) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 20000);
   try {
-    const res = await fetch("../questions/manifest.json");
-    if (!res.ok) throw new Error("Manifest 載入失敗");
-    const manifest = await res.json();
-    allManifestUnits = manifest.units || [];
-
+    const response = await fetch(url, {signal:controller.signal});
+    if (!response.ok) throw Error(response.status);
+    return await response.json();
+  } finally {
+    clearTimeout(timer);
+  }
+}
+async function loadManifestAndUnits() {
+    allManifestUnits = (await fetchBankJSON("../questions/manifest.json")).units || [];
+    selectUnit.disabled = false;
     selectUnit.innerHTML = "";
     const allOpt = document.createElement("option");
     allOpt.value = "ALL";
@@ -505,14 +526,6 @@ async function loadManifestAndUnits() {
       opt.textContent = u.title;
       selectUnit.appendChild(opt);
     });
-
-    for (const u of allManifestUnits) {
-      const qRes = await fetch(`../questions/${u.file}`);
-      if (qRes.ok) {
-        const qData = await qRes.json();
-        rawQuestionsByUnit[u.file] = qData.questions || [];
-      }
-    }
 
     const urlParams = new URLSearchParams(window.location.search);
     const unitParam = urlParams.get("unit") || urlParams.get("file");
@@ -528,18 +541,34 @@ async function loadManifestAndUnits() {
         customOpt.textContent = (typeof cleanUnitTitle === "function" ? cleanUnitTitle(decoded) : decoded);
         selectUnit.appendChild(customOpt);
         selectUnit.value = decoded;
-        const fetchPath = decoded.endsWith(".json") ? `../questions/${decoded}` : `../questions/${decoded}.json`;
-        fetch(fetchPath).then(r => r.json()).then(d => {
-          rawQuestionsByUnit[decoded] = d.questions || [];
-        }).catch(e => {});
       }
       // 課堂派卷鎖定：禁止學生擅自切換題庫單元
       selectUnit.disabled = true;
       selectUnit.title = "🎯 教師派卷鎖定，無法變更單元";
     }
-  } catch (err) {
-    console.warn("題庫載入警告:", err);
-  }
+    // Only fetch the assigned unit when locked. Keep mixed draws over the full bank.
+    const files = selectUnit.disabled ? [selectUnit.value] : allManifestUnits.map(u => u.file);
+    let next = 0, done = 0;
+    const failed = [];
+    async function worker() {
+      while (next < files.length) {
+        const file = files[next++];
+        if (!rawQuestionsByUnit[file]?.length) {
+          for (let attempt = 0; attempt < 2; attempt++) {
+            try {
+              const path = file.endsWith(".json") ? file : file + ".json";
+              const list = (await fetchBankJSON("../questions/"+path)).questions;
+              if (!Array.isArray(list) || !list.length) throw Error("empty");
+              rawQuestionsByUnit[file] = list;
+              break;
+            } catch (err) { if (attempt) failed.push(file); }
+          }
+        }
+        loading.textContent = `題庫準備中　${++done} / ${files.length}`;
+      }
+    }
+    await Promise.all(Array.from({length:Math.min(10, files.length)},worker));
+    if (!files.length || failed.length) throw Error("Unavailable: "+failed.join(", "));
 }
 
 function getNextQuestionFromPool(unitFile) {
@@ -575,19 +604,23 @@ function getFallbackQuestions() {
   ];
 }
 
-// 初始化 5 路 x 10 列密集草地戰場 (支援平板與滑鼠點擊任意空格精準種植)
+// 初始化 5 排 x 10 列密集草地戰場 (支援平板與滑鼠點擊任意空格精準種植)
 function initLawnGrid() {
   lawnGrid.innerHTML = "";
   for (let r = 0; r < 5; r++) {
     const laneEl = document.createElement("div");
     laneEl.className = "lawn-lane";
+    laneEl.dataset.row = String(r+1);
+    const key = document.getElementById("btnDeployLane"+r);
+    for (const e of ["pointerenter","focus","pointerdown"]) key.addEventListener(e,()=>laneEl.classList.add("aim"));
+    for (const e of ["pointerleave","blur","pointercancel","pointerup"]) key.addEventListener(e,()=>laneEl.classList.remove("aim"));
     laneEl.id = `lane-${r}`;
 
     for (let c = 0; c < 10; c++) {
       const slotEl = document.createElement("div");
       slotEl.className = "cell-slot";
       slotEl.id = `slot-${r}-${c}`;
-      slotEl.title = `第 ${r + 1} 路第 ${c + 1} 格 (點擊直接種植)`;
+      slotEl.title = `第 ${r + 1} 排第 ${c + 1} 格 (點擊直接種植)`;
       
       // 支援觸控平板與點選直接種植
       slotEl.addEventListener("click", () => {
@@ -603,28 +636,25 @@ function initLawnGrid() {
 // 精準點擊草地格子種植函式 (平板/電腦兩用)
 window.deployPlantToCell = deployPlantToCell;
 function deployPlantToCell(laneIdx, colIdx) {
-  if (!gameLoopTimer) {
-    startTimers();
-  }
+  if (phase !== "playing" || isTeacherFrozen || isQuizOpen) return;
 
   if (wiltedLanes[laneIdx]) {
-    showToast(`⚠️ 第 ${laneIdx + 1} 路植物正在萎蔫卡彈中，請稍候部署！`, "warning");
+    showToast(`⚠️ 第 ${laneIdx + 1} 排植物正在萎蔫卡彈中，請稍候種植！`, "warning");
     return;
   }
 
+  const slotEl = document.getElementById(`slot-${laneIdx}-${colIdx}`);
+  if (!slotEl) return showToast("草地尚未準備好，請稍後再試。","warning");
   const pData = PLANT_TYPES[selectedPlantKey];
-  if (sunEnergy < pData.cost) {
-    showToast(`☀️ 陽光不足！需要 ${pData.cost} 陽光，當前僅 ${sunEnergy} 陽光。請點擊「❓ 答題賺陽光」！`, "warning", 3000);
-    // 高亮震動導引答題按鈕
-    highlightQuizButton();
-    return;
-  }
-
-  // 限制每路只能種植 1 棵葵花
+  if (slotEl.querySelector(".cherry-countdown")) return showToast("櫻桃即將引爆，請稍候。","warning");
+  if (selectedPlantKey !== "cherry" && lawnState[laneIdx][colIdx]?.key === "nut" && !lawnState[laneIdx][colIdx].hasArmor)
+    return upgradePotatoWithArmor(laneIdx, colIdx, lawnState[laneIdx][colIdx]);
+  if (sunEnergy < pData.cost) return needSun(pData.cost);
+  // 限制每排只能種植 1 棵葵花
   if (selectedPlantKey === "sun") {
     const hasSunInLane = lawnState[laneIdx].some(p => p && p.key === "sun");
     if (hasSunInLane) {
-      showToast(`🌻 第 ${laneIdx + 1} 路已有葉綠體葵花！每路限 1 棵葵花，請選擇其他路線或部署射手！`, "warning");
+      showToast(`🌻 第 ${laneIdx + 1} 排已有向日葵！每排限 1 棵葵花，請選擇其他排或種植射手！`, "warning");
       return;
     }
   }
@@ -635,25 +665,14 @@ function deployPlantToCell(laneIdx, colIdx) {
     return;
   }
 
-  // 🥔 若點擊已有植物的格子，檢查是否為馬鈴薯升級防護衣
-  if (lawnState[laneIdx][colIdx]) {
-    const existing = lawnState[laneIdx][colIdx];
-    if (existing.key === 'nut') {
-      if (!existing.hasArmor) {
-        upgradePotatoWithArmor(laneIdx, colIdx, existing);
-        return;
-      } else {
-        showToast(`🛡️ 該馬鈴薯已穿上防護衣（當前生命值: ${Math.round(existing.hp)}/850）！`, "info", 2000);
-        return;
-      }
-    }
-    showToast(`🌿 該格子已部署了 ${PLANT_TYPES[existing.key]?.name || "植物"}，請點擊其他空格！`, "warning");
-    return;
-  }
-
+  if (lawnState[laneIdx][colIdx]) return showToast("這格已有植物，請選空格。","warning");
+  const pEl = document.createElement("div");
+  pEl.className = "plant-sprite";
+  pEl.id = `plant-${laneIdx}-${colIdx}`;
+  pEl.dataset.unit = pData.id;
+  slotEl.appendChild(pEl);
   sunEnergy -= pData.cost;
   updateUI();
-
   const plantObj = {
     key: selectedPlantKey,
     hp: pData.maxHp,
@@ -664,18 +683,9 @@ function deployPlantToCell(laneIdx, colIdx) {
   };
 
   lawnState[laneIdx][colIdx] = plantObj;
-
-  const slotEl = document.getElementById(`slot-${laneIdx}-${colIdx}`);
-  if (slotEl) {
-    const pEl = document.createElement("div");
-    pEl.className = "plant-sprite";
-    pEl.id = `plant-${laneIdx}-${colIdx}`;
-    pEl.dataset.unit = pData.id;
-    slotEl.appendChild(pEl);
-  }
-
+  slotEl.closest(".lawn-lane").classList.remove("aim");
   playSunSound();
-  showToast(`✅ 成功在第 ${laneIdx + 1} 路第 ${colIdx + 1} 格部署 ${pData.name}！`, "success", 1500);
+  showToast(`✅ 成功在第 ${laneIdx + 1} 排第 ${colIdx + 1} 格種植 ${pData.name}！`, "success", 1500);
 }
 
 function highlightQuizButton() {
@@ -686,9 +696,21 @@ function highlightQuizButton() {
 
 
 // 重置遊戲狀態
-function resetGameState(autoStart = true) {
+function resetGameState() {
+  roundId++;
+  board.inert = true;
+  clearInterval(prepTimer);
+  clearInterval(gameLoopTimer);
+  clearInterval(waveCountdownTimer);
+  clearInterval(sunGenTimer);
+  clearInterval(quizCountdownTimer);
+  isQuizOpen = false;
+  currentTurnMember = 1;
+  closeModal(quizModal);
+  document.querySelectorAll(".threat,.aim").forEach(el => el.classList.remove("threat","aim"));
+  document.querySelectorAll(".game-toast,.forest-reward").forEach(el => el.remove());
   sunEnergy = 150;
-  selectedPlantKey = "pea";
+  selectPlantType("pea");
   waveTimerSeconds = isFlashMode ? 300 : 720;
   currentWave = 1;
   activeZombies = [];
@@ -714,19 +736,7 @@ function resetGameState(autoStart = true) {
   document.querySelectorAll(".zombie-sprite, .pea-bullet, .plant-sprite").forEach(el => el.remove());
 
   updateUI();
-  if (autoStart) {
-    startTimers();
-  } else {
-    clearInterval(gameLoopTimer);
-    clearInterval(waveCountdownTimer);
-    clearInterval(sunGenTimer);
-  }
 }
-
-// ⭐ 對外暴露標準開局進入點 (供 BioGameSuite 身分確認後喚醒殭屍進攻)
-window.startGame = function() {
-  startTimers();
-};
 
 function updateUI() {
   sunDisplay.textContent = sunEnergy;
@@ -747,6 +757,12 @@ function updateUI() {
 
 function selectPlantType(key) {
   selectedPlantKey = key;
+  const name = {pea:"豌豆射手",sun:"向日葵",nut:"馬鈴薯",cherry:"櫻桃爆彈"}[key];
+  plantHint.textContent = `已選：${name} · ${PLANT_TYPES[key].cost} 陽光　${key==="cherry"?"點格炸 3×3，按排鍵炸整排":"點空格，或按下方排鍵種在第一個空位"}`;
+  document.querySelectorAll(".btn-giant-lane").forEach((btn,i)=>{
+    btn.innerHTML = `<span aria-hidden="true" class="forest-unit" data-unit="${key}"></span>${key==="cherry"?"引爆":"種在"}第 ${i+1} 排`;
+    btn.setAttribute("aria-label", name+"，"+btn.textContent);
+  });
   if (cardPea) cardPea.classList.toggle("active", key === "pea");
   if (cardNut) cardNut.classList.toggle("active", key === "nut");
   if (cardSun) cardSun.classList.toggle("active", key === "sun");
@@ -754,34 +770,20 @@ function selectPlantType(key) {
 }
 window.selectPlantType = selectPlantType;
 
-// 巨型觸控按鈕：一鍵部署植物至指定路 (10列密集草地)
+// 巨型觸控按鈕：一鍵種植植物至指定路 (10列密集草地)
 window.deploySelectedPlantToLane = deploySelectedPlantToLane;
 function deploySelectedPlantToLane(laneIdx) {
-  // 自動喚醒自愈防呆：若點擊部署時戰鬥主計時器未啟動，自動喚醒戰場
-  if (!gameLoopTimer) {
-    startTimers();
+  if (phase !== "playing" || isTeacherFrozen || isQuizOpen) return;
+  if (selectedPlantKey !== "cherry") {
+    const col = lawnState[laneIdx].findIndex(p => !p);
+    if (col < 0) return showToast("這一排已種滿，請選其他排。","warning");
+    return deployPlantToCell(laneIdx, col);
   }
-  if (wiltedLanes[laneIdx]) {
-    showToast(`⚠️ 第 ${laneIdx + 1} 路植物正在萎蔫中，請稍候部署！`, "warning");
-    return;
-  }
-
-  const pData = PLANT_TYPES[selectedPlantKey];
-  if (sunEnergy < pData.cost) {
-    showToast(`☀️ 陽光不足！需要 ${pData.cost} 陽光，當前僅 ${sunEnergy} 陽光。請點擊右下角「❓ 答題賺陽光」！`, "warning", 3200);
-    return;
-  }
-
-  // 限制每路只能種植 1 棵葵花
-  if (selectedPlantKey === "sun") {
-    const hasSunInLane = lawnState[laneIdx].some(p => p && p.key === "sun");
-    if (hasSunInLane) {
-      showToast(`🌻 第 ${laneIdx + 1} 路已有葉綠體葵花！每路限 1 棵葵花，請選擇其他路線！`, "warning");
-      return;
-    }
-  }
-
-  // 🍒 櫻桃胞器爆彈大招一擊清空路線
+  if (wiltedLanes[laneIdx]) return showToast("這排正在恢復，請稍候。","warning");
+  if (!document.getElementById("lane-"+laneIdx)) return;
+  const pData = PLANT_TYPES.cherry;
+  if (sunEnergy < pData.cost) return needSun(pData.cost);
+  // 🍒 櫻桃爆彈清空整排
   if (selectedPlantKey === "cherry") {
     sunEnergy -= pData.cost;
     updateUI();
@@ -807,62 +809,31 @@ function deploySelectedPlantToLane(laneIdx) {
     return;
   }
 
-  // 尋找 10 列中的第一個空位
-  let emptyCol = -1;
-  for (let c = 0; c < 10; c++) {
-    if (!lawnState[laneIdx][c]) {
-      emptyCol = c;
-      break;
-    }
-  }
-
-  if (emptyCol === -1) {
-    showToast(`🛡️ 第 ${laneIdx + 1} 路防線已滿！請選擇其他路線！`, "warning");
-    return;
-  }
-
-  sunEnergy -= pData.cost;
-  updateUI();
-
-  const plantObj = {
-    key: selectedPlantKey,
-    hp: pData.maxHp,
-    maxHp: pData.maxHp,
-    lane: laneIdx,
-    col: emptyCol,
-    lastActionTime: Date.now()
-  };
-
-  lawnState[laneIdx][emptyCol] = plantObj;
-
-  const slotEl = document.getElementById(`slot-${laneIdx}-${emptyCol}`);
-  if (slotEl) {
-    const pEl = document.createElement("div");
-    pEl.className = "plant-sprite";
-    pEl.id = `plant-${laneIdx}-${emptyCol}`;
-    pEl.dataset.unit = pData.id;
-    slotEl.appendChild(pEl);
-  }
-
-  playSunSound();
 }
 
-// 開始計時與遊戲主迴圈
+function needSun(cost) {
+  const gap = cost - sunEnergy;
+  showToast(`還差 ${gap} 陽光，答對 ${Math.ceil(gap/60)} 題即可補足！`, "warning", 2200);
+  highlightQuizButton();
+}
+
 function startTimers() {
-  clearInterval(gameLoopTimer);
-  clearInterval(waveCountdownTimer);
-  clearInterval(sunGenTimer);
-
-  gameLoopTimer = setInterval(gameLoop, 100);
-
-  // 開局 14 秒安全戰備期：留給學生充足時間答題與種下第一波防線
-  setTimeout(() => {
-    if (activeZombies.length === 0 && !isTeacherFrozen && gameLoopTimer) {
-      spawnZombie();
-      showToast("🚨 第 1 隻病原體殭屍已進入草地！請指揮植物射擊！", "danger", 3000);
+  prepSeconds = 15;
+  prepLabel.textContent = "安全準備 15 秒";
+  prepTimer = setInterval(() => {
+    if (isTeacherFrozen || isQuizOpen) return;
+    if (--prepSeconds > 0) {
+      prepLabel.textContent = `安全準備 ${prepSeconds} 秒`;
+      return;
     }
-  }, 14000);
-
+    clearInterval(prepTimer);
+    prepLabel.textContent = "防守中";
+    spawnZombie();
+    startCombat();
+  }, 1000);
+}
+function startCombat() {
+  gameLoopTimer = setInterval(gameLoop, 100);
   waveCountdownTimer = setInterval(() => {
     if (isTeacherFrozen) return;
     if (waveTimerSeconds > 0) {
@@ -939,7 +910,7 @@ function gameLoop() {
           const pEl = document.getElementById(`plant-${z.lane}-${targetCol}`);
           if (pEl) {
             pEl.dataset.unit = "nut";
-            showToast("⚠️ 第 " + (z.lane + 1) + " 路馬鈴薯防護衣已碎裂！請適時加固！", "warning", 1500);
+            showToast("⚠️ 第 " + (z.lane + 1) + " 排馬鈴薯防護衣已碎裂！請適時加固！", "warning", 1500);
           }
         }
         if (plant.hp <= 0) {
@@ -961,7 +932,7 @@ function gameLoop() {
     if (z.posX <= 10) {
       if (zEl) zEl.remove();
       activeZombies.splice(zIdx, 1);
-      showToast(`🚨 病原體攻破第 ${z.lane + 1} 路細胞防線！`, "danger", 2000);
+      showToast(`🚨 病原體攻破第 ${z.lane + 1} 排細胞防線！`, "danger", 2000);
       triggerBreachWarning(z.lane);
     }
   }
@@ -1039,6 +1010,7 @@ function firePeaBullet(lane, col, colWidth) {
 
 // 題目彈窗開啟 (含答題冷卻判斷與狀態重置)
 function openQuizModal() {
+  if (phase !== "playing" || isQuizOpen || isTeacherFrozen) return;
   if (isQuizCooldown) {
     showToast(`⏳ 答錯冷卻中！請稍候 ${quizCooldownSecondsLeft} 秒再點答題！`, "warning");
     return;
@@ -1050,10 +1022,9 @@ function openQuizModal() {
   const unitFile = selectUnit.value || "ALL";
   quizUnitBadge.textContent = unitFile === "ALL" ? "全單元綜合大亂鬥" : "生物單元複習";
 
+  currentActiveQuestion = getNextQuestionFromPool(unitFile);
   const pool = questionPoolByUnit[unitFile] || [];
   poolLeftBadge.textContent = `題庫佇列剩餘: ${pool.length} 題`;
-
-  currentActiveQuestion = getNextQuestionFromPool(unitFile);
 
   quizStem.textContent = currentActiveQuestion.question;
   quizOptions.innerHTML = "";
@@ -1140,14 +1111,15 @@ function handleQuizSelect(selectedIndex, btnEl) {
       correctBtn.classList.add("correct");
     }
 
-    explanationText.innerHTML = `<b style="color:#dc2626;">❌ 答錯囉！無獲得陽光，且觸發 10 秒答題冷卻懲罰與第 1 路植物 3 秒萎蔫！</b><br><br>💡 正確觀念解析：${currentActiveQuestion.explanation || "請仔細查看觀念筆記！"}`;
+    explanationText.innerHTML = `<b style="color:#dc2626;">❌ 答錯囉！無獲得陽光，且觸發 10 秒答題冷卻懲罰與第 1 排植物 3 秒萎蔫！</b><br><br>💡 正確觀念解析：${currentActiveQuestion.explanation || "請仔細查看觀念筆記！"}`;
     quizExplanation.classList.remove("hidden");
     requestAnimationFrame(() => quizExplanation.scrollIntoView({block:"nearest"}));
     btnConfirmQuiz.classList.add("hidden");
     btnCloseWrong.classList.remove("hidden");
 
     wiltedLanes[0] = true;
-    setTimeout(() => { wiltedLanes[0] = false; }, 3000);
+    const round = roundId;
+    setTimeout(() => { if (round === roundId) wiltedLanes[0] = false; }, 3000);
 
     startQuizCooldownPenalty(10);
   }
@@ -1183,6 +1155,9 @@ function startQuizCooldownPenalty(seconds = 10) {
 }
 
 function openVictoryModal() {
+  phase = "finished";
+  closeModal(quizModal);
+  board.inert = true;
   // 終局完全凍結：停止戰鬥主迴圈、波次計時與陽光生成
   clearInterval(gameLoopTimer);
   clearInterval(waveCountdownTimer);
@@ -1219,6 +1194,7 @@ function copyCertificationData() {
 }
 
 function toggleTeacherFreeze() {
+  if (phase !== "playing") return;
   isTeacherFrozen = !isTeacherFrozen;
   if (isTeacherFrozen) openModal(teacherFreezeModal);
   else closeModal(teacherFreezeModal);
