@@ -709,3 +709,20 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
  .header-center { width:100%; } .status-pill { width:100%; }
  .modal-box { touch-action:pan-y; }
 }
+
+body{background:radial-gradient(ellipse at top,#124159,#050e21 78%)!important}
+.game-wrapper{background:transparent}
+.game-header,.status-pill,.btn-tool,.styled-speed-select,.styled-unit-select,.giant-touch-bar{background:#0b2139!important;color:#edfaff!important;border-color:#32536f!important}
+.game-header{box-shadow:0 6px 24px #0003}
+.game-logo,.pill-item,.speed-selector,.unit-label,.styled-unit-select:disabled{color:#d8f6ff!important;-webkit-text-fill-color:currentColor}
+.game-logo small,.pill-item b,.mode-tag{color:#74f6da!important}
+.mode-tag,.logo-symbol{background:#114353!important}
+.fate-question-banner{background:#ecfaff;border-color:#7ae5f5;border-left-color:#42e3be}
+.fq-badge{background:#083549;color:#88ffe0}
+.fq-badge small{font-size:.65rem}
+.canvas-container{background:linear-gradient(#0a2136,#071528)}
+#gameCanvas{box-shadow:0 0 42px #02091c}
+.btn-touch-left{background:linear-gradient(#176391,#123861);border-color:#6ee7ff}
+.btn-touch-right{background:linear-gradient(#7349a7,#382369);border-color:#dbadff}
+#goalProgressFill{background:linear-gradient(90deg,#36d7bd,#f8ed92);transition:width .35s}
+#timerDisplay{font-variant-numeric:tabular-nums}

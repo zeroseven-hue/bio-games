@@ -63,7 +63,14 @@ function syncPointers() {
   keys.left = [...activePointers.values()].includes('left');
   keys.right = [...activePointers.values()].includes('right');
 }
-function showFeedback(kind) { feedbackTimer = .6; canvasContainer.dataset.feedback = kind; }
+function showFeedback(kind) {
+ const badge=document.querySelector('.fq-badge');
+ const line=badge.querySelector('small');
+ line.textContent=kind==='correct'?'✓ 答對了':'生命 −1';
+ clearTimeout(badge.restoreTimer);
+ badge.restoreTimer=setTimeout(()=>line.textContent='CELL QUEST',1400);
+ if(!calm.matches)badge.animate([{transform:'scale(.95)'},{transform:'scale(1.08)'},{transform:'none'}],380);
+ feedbackTimer = .6; canvasContainer.dataset.feedback = kind; }
 
 
 // 玩家角色物理屬性 (極速響應：即按即移、放開即停)
@@ -769,7 +776,7 @@ function spawnBottomStair(spawnY) {
 function updateTopQuestionBanner(q) {
   if (!topQuestionStem) return;
   if (!q || !q.question) {
-    topQuestionStem.innerHTML = "正在載入命運試題... 請留意下方命運階梯做出抉擇！";
+    topQuestionStem.innerHTML = "左右移動，往下跳！遇到 A、B 階梯時，踩上正確答案。";
     return;
   }
   let stem = q.question.trim();
@@ -1274,13 +1281,6 @@ function renderCanvas() {
 
   drawCellWorld();
 
-  // 1. 背景網格
-  ctx.strokeStyle = "rgba(115, 210, 211, 0.045)";
-  ctx.lineWidth = 1;
-  for (let x = 0; x < CANVAS_WIDTH; x += 40) {
-    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, CANVAS_HEIGHT); ctx.stroke();
-  }
-
   // 2. 頂部天花板尖刺
   ctx.fillStyle = "#ef4444";
   for (let x = 0; x < CANVAS_WIDTH; x += 20) {
@@ -1297,14 +1297,10 @@ function renderCanvas() {
     ctx.save(); ctx.shadowColor = s.type === 'FATE_OPTION' ? '#38bdf8' : '#0d9488'; ctx.shadowBlur = 7;
 
     if (s.type === "NORMAL") {
-      ctx.fillStyle = "#16a34a";
-      ctx.fillRect(s.x, s.y, s.width, s.height);
-      ctx.strokeStyle = "#4ade80";
-      ctx.lineWidth = 1.5;
-      ctx.strokeRect(s.x, s.y, s.width, s.height);
-      ctx.fillStyle = "rgba(255, 255, 255, 0.75)";
-      ctx.font = "bold 11px sans-serif";
-      ctx.fillText("🌿 穩固安全", s.x + s.width / 2 - 28, s.y + 13);
+
+      glass(s,'#178a79','#064842','#6dfbd2');
+      ctx.fillStyle='#ebfff8';ctx.textAlign='center';ctx.font='bold 12px sans-serif';
+      ctx.fillText('◆   安 全   ◆',s.x+s.width/2,s.y+13);
     } else if (s.type === "CONVEYOR_LEFT") {
       ctx.fillStyle = "#0284c7";
       ctx.fillRect(s.x, s.y, s.width, s.height);
@@ -1376,13 +1372,15 @@ function renderCanvas() {
         ctx.strokeStyle = "#ef4444";
       }
 
-      ctx.lineWidth = 3.0;
-      ctx.fillRect(s.x, s.y, s.width, s.height);
-      ctx.strokeRect(s.x, s.y, s.width, s.height);
+
+      const leftSide=s.x<400;
+      if(!s.isTriggered)glass(s,leftSide?'#194978':'#53397b','#101932',leftSide?'#6ee7ff':'#dbadff');
+      else glass(s,ctx.fillStyle,'#101932',ctx.strokeStyle);
+
 
       // 選項文字
       ctx.fillStyle = s.answeredState === "settled" ? "#94a3b8" : "#ffffff";
-      const label = s.optionLabel || "";
+      const label = leftSide?'◀ A  ':'B ▶  ';
       const content = s.optionText || "";
       let statusPrefix = "";
       if (s.isTriggered) {
@@ -1392,14 +1390,14 @@ function renderCanvas() {
       }
 
       if (content.length <= 15) {
-        let fSize = isTextZoomed ? 16 : 14.5;
+        let fSize = isTextZoomed ? 20 : 18;
         ctx.font = `bold ${fSize}px sans-serif`;
         ctx.fillText(`${statusPrefix}${label} ${content}`, s.x + 12, s.y + 29, s.width - 24);
       } else {
-        let fSize = isTextZoomed ? 13 : 12;
+        let fSize = isTextZoomed ? 16 : 15;
         ctx.font = `bold ${fSize}px sans-serif`;
         const [optL1, optL2] = wrapOptionText(content, 14);
-        ctx.fillText(`${statusPrefix}${label} ${optL1}`, s.x + 10, s.y + 20);
+        ctx.fillText(`${statusPrefix}${label} ${optL1}`, s.x + 10, s.y + 20,s.width-20);
         ctx.fillText(`   ${optL2}`, s.x + 10, s.y + 38, s.width - 20);
       }
       ctx.restore();
@@ -1739,25 +1737,23 @@ function toggleTeacherFreeze() {
 function openModal(el) { if (el) el.classList.remove("hidden"); }
 function closeModal(el) { if (el) el.classList.add("hidden"); }
 
+
+const calm=matchMedia('(prefers-reduced-motion: reduce)');
+function glass(s,top,bottom,edge){
+ const grad=ctx.createLinearGradient(0,s.y,0,s.y+s.height);
+ grad.addColorStop(0,top);grad.addColorStop(1,bottom);
+ ctx.beginPath();ctx.roundRect(s.x,s.y,s.width,s.height,7);
+ ctx.fillStyle=grad;ctx.fill();ctx.strokeStyle=edge;ctx.lineWidth=2;ctx.stroke();
+ ctx.shadowBlur=0;
+}
+const mistLayer=new Image();
+mistLayer.onload=()=>{if(!isGameRunning && stairs.length)renderCanvas()};
+mistLayer.src='mist.webp';
 function drawCellWorld() {
-  const bg = ctx.createLinearGradient(0, 0, 800, 600);
-  bg.addColorStop(0, '#102c40'); bg.addColorStop(.55, '#0a2033'); bg.addColorStop(1, '#071421');
-  ctx.fillStyle = bg; ctx.fillRect(0,0,800,600);
-  const offset = totalDistanceDescended;
-  for (let i=0; i<13; i++) {
-    const x = (i * 193 + 61) % 830;
-    const y = ((i * 131 - offset * .18) % 780 + 780) % 780 - 90;
-    const r = 25 + (i % 4) * 14;
-    ctx.beginPath(); ctx.ellipse(x,y,r,r*.72,(i%3)*.6,0,Math.PI*2);
-    ctx.fillStyle = i%2 ? 'rgba(45,212,191,.045)' : 'rgba(125,151,255,.045)'; ctx.fill();
-    ctx.strokeStyle = 'rgba(94,234,212,.12)'; ctx.lineWidth = 2; ctx.stroke();
-    ctx.beginPath(); ctx.arc(x+5,y-3,r*.23,0,Math.PI*2); ctx.fillStyle='rgba(129,140,248,.13)'; ctx.fill();
-  }
-  for(let i=0;i<35;i++) {
-    const x=(i*137+29)%800, y=((i*83-offset*.35)%600+600)%600;
-    ctx.fillStyle='rgba(165,243,252,'+(.12+(i%3)*.08)+')'; ctx.beginPath(); ctx.arc(x,y,1+i%2,0,Math.PI*2); ctx.fill();
-  }
-  ctx.fillStyle='rgba(148,216,222,.3)'; ctx.font='600 11px sans-serif';
-  ctx.fillText('CELL ABYSS / 細胞深淵',24,48);
-  ctx.textAlign='right'; ctx.fillText('B'+maxDepth+' · 探索中',776,48); ctx.textAlign='left';
+  if(mistLayer.naturalWidth){ctx.drawImage(mistLayer,0,0,800,600);return}
+  const shade=ctx.createLinearGradient(0,0,0,600);
+  shade.addColorStop(0,'#103149');
+  shade.addColorStop(1,'#08182e');
+  ctx.fillStyle=shade;
+  ctx.fillRect(0,0,800,600);
 }
