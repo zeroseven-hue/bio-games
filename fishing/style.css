@@ -672,3 +672,30 @@ body { background: #dce9eb; color: #142f40; padding: max(8px, env(safe-area-inse
   .ocean-stage { flex: 1 0 280px; }
   .fishing-options-tray { flex: 0 0 auto; min-height: 160px; }
 }
+
+/* Coral reef expedition */
+.fishing-app .opt-card {border-left:1px solid #c5dce0;border-radius:16px;box-shadow:0 3px 0 #d2e4e6;}
+.fishing-app .opt-badge {background:var(--option-color);color:white;border:0;border-radius:50%;box-shadow:0 0 0 4px color-mix(in srgb,var(--option-color) 14%,transparent);font:900 19px Arial}
+.opt-card-a{--option-color:#114da6}.opt-card-b{--option-color:#03665e}.opt-card-c{--option-color:#ad4314}.opt-card-d{--option-color:#6332b5}
+.fishing-app .opt-card.highlight {border-color:var(--option-color)!important;box-shadow:0 0 0 2px var(--option-color);background:#fff7d7}
+.fishing-app .mission-track{height:8px}
+.fishing-app .mission-track span{background:linear-gradient(90deg,#007889,#19c6a4)}
+.fishing-app .ocean-caption{color:white;text-shadow:0 1px 4px #002d4b;pointer-events:none}
+.fishing-app[data-claw=swinging] .touch-guide-pill{background:#ffda69;color:#122d44;border:1px solid #fff0ab;box-shadow:0 4px 0 #c07c27,0 8px 20px #001a39aa;font-weight:800}
+.fishing-app[data-claw=swinging] kbd{color:#304459;border-color:#bb933b}
+.fishing-app .btn-hud{min-width:44px;min-height:44px}
+@media(max-width:540px){
+.fishing-app .expedition-brand,.fishing-app .touch-guide-pill kbd{display:none}
+.fishing-app .hud-header{padding:6px;gap:4px}
+.fishing-app .hud-right{gap:3px}
+.fishing-app .btn-hud{padding:5px}
+.fishing-app .opt-content{font-size:15px}
+}
+@media(min-width:701px){
+.fishing-app.teacher-view .hud-header{padding-top:31px;padding-bottom:6px}
+}
+@media(max-width:700px){
+.fishing-app.teacher-view .hud-header{padding-top:36px}
+.fishing-app .ocean-caption span:last-child{display:none}
+}
+.fishing-app .ocean-caption span{background:#023652aa;padding:5px 9px;border-radius:16px}

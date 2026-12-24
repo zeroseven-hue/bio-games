@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>生物大釣手：黃金深海大捕撈 - Bio-Fishing</title>
-  <link rel="stylesheet" href="style.css?v=5.1">
+  <link rel="stylesheet" href="style.css?v=reef6">
 </head>
 <body>
   <div class="fishing-app">
@@ -86,7 +86,7 @@
     <!-- 遊戲主舞台：深海與黃金礦工機械爪 (Canvas) -->
     <main class="ocean-stage" id="oceanStage">
       <canvas id="fishingCanvas" aria-label="海底捕撈區，瞄準對應字母的魚群後出爪"></canvas>
-      <div class="ocean-caption" aria-hidden="true"><span>LIVE SONAR</span><span>探索 · 判讀 · 捕撈</span></div>
+      <div class="ocean-caption" aria-hidden="true"><span>LIVE SONAR</span><span>珊瑚礁區</span></div>
       <div id="catchFeedback" class="catch-feedback" role="status" aria-live="polite"></div>
       
       <!-- 機械爪冷卻遮罩 (抓錯懲罰) -->
@@ -95,7 +95,7 @@
           <div class="cooldown-spinner">⚙️</div>
           <h3>機械爪過熱冷卻中</h3>
           <p>抓錯魚群需重新校準絞盤（剩餘 <span id="cooldownSec">4</span> 秒）</p>
-          <span class="cooldown-tip">💡 仔細思考再出爪，盲目亂射會浪費更多時間！</span>
+          <span class="cooldown-tip">💡 仔細思考再出爪，對照字母，等虛線對準再出爪。</span>
         </div>
       </div>
 
@@ -107,7 +107,7 @@
 
     <!-- 🎯 底部四選一試題選項卡片看板 (完全不截斷選項文字，與海中 A/B/C/D 魚群一一對應) -->
     <section class="fishing-options-tray" id="fishingOptionsTray" aria-label="答案對照面板">
-      <div class="options-heading"><strong>答案對照</strong><span>點選標記，再到海域出爪</span></div>
+      <div class="options-heading"><strong>答案對照</strong><span>點選答案，追蹤同字母的魚</span></div>
       <div class="opt-card opt-card-a" id="optCard0" data-index="0" role="button" tabindex="0" aria-label="標記選項 A" aria-describedby="optText0">
         <span class="opt-badge badge-a">A</span>
         <span class="opt-content" id="optText0">載入選項 A...</span>
@@ -208,6 +208,6 @@
   </div>
 
   <script src="../score-submit-modal.js?v=20261220_v2"></script>
-  <script src="game.js?v=5.1"></script>
+  <script src="game.js?v=reef6"></script>
 </body>
 </html>

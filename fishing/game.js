@@ -468,7 +468,9 @@ async function prepareQuestionPool() {
   questionPool = shuffleArray([...deduped]);
 }
 
+let markerTimeout;
 function highlightOptionCard(idx) {
+  clearTimeout(markerTimeout);
   for (let i = 0; i < 4; i++) {
     const c = document.getElementById(`optCard${i}`);
     if (c) c.classList.remove("highlight");
@@ -476,7 +478,7 @@ function highlightOptionCard(idx) {
   const target = document.getElementById(`optCard${idx}`);
   if (target) {
     target.classList.add("highlight");
-    setTimeout(() => target.classList.remove("highlight"), 2500);
+    markerTimeout = setTimeout(() => target.classList.remove("highlight"), 4500);
   }
 }
 
@@ -839,82 +841,137 @@ function renderScene() {
   drawResearchBoat();
 }
 
-function drawOceanBackground() {
-  // Lightweight sonar chart, light shafts and seabed; decorative only.
+const calmSea = matchMedia("(prefers-reduced-motion: reduce)");
+let reef, reefKey;
+function paintReef(w,h) {
+  const plate=document.createElement("canvas"), p=plate.getContext("2d");
+  plate.width=canvas.width; plate.height=canvas.height;
+  p.scale(plate.width/w,plate.height/h);
+  let seed=178;
+  const rand=()=> (seed=seed*16807%2147483647)/2147483647;
+  const water=p.createLinearGradient(0,0,0,h);
+  ["#28bcbd","#087b9b","#085680","#073359","#031833"].forEach((c,i)=>water.addColorStop(i/4,c));
+  p.fillStyle=water;p.fillRect(0,0,w,h);
+  const light=p.createLinearGradient(0,0,0,h*.85);
+  light.addColorStop(0,"#bcfff633");light.addColorStop(1,"#59ffef00");
+  p.fillStyle=light;
+  for(let i=0;i<20;i++){
+    let x=rand()*w;
+    p.beginPath();p.moveTo(x,0);p.lineTo(x+rand()*w*.085,0);
+    p.lineTo(x-w*.18,h);p.lineTo(x-w*.35,h);p.fill();
+  }
+  for(let i=0;i<420;i++){
+    const y=rand()**3*h*.095;
+    p.fillStyle="rgba(200,255,246,"+rand()*.28+")";
+    p.beginPath();p.ellipse(rand()*w,y,rand()*28,rand()*1.8,-.05,0,7);p.fill();
+  }
+  for(let i=0;i<300;i++){
+    p.fillStyle="rgba(181,255,255,"+rand()*.39+")";
+    p.beginPath();p.arc(rand()*w,rand()*h,rand()*1.6,0,7);p.fill();
+  }
+  for(let layer=0;layer<3;layer++){
+    p.fillStyle=["#07365c66","#052849aa","#041b36"][layer];
+    p.beginPath();p.moveTo(0,h);
+    for(let x=0;x<w+22;x+=20){
+      const edge=Math.pow(Math.abs(2*x/w-1),3);
+      p.lineTo(x,h*(.81+.068*layer-edge*(.34-.11*layer)-rand()*.064));
+    }
+    p.lineTo(w,h);p.fill();
+  }
+  function branch(len,n){
+    p.lineWidth=n*1.5;p.beginPath();p.moveTo(0,0);p.quadraticCurveTo(4,-len*.5,0,-len);p.stroke();
+    if(n>1) for(const sign of [-1,1]){
+      p.save();p.translate(0,-len*(.66+rand()*.34));p.rotate(sign*(rand()*.65+.15));
+      branch(len*(.64+rand()*.25),n-1);p.restore();
+    }
+  }
+  p.lineCap="round";
+  for(const side of [0,1]){
+    p.save();p.translate(side*w,h);p.scale(side?-1:1,1);
+    const size=Math.min(w/760,h/510,1.4);p.scale(size,size);
+    for(let i=0;i<38;i++){
+      p.save();p.translate(rand()*205,-rand()*22);p.rotate(rand()-.5);
+      const l=45+rand()*145;
+      p.fillStyle=["#055776","#077488","#0a4666"][i%3];
+      p.beginPath();p.moveTo(0,0);p.bezierCurveTo(-39,-l*.5,21,-l*.6,4,-l);
+      p.bezierCurveTo(50,-l*.52,-12,-l*.48,18,0);p.fill();p.restore();
+    }
+    for(let i=0;i<5;i++){
+      p.save();p.translate(18+i*43,-18);p.rotate(rand()*.6);
+      p.strokeStyle=["#119d9d","#ed7180","#ff9a79","#0b899d","#17afad"][i];branch(43-i*5,5);p.restore();
+    }
+    for(let i=0;i<48;i++){
+      p.fillStyle=["#071933","#092742","#0c3754"][i%3];
+      p.beginPath();p.ellipse(rand()*275,rand()*36-15,20+rand()*36,rand()*28+10,-.3,0,7);p.fill();
+    }
+    p.restore();
+  }
+  return plate;
+}
+function drawOceanBackground(){
+  syncLaunchStatus();
+  if(!viewW||!viewH)return;
+  const key=canvas.width+"x"+canvas.height;
+  if(key!==reefKey){reef=paintReef(viewW,viewH);reefKey=key;}
+  ctx.drawImage(reef,0,0,viewW,viewH);
   ctx.save();
-  ctx.fillStyle = "rgba(179, 244, 233, 0.035)";
-  for (let i = 0; i < 3; i++) {
-    const x = viewW * (0.18 + i * 0.32);
-    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + 45, 0);
-    ctx.lineTo(x + 130, viewH); ctx.lineTo(x - 60, viewH); ctx.fill();
+  const t=calmSea.matches?0:performance.now()*.018;
+  ctx.strokeStyle="#b1ffff63";
+  for(let i=1;i<=24;i++){
+    ctx.beginPath();ctx.arc((i*197%viewW)+5*Math.sin(i+t*.04),viewH-(i*73+t*(1+i%3*.25))%viewH,1+i%5,0,7);ctx.stroke();
   }
-  ctx.strokeStyle = "rgba(180, 234, 230, 0.09)"; ctx.lineWidth = 1;
-  for (let y = 75; y < viewH - 35; y += 70) {
-    ctx.beginPath(); ctx.moveTo(20, y); ctx.lineTo(viewW - 20, y); ctx.stroke();
-    ctx.fillStyle = "rgba(205, 238, 233, 0.5)"; ctx.font = "9px monospace";
-    ctx.fillText(String(Math.round(y / viewH * 150)).padStart(3,"0") + " M", 25, y - 6);
+  if(claw.state==="swinging"&&!isFreezingRead&&!isCoolingDown){
+    ctx.translate(claw.originX,claw.originY);ctx.rotate(-claw.angle);
+    const beam=ctx.createLinearGradient(0,0,0,viewH);
+    beam.addColorStop(0,"#fff9ad");beam.addColorStop(.85,"#fff8bf55");
+    ctx.strokeStyle=beam;ctx.setLineDash([3,9]);ctx.lineWidth=2.5;ctx.lineCap="round";
+    ctx.beginPath();ctx.moveTo(0,claw.length+21);ctx.lineTo(0,viewH);ctx.stroke();
   }
-  ctx.strokeStyle = "rgba(173, 231, 220, 0.14)";
-  for (let i = 0; i < 15; i++) {
-    const x = (i * 83 + 37) % viewW, y = (i * 137 + 110) % Math.max(1, viewH - 40);
-    ctx.beginPath(); ctx.arc(x, y, 2 + i % 3, 0, Math.PI * 2); ctx.stroke();
-  }
-  ctx.fillStyle = "rgba(3, 29, 44, 0.45)";
-  ctx.beginPath(); ctx.moveTo(0, viewH);
-  ctx.lineTo(0, viewH - 28); ctx.quadraticCurveTo(viewW * .25, viewH - 60, viewW * .5, viewH - 22);
-  ctx.quadraticCurveTo(viewW * .8, viewH - 45, viewW, viewH - 30); ctx.lineTo(viewW, viewH); ctx.fill();
   ctx.restore();
 }
-
-function drawFish(f) {
-  ctx.save();
-  ctx.translate(f.x, f.y);
-
-  // 1. 魚身外發光
-  ctx.shadowColor = f.color;
-  ctx.shadowBlur = 10;
-
-  // 2. 魚身發光圓底
-  ctx.fillStyle = f.color;
-  ctx.beginPath();
-  ctx.arc(0, 0, f.radius, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.shadowBlur = 0;
-
-  ctx.strokeStyle = "#ffffff";
-  ctx.lineWidth = 2.5;
-  ctx.stroke();
-
-  // 3. 魚圖示 (微移偏上)
-  ctx.font = "22px sans-serif";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillText(f.fishType, 0, -9);
-
-  // 4. 超醒目 A/B/C/D 字母徽章 (白底金邊黑字，高對比大字體，學生一目了然)
-  const letter = f.letter || ["A", "B", "C", "D"][f.id % 4];
-
-  ctx.fillStyle = "#ffffff";
-  if (typeof ctx.roundRect === "function") {
-    ctx.beginPath();
-    ctx.roundRect(-16, 5, 32, 20, 6);
-    ctx.fill();
-    ctx.strokeStyle = f.color;
-    ctx.lineWidth = 2;
-    ctx.stroke();
-  } else {
-    ctx.fillRect(-16, 5, 32, 20);
-    ctx.strokeStyle = f.color;
-    ctx.lineWidth = 2;
-    ctx.strokeRect(-16, 5, 32, 20);
+const species=[
+  ["#91f8ff","#169fee","#1142a3"],
+  ["#adffcf","#18c99a","#03665e"],
+  ["#fff696","#ffad26","#be461d"],
+  ["#ffc6ff","#ac77fa","#562aae"]
+];
+function drawFish(f){
+  const i=f.optIndex, [hi,mid,lo]=species[i];
+  const focus=document.getElementById("optCard"+i).classList.contains("highlight");
+  const wave=calmSea.matches?0:Math.sin(performance.now()*.009+i);
+  const c=ctx;c.save();c.translate(f.x,f.y);
+  if(focus){
+    c.strokeStyle="#ffed8c";c.lineWidth=3;c.beginPath();c.arc(0,0,45+wave*2,0,7);c.stroke();
+    c.fillStyle="#ffed8c";c.fill(new Path2D("M-8 -60H8L0 -50Z"));
   }
-
-  ctx.fillStyle = "#0f172a";
-  ctx.font = "900 14px sans-serif";
-  ctx.fillText(letter, 0, 16);
-
-  ctx.restore();
+  c.save();c.scale(f.dir,1);
+  function shape(d,fill,stroke,width=1.6){
+    const path=new Path2D(d);c.fillStyle=fill;c.fill(path);
+    if(stroke){c.lineWidth=width;c.strokeStyle=stroke;c.stroke(path);}
+  }
+  c.save();c.translate(-22,0);c.scale(1+.12*wave,1);
+  shape("M2 0Q-12 -19 -27 -19Q-19 0 -27 19Q-12 19 2 0",mid,hi);
+  shape("M0 0L-22 -10L-12 0L-22 10Z",lo);c.restore();
+  shape(["M-22 -13Q-6 -40 15 -17Z","M-25 -10L-23 -29Q-3 -25 11 -16Z","M-15 -14Q-16 -38 9 -21Z","M-23 -10Q-24 -39 3 -24L14 -14Z"][i],mid,hi);
+  shape("M-20 13Q-13 34 8 18Z",mid,hi);
+  const body=c.createLinearGradient(0,-23,0,22);
+  body.addColorStop(0,hi);body.addColorStop(.48,mid);body.addColorStop(.84,lo);body.addColorStop(1,hi);
+  const r=[21,18,25,23][i];
+  c.fillStyle=body;c.beginPath();c.ellipse(2,0,32,r,0,0,7);c.fill();c.strokeStyle="#dfffff";c.lineWidth=1.7;c.stroke();
+  c.save();c.clip();
+  for(let k=0;k<3;k++){
+    c.translate(-8,0);shape("M-13 -23Q-1 -3 -12 24L-17 24Q-6 -3 -19 -23Z","#ffffff60");
+  }
+  c.restore();
+  function dot(x,y,r,color){c.fillStyle=color;c.beginPath();c.arc(x,y,r,0,7);c.fill();}
+  dot(22,-5,7,"white");dot(23,-5,5,"#061d36");dot(24,-7,2,"white");
+  c.strokeStyle="#092a44";c.lineWidth=1.8;c.beginPath();c.arc(28,3,5,.2,2.8);c.stroke();
+  c.restore();
+  c.translate(-4*f.dir,0);dot(0,0,16,"#fff");dot(0,0,14,lo);
+  c.textAlign="center";c.textBaseline="middle";c.fillStyle="white";c.font="900 21px Arial";c.fillText(f.letter,0,1);
+  c.restore();
 }
+
 
 function drawMechanicalClaw() {
   const tipX = claw.originX + Math.sin(claw.angle) * claw.length;
@@ -937,8 +994,8 @@ function drawMechanicalClaw() {
   ctx.fillRect(-6, -4, 12, 8);
 
   // 爪子開合
-  ctx.strokeStyle = "#f59e0b";
-  ctx.lineWidth = 3.5;
+  ctx.strokeStyle = "#ffdc62";
+  ctx.lineWidth = 5; ctx.lineJoin="round";ctx.lineCap="round";
   ctx.beginPath();
   ctx.moveTo(-6, 2);
   ctx.lineTo(-14, 12);
@@ -951,20 +1008,14 @@ function drawMechanicalClaw() {
   ctx.restore();
 }
 
-function drawResearchBoat() {
-  ctx.fillStyle = "#854d0e";
-  ctx.beginPath();
-  ctx.moveTo(viewW / 2 - 40, 0);
-  ctx.lineTo(viewW / 2 + 40, 0);
-  ctx.lineTo(viewW / 2 + 25, 20);
-  ctx.lineTo(viewW / 2 - 25, 20);
-  ctx.closePath();
-  ctx.fill();
-
-  ctx.fillStyle = "#e2e8f0";
-  ctx.beginPath();
-  ctx.arc(viewW / 2, 16, 6, 0, Math.PI * 2);
-  ctx.fill();
+function drawResearchBoat(){
+  ctx.save();ctx.translate(viewW/2,0);
+  ctx.fillStyle="#102d47";ctx.strokeStyle="#ffca55";ctx.lineWidth=4;
+  const hull=new Path2D("M-64 -6L-45 15H45L64 -6Z");ctx.fill(hull);ctx.stroke(hull);
+  for(let i=-2;i<=2;i++){
+    ctx.fillStyle=i?"#6cf6fa":"#ffc44e";ctx.beginPath();ctx.arc(i*18,i?6:14,i?4:10,0,7);ctx.fill();
+  }
+  ctx.fillStyle="#173148";ctx.beginPath();ctx.arc(0,14,5,0,7);ctx.fill();ctx.restore();
 }
 
 function gameMainLoop() {
@@ -1180,7 +1231,7 @@ function showCatchFeedback(message, kind) {
 function syncLaunchStatus() {
   const label = document.getElementById("launchStatus");
   if (!label) return;
-  const text = isOver ? "本次捕撈結束" : isPaused ? "準備出海 · 等待開始" : isCoolingDown ? "絞盤冷卻中 · 稍後再出爪" : isFreezingRead ? "先讀題與選項 · 聲納定位中" : claw.state === "extending" ? "機械爪出擊中" : claw.state === "retracting" ? (claw.caughtItem ? "已捕獲 · 收爪確認中" : "收爪中 · 準備再次瞄準") : "瞄準字母魚群 · 輕觸海域出爪";
+  const text = isOver ? "本次捕撈結束" : isPaused ? "準備出海 · 等待開始" : isCoolingDown ? "絞盤冷卻中 · 稍後再出爪" : isFreezingRead ? "先讀題與選項 · 聲納定位中" : claw.state === "extending" ? "機械爪出擊中" : claw.state === "retracting" ? (claw.caughtItem ? "已捕獲 · 收爪確認中" : "收爪中 · 準備再次瞄準") : "虛線對準目標時，點海面出爪";
   if (text !== lastLaunchLabel) {
     label.textContent = text; lastLaunchLabel = text;
     document.querySelector(".fishing-app").dataset.claw = claw.state;
@@ -1198,3 +1249,5 @@ function initFishingPresentation() {
     }
   });
 }
+
+if(new URLSearchParams(location.search).get("preview")==="teacher") document.querySelector(".fishing-app").classList.add("teacher-view");
