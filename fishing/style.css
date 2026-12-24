@@ -707,3 +707,36 @@ body { background: #dce9eb; color: #142f40; padding: max(8px, env(safe-area-inse
 .catch-feedback[data-kind=success] small{display:block;color:#93ffdf;font-size:14px;margin-top:4px}
 .catch-feedback[data-kind=success][data-medal=yes]{border-color:#ffdd7f;color:#ffdf80;box-shadow:0 0 0 4px #ffdb662b,0 10px 32px #03244488}
 @media(max-width:600px){.fishing-app .app-footer{gap:3px 12px;font-size:12px;padding:6px}.catch-feedback[data-kind=success]{padding:10px 14px}}
+
+/* Field guide */
+#openBook,#resultBook,#closeBook{min-height:44px;padding:0 15px;border:1px solid #8cece1;border-radius:15px;background:#07354b;color:white;font:bold 15px system-ui;cursor:pointer}
+#openBook{position:absolute;top:10px;left:12px;z-index:7;box-shadow:0 4px 12px #001d3533}
+#openBook:disabled{opacity:.75;cursor:default}
+#fishAlbum{position:fixed;inset:0;margin:auto;width:min(850px,95vw);max-height:90dvh;overflow:auto;overscroll-behavior:contain;border-radius:24px;border:1px solid #73c7ce;background:#062638;color:#eefefe;padding:0 20px 14px;text-align:left;touch-action:pan-y}
+#fishAlbum::backdrop{background:#011729b8}
+#fishAlbum header{position:sticky;top:0;z-index:2;background:#062638;display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid #275366}
+#fishAlbum h2{font-size:22px;margin:0}
+#bookCount{color:#ffdb78}
+#closeBook{margin-left:auto;background:#b1f7e8;color:#07344b}
+#fishAlbum>p{margin:12px 0;color:#c2e4ed;line-height:1.6;font-size:15px}
+#bookGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.specimen{background:radial-gradient(ellipse at 50% 36%,#16677b,#09374b 70%);border:1px solid #357589;padding:12px;border-radius:17px;text-align:center}
+.specimen span{font-weight:bold;color:#9bf3e6;font-size:14px}
+.specimen canvas{display:block;width:100%;max-width:158px;height:auto;margin:auto}
+.specimen strong{font-size:17px}
+.specimen p{color:#c6e3ee;font-size:13px;line-height:1.5;margin:5px 0 0}
+.tier稀有{background:radial-gradient(ellipse at 50% 36%,#784992,#2b2855 76%);border-color:#b396ff}
+.tier稀有 span{color:#f1ceff}
+.tier黃金{background:radial-gradient(ellipse at 50% 36%,#916221,#492c17 76%);border-color:#ffda70}
+.tier黃金 span,.new-species{color:#ffdc79}
+.unknown canvas{filter:brightness(.22) saturate(.6);opacity:.85}
+.new-species{font-size:16px;margin-top:6px}
+@media(max-width:700px){
+ #bookGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ #fishAlbum{padding:0 10px 10px}
+ #fishAlbum h2{font-size:17px}
+ #fishAlbum header{gap:6px;font-size:13px}
+ .specimen{padding:8px}
+ #openBook{left:5px;top:4px;font-size:13px;padding:0 9px}
+}
+.collection-goal{display:grid;align-content:center;border:1px dashed #75cabc;background:#113849;color:#ffdf83}

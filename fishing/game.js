@@ -539,6 +539,7 @@ async function presentNextQuestion() {
   renderBottomOptionCards(currentQuestion.options || []);
 
   // 部署 4 隻選項魚群並啟動「2.5 秒全場靜止讀題期」
+  currentShoal=rollShoal(Math.min(4,(currentQuestion.options || []).length));
   spawnOceanFishesForCurrentQuestion();
   triggerFreezeReadingPhase();
 }
@@ -608,7 +609,7 @@ function spawnOceanFishesForCurrentQuestion() {
       dir: dir,
       speed: 1.1 + Math.random() * 0.35,
       color: getFishColor(i),
-      fishType: ["🐠", "🐟", "🐡", "🐙"][i % 4]
+      kind: currentShoal[i]
     });
   }
 }
@@ -623,7 +624,7 @@ function getFishColor(idx) {
 // ==========================================================================
 
 function triggerClawLaunch() {
-  if (isPaused || isOver || isCoolingDown || isFreezingRead) return;
+  if (album.open || isPaused || isOver || isCoolingDown || isFreezingRead) return;
   if (claw.state === "swinging") {
     claw.state = "extending";
     playClawLaunchSound();
@@ -712,6 +713,7 @@ function handleFishPulledAboard(fish) {
     scoreDisplay.textContent = score;
     syncMissionProgress();
     celebrateDive(gain);
+    enterCatch(fish);
 
     if (answeredCount >= targetQCount) {
       setTimeout(() => {
@@ -942,7 +944,7 @@ function celebrateDive(gain){
   }
 }
 function drawCatchEffects(){
-  if(calmSea.matches)return;
+  if(calmSea.matches){victory=ripple=null;return;}
   const now=performance.now(), c=ctx;
   c.save();
   if(ripple){
@@ -991,6 +993,7 @@ function drawCatchEffects(){
 
 function drawOceanBackground(){
   syncLaunchStatus();
+  document.getElementById("openBook").disabled=!isGameReady || isPaused || isCoolingDown || claw.state!=="swinging" || !!victory;
   if(!viewW||!viewH)return;
   const key=canvas.width+"x"+canvas.height;
   if(key!==reefKey){reef=paintReef(viewW,viewH);reefKey=key;}
@@ -1010,17 +1013,88 @@ function drawOceanBackground(){
   }
   ctx.restore();
 }
+const reefBook = [
+  ["藍潮魚","弧形背鰭，身披藍色波紋。"],
+  ["翡翠魚","三角背鰭像一片綠葉。"],
+  ["蜜橘魚","圓鼓鼓的身體配上短背鰭。"],
+  ["紫帆魚","高高的紫色背鰭像船帆。"],
+  ["極光飛魚","薄荷色長鰭，鰭尖閃著星光。"],
+  ["玫瑰蝶魚","桃紅雙翼，尾端帶著白色斑點。"],
+  ["黃金皇冠魚","金色扇尾，頭頂有三尖皇冠。"]
+];
+const catches = Array(reefBook.length).fill(0);
+const album = document.getElementById("fishAlbum");
+let currentShoal=[];
+function rollShoal(count){
+  const ids=shuffleArray([0,1,2,3]).slice(0,count);
+  if(count)ids[0]=Math.random()<.5?4:5;
+  if(count>1 && Math.random()<.4)ids[1]=6;
+  return shuffleArray(ids);
+}
+function refreshBook(){
+  const total=catches.filter(Boolean).length;
+  const label=total+" / "+reefBook.length;
+  document.getElementById("openBook").textContent="圖鑑 "+label;
+  document.getElementById("resultBook").textContent="查看本局圖鑑　"+label;
+  document.getElementById("bookCount").textContent=total===reefBook.length?"全圖鑑達成！":label+" 種";
+}
+function enterCatch(fish){
+  const id=fish.kind, first=++catches[id]===1;
+  refreshBook();
+  const note=document.createElement("div");
+  note.className="new-species";
+  note.textContent=(first && catches.every(Boolean)?"解鎖珊瑚礁收藏家 · ":first?"首次收錄 · ":"捕獲 · ")+reefBook[id][0]+" × "+catches[id];
+  document.getElementById("catchFeedback").append(note);
+}
+function showBook(){
+  if(!isGameReady || album.open || (!isOver && (isPaused || isCoolingDown || claw.state!=="swinging" || victory)))return;
+  const grid=document.getElementById("bookGrid");
+  grid.replaceChildren();
+  reefBook.forEach(([name,info],kind)=>{
+    const tile=document.createElement("article"), icon=document.createElement("canvas");
+    const tier=kind===6?"黃金":kind>=4?"稀有":"常見";
+    tile.className="specimen tier"+tier+(catches[kind]?"":" unknown");
+    const tag=document.createElement("span"), title=document.createElement("strong"), desc=document.createElement("p");
+    tag.textContent=tier+"　"+(catches[kind]?"× "+catches[kind]:"未收藏");
+    title.textContent=name;
+    desc.textContent=info;
+    icon.width=300;icon.height=164;icon.setAttribute("aria-hidden","true");
+    const pen=icon.getContext("2d");pen.scale(2.45,2.45);
+    drawFish({kind,x:66,y:36,dir:1},pen);
+    tile.append(tag,icon,title,desc);grid.append(tile);
+  });
+  const goal=document.createElement("article");
+  goal.className="specimen collection-goal";
+  const missing=catches.filter(n=>!n).length;
+  const title=document.createElement("strong"),detail=document.createElement("p");
+  title.textContent=missing?"還差 "+missing+" 種":"★ 珊瑚礁收藏家";
+  detail.textContent=missing?"已捕獲 "+catches.reduce((a,b)=>a+b,0)+" 條，集齊 7 種解鎖「珊瑚礁收藏家」。":"全圖鑑達成！本局 7 種魚都收齊了。";
+  goal.append(title,detail);grid.append(goal);
+  album.showModal();album.scrollTop=0;
+}
+document.getElementById("openBook").onclick=showBook;
+document.getElementById("resultBook").onclick=showBook;
+document.getElementById("closeBook").onclick=()=>album.close();
+album.addEventListener("keydown",e=>e.stopPropagation());
+
 const species=[
   ["#91f8ff","#169fee","#1142a3"],
   ["#adffcf","#18c99a","#03665e"],
   ["#fff696","#ffad26","#be461d"],
-  ["#ffc6ff","#ac77fa","#562aae"]
+  ["#ffc6ff","#ac77fa","#562aae"],
+  ["#c6fff3","#2ce5d6","#3565cb"],["#ffd2fa","#f66eaa","#9e278a"],["#ffffca","#ffda37","#b36005"]
 ];
-function drawFish(f){
-  const i=f.optIndex, [hi,mid,lo]=species[i];
-  const focus=document.getElementById("optCard"+i).classList.contains("highlight");
-  const wave=calmSea.matches?0:Math.sin(performance.now()*.009+i);
-  const c=ctx;c.save();c.translate(f.x,f.y);
+function drawFish(f,c=ctx){
+  const i=f.kind, [hi,mid,lo]=species[i];
+  const preview=c!==ctx;
+  const focus=!preview && document.getElementById("optCard"+f.optIndex).classList.contains("highlight");
+  const wave=preview||calmSea.matches?0:Math.sin(performance.now()*.009+i);
+  c.save();c.translate(f.x,f.y);
+  if(i>=4){
+    const aura=c.createRadialGradient(0,0,15,0,0,48);
+    aura.addColorStop(0,i===6?"#ffda46ee":"#dbb4ffcc");aura.addColorStop(1,"#ffffff00");
+    c.fillStyle=aura;c.fillRect(-48,-48,96,96);
+  }
   if(focus){
     c.strokeStyle="#ffed8c";c.lineWidth=3;c.beginPath();c.arc(0,0,45+wave*2,0,7);c.stroke();
     c.fillStyle="#ffed8c";c.fill(new Path2D("M-8 -60H8L0 -50Z"));
@@ -1033,11 +1107,22 @@ function drawFish(f){
   c.save();c.translate(-22,0);c.scale(1+.12*wave,1);
   shape("M2 0Q-12 -19 -27 -19Q-19 0 -27 19Q-12 19 2 0",mid,hi);
   shape("M0 0L-22 -10L-12 0L-22 10Z",lo);c.restore();
-  shape(["M-22 -13Q-6 -40 15 -17Z","M-25 -10L-23 -29Q-3 -25 11 -16Z","M-15 -14Q-16 -38 9 -21Z","M-23 -10Q-24 -39 3 -24L14 -14Z"][i],mid,hi);
+  if(i===4 || i===5){
+    for(const sign of [-1,1]){
+      c.save();c.scale(1,sign);
+      shape(i===4?"M-18 -4L-40 -31Q-8 -31 9 -12Z":"M-20 0Q-53 -34 -22 -30Q-1 -30 10 -8Z",mid,hi);
+      shape("M-16 -9L-30 -25L0 -11Z",hi);c.restore();
+    }
+  }
+  if(i===6){
+    shape("M-19 -18L-23 -33L-10 -26L-4 -38L4 -26L17 -33L14 -18Z","#ffd023","#fff8b5",2);
+    dot(-4,-27,3,"#ff7754");
+  }
+  if(i<4)shape(["M-22 -13Q-6 -40 15 -17Z","M-25 -10L-23 -29Q-3 -25 11 -16Z","M-15 -14Q-16 -38 9 -21Z","M-23 -10Q-24 -39 3 -24L14 -14Z"][i],mid,hi);
   shape("M-20 13Q-13 34 8 18Z",mid,hi);
   const body=c.createLinearGradient(0,-23,0,22);
   body.addColorStop(0,hi);body.addColorStop(.48,mid);body.addColorStop(.84,lo);body.addColorStop(1,hi);
-  const r=[21,18,25,23][i];
+  const r=[21,18,25,23,18,22,21][i];
   c.fillStyle=body;c.beginPath();c.ellipse(2,0,32,r,0,0,7);c.fill();c.strokeStyle="#dfffff";c.lineWidth=1.7;c.stroke();
   c.save();c.clip();
   for(let k=0;k<3;k++){
@@ -1045,10 +1130,18 @@ function drawFish(f){
   }
   c.restore();
   function dot(x,y,r,color){c.fillStyle=color;c.beginPath();c.arc(x,y,r,0,7);c.fill();}
+  if(i>=4){
+    for(let k=0;k<3;k++)dot(-33-k*4,3+k*3,1.7,hi);
+    for(const x of [-38,32]){
+      c.save();c.translate(x,x>0?-22:21);c.scale(1+wave*.18,1+wave*.18);
+      shape("M0 -8L2 -2L7 0L2 2L0 8L-2 2L-7 0L-2 -2Z","#fffbd0");c.restore();
+    }
+  }
   dot(22,-5,7,"white");dot(23,-5,5,"#061d36");dot(24,-7,2,"white");
   c.strokeStyle="#092a44";c.lineWidth=1.8;c.beginPath();c.arc(28,3,5,.2,2.8);c.stroke();
   c.restore();
-  c.translate(-4*f.dir,0);dot(0,0,16,"#fff");dot(0,0,14,lo);
+  if(preview){c.restore();return;}
+  c.translate(-4*f.dir,0);dot(0,0,16,"#fff");dot(0,0,14,species[f.optIndex][2]);
   c.textAlign="center";c.textBaseline="middle";c.fillStyle="white";c.font="900 21px Arial";c.fillText(f.letter,0,1);
   c.restore();
 }
@@ -1101,7 +1194,7 @@ function drawResearchBoat(){
 }
 
 function gameMainLoop() {
-  if (!isPaused && !isOver) {
+  if (!isPaused && !isOver && !album.open) {
     updateFishingPhysics();
     renderScene();
   }
@@ -1124,6 +1217,7 @@ function startNewFishingSession() {
   score = 0;
   streak = 0;
   maxStreak = 0;
+  catches.fill(0); refreshBook();
   ripple=victory=null;
   updateChallenge();
   isPaused = false;
@@ -1159,7 +1253,7 @@ function startNewFishingSession() {
 function startTimer() {
   clearInterval(timerInterval);
   timerInterval = setInterval(() => {
-    if (isPaused) return;
+    if (isPaused || album.open) return;
     remainingSeconds--;
     const m = Math.max(0, Math.floor(remainingSeconds / 60)).toString().padStart(2, "0");
     const s = Math.max(0, remainingSeconds % 60).toString().padStart(2, "0");
