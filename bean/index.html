@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>淘氣豆・生物敲敲研究所</title>
   <link rel="stylesheet" href="style.css?v=9.2">
-  <link rel="stylesheet" href="patch.css?v=2">
+  <link rel="stylesheet" href="patch.css?v=3">
 </head>
 <body>
   <!-- 柔和環境光暈與葉片裝飾 -->
@@ -211,12 +211,13 @@
     <section class="question-card" id="questionCard">
       <div class="question-top">
         <span class="question-kicker"><i></i> 本日觀察任務 · BIOLOGY</span>
-        <span class="time-counter"><strong id="timeSeconds">25</strong><small>SEC</small></span>
+        <span class="time-counter"><strong id="timeSeconds">20</strong><small>SEC</small></span>
       </div>
       <div id="questionText" class="question-text">準備觀察，讓知識探出頭。</div>
       <div class="soft-timer" aria-label="本題時間"><div id="timeFill"></div></div>
       <div class="question-bottom">
         <span id="timeHint" class="time-hint">先讀題，再出手</span>
+        <button type="button" hidden id="readReady">讀完了，開始敲</button>
         <span class="input-hint">點選地洞或答案卡 · 鍵盤 A–D</span>
       </div>
     </section>
@@ -350,6 +351,6 @@
   </div>
 
   <script src="../score-submit-modal.js?v=20261220_v2"></script>
-  <script src="game.js?v=9.6"></script>
+  <script src="game.js?v=9.8"></script>
 </body>
 </html>

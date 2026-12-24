@@ -371,8 +371,8 @@ function hitBurst(hole, label, kind) {
 }
 
 const cfg = {
-  questionMs: 25000,
-  readMs: 2500,
+  questionMs: 20000,
+  readMs: 2000,
   spawnMin: 900,
   spawnMax: 1550,
   visibleMs: 1300,
@@ -590,6 +590,7 @@ function setupKeyboardHotkeys() {
 
 // 綁定 UI 事件
 function bindUI() {
+  $('readReady').addEventListener('click', beginAnswering);
   const nameInput = $('inputName');
   const tip = $('profileErrorTip');
   if (nameInput) {
@@ -821,6 +822,22 @@ async function startGame() {
 }
 
 let spawnsWithoutAnswer = 0;
+let readingMs = 0;
+
+function readingTime(q) {
+  const count = Array.from([q.question, ...q.options.slice(0, 4)].join('').replace(/\s/g, '')).length;
+  return cfg.readMs + 1000 * Math.min(4, Math.ceil(Math.max(0, count - 40) / 20));
+}
+
+function beginAnswering() {
+  if (!readingMs || paused || questionSettled || !locked) return;
+  readingMs = 0;
+  $('readReady').hidden = true;
+  $('timeHint').textContent = '開始！看準正確答案出錘';
+  locked = false;
+  questionStart = performance.now();
+  spawnCharacter();
+}
 
 // 渲染當前題目
 function renderQuestion() {
@@ -864,34 +881,35 @@ function renderQuestion() {
 
   q.options.slice(0, 4).forEach((x, i) => $('answer-' + i).textContent = x);
 
-  $('timeHint').textContent = '觀察時間 · 先讀題，再出手';
-  $('timeSeconds').textContent = '25';
+  readingMs = readingTime(q);
+  $('readReady').hidden = false;
+  $('timeSeconds').textContent = cfg.questionMs / 1000;
+  $('questionCard').classList.toggle('long-read', readingMs > cfg.readMs);
   $('questionCard').classList.remove('time-urgent');
   $('timeFill').style.width = '100%';
   $('statusToast').textContent = '';
 
   questionStart = performance.now();
   tickTimer = setInterval(tick, 200);
-
-  gameDelay(() => {
-    if (idx < pool.length) {
-      locked = false;
-      $('timeHint').textContent = '開始！看準正確答案出錘';
-      scheduleSpawn(100);
-    }
-  }, cfg.readMs);
+  tick();
 }
 
 function tick() {
   if (paused || questionSettled) return;
   const elapsed = performance.now() - questionStart;
+  if (readingMs) {
+    const left = Math.ceil((readingMs - elapsed) / 1000);
+    if (left <= 0) beginAnswering();
+    else $('timeHint').textContent = '讀題中 · ' + left + ' 秒後出豆';
+    return;
+  }
   const remain = Math.max(0, 1 - elapsed / cfg.questionMs);
   $('timeFill').style.width = (remain * 100) + '%';
   $('timeSeconds').textContent = Math.ceil(Math.max(0, cfg.questionMs - elapsed) / 1000);
   $('questionCard').classList.toggle('time-urgent', remain < .28);
 
-  if (elapsed > 18000 && elapsed < 22000) $('timeHint').textContent = '⏰ 時間快到了';
-  else if (elapsed >= 22000) $('timeHint').textContent = '💡 再看一次關鍵字';
+  if (elapsed >= cfg.questionMs - 6000 && elapsed < cfg.questionMs - 3000) $('timeHint').textContent = '⏰ 時間快到了';
+  else if (elapsed >= cfg.questionMs - 3000) $('timeHint').textContent = '💡 再看一次關鍵字';
 
   if (elapsed >= cfg.questionMs) timeoutQuestion();
 }
@@ -1242,6 +1260,8 @@ function resetToStart() {
 }
 
 function clearTimers() {
+  readingMs = 0;
+  $('readReady').hidden = true;
   cancelDelay(spawnTimer);
   cancelDelay(hideTimer);
   clearInterval(tickTimer);

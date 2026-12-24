@@ -103,3 +103,21 @@
  .character-slot .toy {width:94px;height:94px;margin:24px 0 0 -2px}
 }
 .mascot.toy::before,.mascot.toy::after {content:none;display:none}
+
+#readReady:not([hidden]) {
+ border:0;border-radius:12px;background:#106a57;color:white;
+ font:700 15px/1.2 system-ui;padding:11px 16px;cursor:pointer;
+}
+#readReady:not([hidden]) + .input-hint {display:none}
+.question-bottom {min-height:40px;flex-wrap:wrap;gap:4px}
+.answers .answer-card {min-width:0;overflow-wrap:anywhere}
+@media(min-width:701px) and (max-height:850px) {
+ .game-shell:has(.long-read) {gap:7px}
+ .question-card.long-read {padding-block:8px}
+ .long-read .question-text {min-height:0}
+ .long-read + .answers .answer-card {padding:8px 10px;min-height:54px;gap:7px}
+ .game-shell:has(.long-read) .arena-title {margin-bottom:2px}
+}
+@media(max-width:480px){
+ #readReady:not([hidden]) {font-size:14px;padding-inline:9px}
+}
