@@ -1,3 +1,4 @@
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 ﻿/**
  * 🧬 《生物星際大逃亡：逃離黑洞》核心控制器 V5.1 (三明治終極標準模組版)
  * 1. 課堂派卷守門員 + 純數字 701~710 / 01~35 + 誠信公約開局
@@ -254,7 +255,7 @@ function initSpaceCanvas() {
     }
     lastVisualTime = timestamp;
 
-    if (paused || document.hidden || phase === 'ended') {
+    if (reduced.matches || paused || document.hidden || phase === 'ended') {
       animFrameId = requestAnimationFrame(loop);
       return;
     }
@@ -387,20 +388,21 @@ function setAnswers(enabled) {
   }
 }
 
-function effect(kind) {
+function effect(kind, message) {
   const fx = $('flightEffects');
   if (!fx) return;
   fx.className = 'flight-effects ' + kind;
-  fx.textContent = kind === 'boost' ? '✦　曲速推進　🚀　✦' :
+  fx.textContent = message || (kind === 'boost' ? '✦　曲速推進　🚀　✦' :
                    kind === 'shield' ? '🛡️ 護盾吸收衝擊' :
                    kind === 'emergency' ? '⚠️ 應急超空間防護罩啟動！' :
-                   kind === 'victory' ? '✦　躍遷成功　✦' : '⚡ 推進器受損';
+                   kind === 'victory' ? '✦　躍遷成功　✦' : '推進器受損');
+  if (kind === 'boost' && !reduced.matches) $('shipIcon').animate([{filter:'brightness(2) drop-shadow(-20px 0 8px cyan)'},{filter:'brightness(1)'}],420);
   fx.getAnimations().forEach(a => a.cancel());
   fx.animate([
-    { opacity: 0, transform: 'scale(0.85)' },
-    { opacity: 1, offset: 0.25 },
-    { opacity: 0, transform: 'scale(1.15)' }
-  ], { duration: 800 });
+    { opacity: 0, transform: 'none' },
+    { opacity: 1, offset: 0.12 }, { opacity: 1, offset: 0.68 },
+    { opacity: 0, transform: 'none' }
+  ], { duration: 1050 });
 }
 
 // 🚀 開局核心：由身分驗證公約一鍵啟動
@@ -524,11 +526,13 @@ function renderQuestion() {
 
   currentQuestionErrors = 0; // 換新題目時重置當前題錯誤累計
   const q = roundQuestions[currentIndex];
-  $('qText').textContent = `${currentIndex + 1} / ${roundQuestions.length}　${q.question}`;
+  $('ordinal').textContent = '第 ' + (currentIndex+1) + ' 題　/　共 ' + roundQuestions.length + ' 題';
+  $('qText').textContent = q.question;
 
   for (let i = 0; i < 4; i++) {
     const btn = $('btn' + i);
     if (i < q.options.length) {
+      btn.classList.remove('hit');
       btn.hidden = false;
       btn.disabled = false;
       btn.style.opacity = '1';
@@ -596,19 +600,20 @@ function handleSelect(choiceIdx) {
     if (!answeredWrong.has(qKey)) {
       firstCorrect++;
     }
+    $('btn'+choiceIdx).classList.add('hit');
     streak++;
 
     // 認真同學連擊獎勵：連對 2 題以上啟動曲速增壓
     if (streak >= 3) {
-      effect('boost');
+      effect('boost', streak + ' 連擊　曲速增壓');
       playTone(880, 'sine', 0.15, 0, 0.12);
       playTone(1174, 'sine', 0.2, 0.1, 0.14);
     } else if (streak % 2 === 0) {
       shields = Math.min(2, shields + 1);
-      effect('shield');
+      effect('shield', '連對 2 題　護盾啟動');
       playShieldSound();
     } else {
-      effect('boost');
+      effect('boost', '答對了　曲速推進');
       playBoostSound();
     }
 
@@ -647,6 +652,7 @@ function handleSelect(choiceIdx) {
     triggerScreenShake();
 
     // 扣除護盾或氧氣
+    const absorbed = shields > 0;
     if (shields > 0) {
       shields--;
       effect('shield');
@@ -672,7 +678,7 @@ function handleSelect(choiceIdx) {
 
     // 階梯一：第一次答錯 -> 輕微震動，扣除該選項，0.5秒防連點解鎖，讓學生重新思考
     if (currentQuestionErrors === 1) {
-      effect('damage');
+      effect(absorbed ? 'shield' : 'damage', absorbed ? '護盾抵擋　再試一次' : '再想想　已排除一項');
       $('lblShipName').textContent = "⚠️ 推進器輕微過熱 (警告 1/3)！請重新審題";
       isLocked = true;
       setTimeout(() => {
@@ -682,7 +688,7 @@ function handleSelect(choiceIdx) {
     }
     // 階梯二：第二次答錯 -> 黃色預警，黑洞逼近，提示即將冷卻
     else if (currentQuestionErrors === 2) {
-      effect('damage');
+      effect(absorbed ? 'shield' : 'damage', absorbed ? '護盾抵擋　再試一次' : '再想想　已排除一項');
       $('lblShipName').textContent = "🚨 推進器達 85% 警戒 (警告 2/3)！再錯將強制散熱";
       isLocked = true;
       setTimeout(() => {
@@ -700,7 +706,7 @@ function handleSelect(choiceIdx) {
 
 function updateUI() {
   $('progressBar').style.width = shipProgress + '%';
-  $('shipIcon').style.left = Math.min(96, Math.max(2, shipProgress)) + '%';
+  $('shipIcon').style.left = 'min(' + Math.max(2, shipProgress) + '%, 100% - min(7.5%, 66px))';
 
   $('blackholeBar').style.width = blackholeProgress + '%';
   $('blackholeIcon').style.left = Math.min(94, Math.max(2, blackholeProgress)) + '%';
@@ -710,7 +716,8 @@ function updateUI() {
   $('lblOxygen').textContent = `維生氧氣：${oxygen}%`;
 
   const safeDist = Math.max(0, Math.round(shipProgress - blackholeProgress));
-  $('lblDistance').textContent = `🚀 躍遷進度: ${currentIndex} / ${roundQuestions.length} 題 ｜ ⚫ 黑洞安全距離: ${safeDist}`;
+  $('lblDistance').textContent = '已通過 ' + currentIndex + ' / ' + roundQuestions.length + '　｜　安全距離 ' + safeDist;
+  $('goal').textContent = streak === 0 ? '連對 2 題取得護盾' : streak === 1 ? '再答對 1 題取得護盾' : streak === 2 ? '再答對 1 題啟動曲速增壓' : streak + ' 連擊　曲速增壓中';
 
   const danger = phase === 'playing' && safeDist <= 15;
   $('criticalAlert').classList.toggle('danger-flash', danger);

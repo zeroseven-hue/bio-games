@@ -881,3 +881,78 @@ main {
   .review-table th, .review-table td { padding: 8px 10px; font-size: 13px; }
   .track-label-row { font-size: 12px; }
 }
+
+/* 方舟號 • 舷窗 */
+#spaceCanvas{opacity:.32}
+#gameHeader,#gameMain{width:min(100%,1180px);margin:auto;flex:none;padding:12px clamp(12px,3vw,38px)}
+#gameHeader{margin:0 auto;background:transparent;border:0;box-shadow:none;gap:4px}
+#gameMain{margin:0 auto;gap:12px;padding-top:0;padding-bottom:26px}
+#lblUnit{background:none;border:0;color:white;font-size:clamp(18px,2vw,25px);letter-spacing:.06em;padding:0}
+#lblShipName,.unit-info{color:#ade8ff}
+#gameHeader .btn-tool{border:1px solid #39496a;border-radius:12px;background:#131f39;min-height:44px;padding:6px 13px}
+#gameHeader .btn-tool:hover{background:#28456c}
+#lblOxygen{background:#0e323a;color:#80ffdc;border:1px solid #23645f}
+.track-label-row{color:#d7e5ff;font-size:15px;font-variant-numeric:tabular-nums}
+.track{height:clamp(108px,19vh,188px);border-radius:20px;border:1px solid #495e98;
+background:url(orbit.svg) center/100% 100%,radial-gradient(ellipse at 75% 110%,#255da6,transparent 55%),linear-gradient(162deg,#281747,#080f29 42%,#493677 61%,#132149 78%);
+box-shadow:inset 0 0 28px #030620aa,0 8px 32px #03061766}
+.track:before{content:"";position:absolute;inset:50% 0 auto;height:1px;background:repeating-linear-gradient(90deg,#defbff80 0 7px,transparent 7px 16px)}
+.track .progress-bar,.track .blackhole-bar{position:absolute;top:calc(50% - 2px);height:4px;opacity:1}
+.track .progress-bar{background:linear-gradient(90deg,transparent,#00beff,#fff);box-shadow:0 0 14px #43defa}
+.track .blackhole-bar{background:#ff8053;box-shadow:0 0 24px #ff5a27}
+#shipIcon{width:clamp(66px,11vw,132px);height:auto;z-index:9;filter:drop-shadow(-6px 2px 6px #1293ff99)}
+#shipIcon svg{display:block}
+#blackholeIcon{width:clamp(48px,7vw,86px);height:auto;aspect-ratio:1;filter:none;transform:translate(-36%,-50%) rotate(-15deg)}
+.gravity-core{width:88%;height:88%;background:radial-gradient(circle at 45% 55%,#02000b 56%,#380e24 67%,#ff8a37 70%);box-shadow:0 0 2px 2px #ffffdc,0 0 7px 4px #ffa240,0 0 22px 9px #ff532d,0 0 50px 21px #fa3b3166}
+.gravity-core:after,.gravity-core:before{content:"";position:absolute;inset:43% -47%;transform:none;border-radius:50%;border:2px solid #fffccc;border-top-color:transparent;box-shadow:0 4px 4px #fff4ac,0 7px 9px #ff6200}
+.gravity-core:before{inset:38% -36%;opacity:.7}
+#criticalAlert.danger-flash{animation:none;box-shadow:inset 0 0 32px #ff543626}
+#warningBanner{animation:none;background:#401926;border:0;color:#ffbc9d;padding:5px 8px}
+#gameHeader{padding-bottom:42px;position:relative}
+#warningBanner{position:absolute;bottom:8px;align-self:center}
+.signal{display:flex;align-items:center;justify-content:space-between;gap:6px;font-weight:700;color:#ffda86;font-size:16px}
+.signal b{color:#7eeaff;letter-spacing:.04em}
+#qText{margin:0;min-height:clamp(96px,16vh,170px);background:linear-gradient(115deg,#1b3054f7,#101a36fa 50%,#201f43f7);border:1px solid #526995;border-radius:20px;box-shadow:inset 0 2px #a7d8ff22,0 10px 24px #0003;font-weight:750;font-size:clamp(21px,2.3vw,31px);text-wrap:pretty;overflow-wrap:anywhere}
+.options-grid{min-height:0;gap:16px}
+.opt-0{--tone:#ff849d;--deep:#79213e}
+.opt-1{--tone:#71d6ff;--deep:#104d96}
+.opt-2{--tone:#ffda77;--deep:#834110}
+.opt-3{--tone:#65f4ca;--deep:#066356}
+.options-grid .btn-opt{min-width:0;min-height:clamp(80px,13vh,146px);border:1px solid color-mix(in srgb,var(--tone) 59%,#172443);border-radius:18px;background:linear-gradient(115deg,var(--deep),#101931 130%);box-shadow:inset 0 2px #ffffff17,0 4px 0 #040817,0 6px 16px #0004;font-size:clamp(18px,2vw,26px);gap:18px;overflow-wrap:anywhere}
+.opt-prefix{display:grid;place-items:center;flex:0 0 48px;height:48px;border-radius:15px;color:var(--tone);background:#060d2380;border:1px solid #ffffff30;text-shadow:0 0 14px currentColor}
+@media(hover:hover){.options-grid .btn-opt:enabled:hover{border-color:var(--tone);transform:translateY(-3px);box-shadow:0 4px 0 var(--tone)}}
+.options-grid .btn-opt.hit{outline:3px solid #89ffdc;box-shadow:0 0 24px #34ffba66}
+.hit .opt-prefix{font-size:0}
+.hit .opt-prefix:before{content:"✓";font-size:28px;color:#9fffe3}
+#flightEffects{position:absolute;top:7%;font-size:clamp(15px,2vw,23px);text-shadow:0 2px 5px #000,0 0 9px #090d22}
+@media(max-height:720px),(max-width:760px){
+ #gameHeader{gap:2px;padding-top:6px;padding-bottom:38px}
+ .track{height:98px}
+ #qText{min-height:80px;padding:12px}
+ .options-grid .btn-opt{min-height:67px;padding:10px 12px;gap:10px}
+ .opt-prefix{flex-basis:38px;height:38px;border-radius:11px}
+ #gameMain,.options-grid{gap:10px}
+}
+@media(max-width:760px){
+ .header-tools{width:100%;justify-content:space-between;gap:3px}
+ #gameHeader .btn-tool,#lblOxygen,.header-shields{padding:4px 6px;font-size:13px}
+ .track-label-row,.signal,.unit-info,#lblShipName{font-size:13px}
+ .track-label-row span:first-child{display:none}
+ .track{background-size:155% 100%,cover,cover;background-position:right center}
+ #qText{font-size:19px}
+ #warningBanner{font-size:12px}
+}
+@media(prefers-reduced-motion:reduce){
+ #gameBody.shake,#gameHeader *,#gameHeader *:after,#gameMain *,#cooldownModal{animation:none!important;transition:none!important}
+}
+#gameBody #bgsTeacherPreviewBanner{position:relative!important;top:auto!important;right:auto!important;order:-1;align-self:center;padding:0 12px!important;margin-top:3px}
+#bgsTeacherPreviewBanner button{min-height:32px}
+#shipIcon{left:15%;max-width:15%;margin-left:0}
+#blackholeIcon{left:2%;max-width:11%}
+#gameMain{max-width:1180px}
+#gameHeader:has(#warningBanner.hidden){padding-bottom:14px}
+#gameBody:has(#bgsTeacherPreviewBanner) .track{height:clamp(90px,16vh,160px)}
+@media(max-width:600px){#shipIcon{margin-left:0}.track-label-row{justify-content:center}.unit-bar{gap:4px}}
+@media(max-width:760px){
+ #gameBody:has(#bgsTeacherPreviewBanner) .track,.track{height:98px;background-size:auto 100%,cover,cover;background-position:right center}
+}

@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>生物星際大逃亡：逃離黑洞 (Bio-Blackhole Escape)</title>
-  <link rel="stylesheet" href="style.css?v=5.2">
+  <link rel="stylesheet" href="style.css?v=6.0">
 </head>
 <body id="gameBody">
 
@@ -32,25 +32,30 @@
       <div class="unit-info" id="unitInfoText">🌱 任務單元：準備啟航</div>
       <div class="header-shields" id="lblShields">🛡️ 能量護盾：0</div>
     </div>
-    
+
     <div class="track-container">
       <div class="track-label-row">
-        <span>⚫ 黑洞引力逼近進度</span>
+        <span>逃離黑洞　 /　答對就加速</span>
         <span id="lblDistance">🚀 躍遷進度: 0 / 12 題 ｜ ⚫ 黑洞安全距離: 100</span>
       </div>
-      <div class="track">
+      <div class="track"><div id="flightEffects" class="flight-effects" aria-hidden="true"></div>
         <!-- 飛船躍遷進度亮條 -->
         <div class="progress-bar" id="progressBar"></div>
         <!-- 黑洞逼近暗紅條 -->
         <div class="blackhole-bar" id="blackholeBar"></div>
         <!-- 圖示定位 -->
         <div class="ship-icon" id="shipIcon" aria-label="方舟號">
-          <svg viewBox="0 0 100 60" width="66" height="40" aria-hidden="true">
-            <path d="M20 24L0 30L20 36" fill="#67e8f9"/>
-            <path d="M25 15L65 22L95 30L65 38L25 45L35 30Z" fill="#d7f5ff" stroke="#2983a3" stroke-width="2"/>
-            <path d="M40 23L55 8L62 24M40 37L55 52L62 36" fill="#38bdf8"/>
-            <ellipse cx="68" cy="30" rx="10" ry="5" fill="#155e75"/>
-          </svg>
+          <svg viewBox="0 0 160 92" width="100%" aria-hidden="true">
+<defs>
+<linearGradient id="hull" x2="0" y2="1"><stop stop-color="#68aaff"/><stop offset=".4" stop-color="white"/><stop offset=".53" stop-color="#dbf7ff"/><stop offset=".54" stop-color="#7598d2"/><stop offset="1" stop-color="#152d66"/></linearGradient>
+<linearGradient id="jet"><stop stop-color="#116cff" stop-opacity="0"/><stop offset=".65" stop-color="#03eeff"/><stop offset="1" stop-color="white"/></linearGradient>
+<g id="wing"><path d="M98 38 52 6 34 5 54 34Z" fill="url(#hull)"/><path d="M43 9 55 11 78 29 56 25" fill="#1760bc"/><path d="M9 25 47 19V31Z" fill="url(#jet)"/><path d="M42 19H69L95 31 43 32Z" fill="url(#hull)"/><path d="M48 19V31" stroke="#ff8c34" stroke-width="5"/></g>
+</defs>
+<use href="#wing"/><use href="#wing" transform="translate(0 92) scale(1 -1)"/>
+<path d="M0 46 60 34V58Z" fill="url(#jet)"/><path d="M48 35 96 29Q123 29 158 46 123 63 96 63L48 57Z" fill="url(#hull)" stroke="#b6eeff"/>
+<path d="M92 44Q100 24 130 42L115 48Z" fill="#092650" stroke="#559dd8"/><path d="M100 39Q108 32 121 39L108 40Z" fill="#55faff"/>
+<path d="M54 39H88L73 48H54" fill="#194275"/><path d="M57 43H76" stroke="#43faff" stroke-width="3"/><path d="M137 41 155 46 136 51" fill="#ff8037"/>
+</svg>
         </div>
         <div class="blackhole-icon" id="blackholeIcon" aria-label="黑洞">
           <span class="gravity-core"></span>
@@ -60,12 +65,12 @@
 
     <!-- 臨界警報橫幅 -->
     <div class="warning-banner hidden" id="warningBanner">
-      ⚠️ 警告：黑洞引力臨近！速速答對題目發動曲速推進（Warp Drive）！
+      黑洞逼近　·　看清題目，答對就能拉開距離
     </div>
   </header>
 
   <!-- 飛行即時特效提示 (推進/受損/護盾) -->
-  <div id="flightEffects" class="flight-effects" aria-hidden="true"></div>
+
 
   <!-- 🚨 推進器強制散熱 HUD 覆蓋層 (同一題錯 3 次時觸發) -->
   <div id="cooldownModal" class="overlay-cooldown">
@@ -87,6 +92,7 @@
 
   <!-- 主答題操作區 -->
   <main id="gameMain">
+    <div class="signal"><b id="ordinal">任務準備中</b><span id="goal">連對 2 題取得護盾</span></div>
     <div class="question-box" id="qText">正在連結中央生物數據庫...</div>
     <div class="options-grid">
       <button class="btn-opt opt-0" id="btn0"><span class="opt-prefix">▲</span> <span class="opt-text">選項 1</span></button>
@@ -102,7 +108,7 @@
       <h1 id="endTitle" class="end-title-success">🎉 躍遷成功！成功逃離黑洞引力圈</h1>
       <div id="missionRank" class="mission-rank"></div>
       <p id="endSubtitle">逃亡任務完成！以下為本次星際答題黑盒子紀錄：</p>
-      
+
       <div class="modal-actions-row">
         <button id="btnSubmitScoreGas" class="btn-action" style="background:linear-gradient(135deg, #0284c7, #0369a1); color:white; font-weight:800;" onclick="triggerBlackholeGasSubmit()">🚀 查看結算與交卷檢核</button>
         <button id="btnCopyCert" class="btn-action btn-gold">📋 複製學習紀錄</button>
@@ -129,6 +135,6 @@
 
   <!-- 核心中介模組與遊戲邏輯 -->
   <script src="../score-submit-modal.js?v=20261220_v2"></script>
-  <script src="game.js?v=5.2"></script>
+  <script src="game.js?v=6.0"></script>
 </body>
 </html>
