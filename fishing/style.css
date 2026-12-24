@@ -699,3 +699,11 @@ body { background: #dce9eb; color: #142f40; padding: max(8px, env(safe-area-inse
 .fishing-app .ocean-caption span:last-child{display:none}
 }
 .fishing-app .ocean-caption span{background:#023652aa;padding:5px 9px;border-radius:16px}
+
+.fishing-app .app-footer{display:flex;align-items:center;justify-content:center;gap:8px 26px;flex-wrap:wrap;background:#06273c;color:#edfcff;font-size:14px;font-weight:700;line-height:1.4;height:auto;padding:9px 8px}
+#bestDive{color:#ffda76}
+#diveSummary{margin:10px auto;color:#ffda76;background:#07334a;border-radius:14px;padding:10px}
+.catch-feedback[data-kind=success]{background:linear-gradient(145deg,#084a5b,#03223e);border:2px solid #68ffe9;color:#fff;border-radius:20px;padding:15px 24px;font-size:clamp(17px,2.1vw,26px);box-shadow:0 10px 28px #011e4266;line-height:1.4}
+.catch-feedback[data-kind=success] small{display:block;color:#93ffdf;font-size:14px;margin-top:4px}
+.catch-feedback[data-kind=success][data-medal=yes]{border-color:#ffdd7f;color:#ffdf80;box-shadow:0 0 0 4px #ffdb662b,0 10px 32px #03244488}
+@media(max-width:600px){.fishing-app .app-footer{gap:3px 12px;font-size:12px;padding:6px}.catch-feedback[data-kind=success]{padding:10px 14px}}

@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>生物大釣手：黃金深海大捕撈 - Bio-Fishing</title>
-  <link rel="stylesheet" href="style.css?v=reef6">
+  <link rel="stylesheet" href="style.css?v=catch7">
 </head>
 <body>
   <div class="fishing-app">
@@ -128,7 +128,7 @@
 
     <!-- 底部資訊條 -->
     <footer class="app-footer">
-      <span>操作順序：讀題 → 對照 A / B / C / D → 瞄準魚群 → 輕觸海域出爪</span>
+      <span id="challengeRail"></span><strong id="bestDive"></strong>
     </footer>
 
     <!-- ==================== 彈窗面板 ==================== -->
@@ -161,6 +161,7 @@
     <div class="modal-backdrop hidden" id="idModal">
       <div class="modal-card id-card">
         <h2>🚢 探險返航結算！</h2>
+        <div id="diveSummary"></div>
         <p style="margin: 8px 0; color: #94a3b8;">時間到！請輸入班級與組別（或個人座號）領取榮譽證書：</p>
         <div class="input-fields-col">
           <input type="text" id="classInput" placeholder="班級 (例: 701)" maxlength="6">
@@ -208,6 +209,6 @@
   </div>
 
   <script src="../score-submit-modal.js?v=20261220_v2"></script>
-  <script src="game.js?v=reef6"></script>
+  <script src="game.js?v=catch7"></script>
 </body>
 </html>

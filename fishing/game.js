@@ -533,6 +533,7 @@ async function presentNextQuestion() {
   });
   questionStem.innerHTML = stemText;
   syncMissionProgress();
+  updateChallenge();
 
   // 渲染底部四選一選項卡片 (完全不縮寫截斷，全字顯示)
   renderBottomOptionCards(currentQuestion.options || []);
@@ -655,6 +656,7 @@ function updateFishingPhysics() {
       if (dist < f.radius + 18) {
         // 磁吸鎖定目標
         claw.caughtItem = f;
+        ripple={x:tipX,y:tipY,time:performance.now()};
         claw.state = "retracting";
         oceanFishes.splice(i, 1); // 脫離群體
         break;
@@ -709,7 +711,7 @@ function handleFishPulledAboard(fish) {
     streakBadge.textContent = `🔥 連對 x${streak}`;
     scoreDisplay.textContent = score;
     syncMissionProgress();
-    showCatchFeedback(answeredCount >= targetQCount ? "研究任務完成！" : "捕撈成功 · +" + gain, "success");
+    celebrateDive(gain);
 
     if (answeredCount >= targetQCount) {
       setTimeout(() => {
@@ -732,6 +734,7 @@ function handleFishPulledAboard(fish) {
     }
     playFishEscapeSound();
     streak = 0;
+    updateChallenge();
     streakBadge.classList.add("hidden");
 
     // 取得本題正確解答資訊
@@ -821,6 +824,7 @@ function renderScene() {
 
   // 1. 繪製深海背景微光
   drawOceanBackground();
+  drawCatchEffects();
 
   // 2. 繪製水中魚群與選項氣泡
   oceanFishes.forEach(f => { drawFish(f); });
@@ -908,6 +912,83 @@ function paintReef(w,h) {
   }
   return plate;
 }
+const ranks = [[2,"珊瑚新星"],[3,"追浪高手"],[5,"深海獵手"],[8,"海洋領航員"],[10,"傳奇船長"]];
+let ripple=null, victory=null;
+function updateChallenge(){
+  const rail=document.getElementById("challengeRail");
+  const next=ranks.find(([n])=>n>streak && n<=targetQCount-answeredCount+streak);
+  const best=ranks.filter(([n])=>n<=maxStreak).pop();
+  const goal=next ? "再答對 "+(next[0]-streak)+" 題解鎖「"+next[1]+"」" :
+    streak>=10 ? "挑戰更高連對紀錄" : "挑戰連對到最後";
+  rail.textContent="連對 "+streak+" 題　"+goal;
+  document.getElementById("bestDive").textContent=best?"★ "+best[1]+" · 最佳 "+maxStreak+" 連對":"最佳 "+maxStreak+" 連對";
+  document.getElementById("diveSummary").textContent=(best?"★ "+best[1]+"　":"")+"最高連對 "+maxStreak+" 題";
+}
+function celebrateDive(gain){
+  updateChallenge();
+  const medal=ranks.find(([n])=>n===streak);
+  victory={time:performance.now(),medal:!!medal};
+  const title=medal?"★ 解鎖「"+medal[1]+"」":streak>1?streak+" 連對！":"答對了！";
+  showCatchFeedback(title+"　+"+gain+" 分","success");
+  const box=document.getElementById("catchFeedback");
+  box.dataset.medal=medal?"yes":"no";
+  const detail=document.createElement("small");
+  detail.textContent=(answeredCount>=targetQCount?"任務完成 · ":"")+
+    (gain>15?"基本 15 分 ＋ 連對獎勵 "+(gain-15)+" 分":"再接再厲，挑戰連對！");
+  box.append(detail);
+  if(!calmSea.matches && box.animate){
+    box.animate([{scale:".84",opacity:0},{scale:"1.06",opacity:1,offset:.65},{scale:"1"}],{duration:310});
+    scoreDisplay.parentElement.animate([{transform:"scale(1)"},{transform:"scale(1.14)",background:"#ffdb61"},{transform:"scale(1)"}],420);
+  }
+}
+function drawCatchEffects(){
+  if(calmSea.matches)return;
+  const now=performance.now(), c=ctx;
+  c.save();
+  if(ripple){
+    const u=(now-ripple.time)/640;
+    if(u>=1)ripple=null;
+    else{
+      c.save();c.translate(ripple.x,ripple.y);c.globalAlpha=1-u;
+      for(let i=0;i<16;i++){
+        const a=i*2.4,r=26+(55+i%4*13)*Math.sqrt(u);
+        c.strokeStyle=i%2?"#eaffff":"#5cf8ff";c.lineWidth=2;
+        c.beginPath();c.arc(r*Math.cos(a),r*Math.sin(a)-24*u,2+i%5,0,7);c.stroke();
+      }
+      c.lineWidth=4*(1-u);c.beginPath();c.arc(0,0,26+72*u,0,7);c.stroke();c.restore();
+    }
+  }
+  if(claw.caughtItem){
+    c.save();c.translate(claw.originX,claw.originY);c.rotate(-claw.angle);
+    for(let i=0;i<12;i++){
+      const t=(now/450+i/12)%1;
+      c.globalAlpha=1-t;c.fillStyle="#bfffff";c.beginPath();
+      c.arc(Math.sin(i*12.1)*(16+t*18),claw.length+22+92*t,1+4*(1-t),0,7);c.fill();
+    }
+    c.restore();
+  }
+  if(victory){
+    const t=(now-victory.time)/1450;
+    if(t>=1)victory=null;
+    else for(let i=0;i<(victory.medal?44:22);i++){
+      const a=i*2.4,r=(.12+.34*(i%9)/8)*(1-(1-t)**4);
+      c.save();c.globalAlpha=Math.min(1,2*(1-t));
+      c.translate(viewW*(.5+Math.cos(a)*r),viewH*(.25+Math.sin(a)*r*.62+t*t*.65));
+      c.rotate(a+t*6);c.fillStyle=["#fff7bd","#ffca40","#7effed","#ff997f"][i%4];
+      if(i%3)c.fillRect(-2,-5,4,10);
+      else{
+        c.beginPath();
+        for(let j=0;j<10;j++){
+          const size=j%2?4:10;c.lineTo(size*Math.cos(j*Math.PI/5),size*Math.sin(j*Math.PI/5));
+        }
+        c.fill();
+      }
+      c.restore();
+    }
+  }
+  c.restore();
+}
+
 function drawOceanBackground(){
   syncLaunchStatus();
   if(!viewW||!viewH)return;
@@ -986,10 +1067,11 @@ function drawMechanicalClaw() {
   ctx.stroke();
 
   // 鋼爪本體
+
   ctx.save();
   ctx.translate(tipX, tipY);
   ctx.rotate(-claw.angle);
-
+  if(claw.caughtItem) ctx.translate(0,-26);
   ctx.fillStyle = "#94a3b8";
   ctx.fillRect(-6, -4, 12, 8);
 
@@ -1042,6 +1124,8 @@ function startNewFishingSession() {
   score = 0;
   streak = 0;
   maxStreak = 0;
+  ripple=victory=null;
+  updateChallenge();
   isPaused = false;
   isOver = false;
   isCoolingDown = false;
