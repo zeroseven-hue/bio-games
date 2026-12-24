@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>生物大釣手：黃金深海大捕撈 - Bio-Fishing</title>
-  <link rel="stylesheet" href="style.css?v=abyss9">
+  <link rel="stylesheet" href="style.css?v=rig10">
 </head>
 <body>
   <div class="fishing-app">
@@ -107,7 +107,13 @@
 
     <!-- 🎯 底部四選一試題選項卡片看板 (完全不截斷選項文字，與海中 A/B/C/D 魚群一一對應) -->
     <section class="fishing-options-tray" id="fishingOptionsTray" aria-label="答案對照面板">
-      <div class="options-heading"><strong>答案對照</strong><span>點選答案，追蹤同字母的魚</span></div>
+      <div id="rig" class="options-heading" data-level="1">
+        <strong id="rigLevel">Lv.1 機械爪</strong>
+        <button id="slowSkill" type="button" disabled aria-pressed="false" title="每連對兩題獲得一次，放慢機械爪和魚群，出爪後消耗">緩速 ×0</button>
+        <button id="pierceCell" type="button" disabled aria-pressed="false" title="每連對三題獲得一顆電池，進入海溝後可充能，答對破兩層盾">破盾 ×0</button>
+        <span id="rigHint" role="status"></span>
+      </div>
+
       <div class="opt-card opt-card-a" id="optCard0" data-index="0" role="button" tabindex="0" aria-label="標記選項 A" aria-describedby="optText0">
         <span class="opt-badge badge-a">A</span>
         <span class="opt-content" id="optText0">載入選項 A...</span>
@@ -211,10 +217,10 @@
 <dialog id="fishAlbum" aria-labelledby="bookHeading">
   <header><h2 id="bookHeading">海域圖鑑</h2><b id="bookCount"></b><button type="button" id="closeBook" autofocus>關閉 ×</button></header>
   <p>答對就能收藏這條魚。每題有一條稀有魚，另有 40% 機會出現黃金魚。稀有度與答案、分數無關。</p>
-  <div id="routeMap"></div><div id="bookGrid"></div>
+  <p>連對 2 題加快收爪，4 題加快出爪。每連對 2 題補充緩速（上限 3 次），每連對 3 題獲得破盾電池（上限 2 顆）。進入海溝後，點破盾再答對可擊破兩層。剩 3 層時魚群加速。</p><div id="routeMap"></div><div id="bookGrid"></div>
   <p>本局限定的原創魚種。加碼可繼續收集，重新開局或重新整理會清空。</p>
 </dialog>
   <script src="../score-submit-modal.js?v=20261220_v2"></script>
-  <script src="game.js?v=abyss9"></script>
+  <script src="game.js?v=rig10"></script>
 </body>
 </html>

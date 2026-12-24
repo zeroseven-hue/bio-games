@@ -626,6 +626,8 @@ function getFishColor(idx) {
 function triggerClawLaunch() {
   if (album.open || isPaused || isOver || isCoolingDown || isFreezingRead) return;
   if (claw.state === "swinging") {
+    rig.flight=rig.aim;
+    if(rig.aim){rig.slow--;rig.aim=false;paintRig();}
     claw.state = "extending";
     playClawLaunchSound();
   }
@@ -634,14 +636,14 @@ function triggerClawLaunch() {
 function updateFishingPhysics() {
   // 1. 吊爪擺盪 (靜止讀題時暫停)
   if (claw.state === "swinging" && !isFreezingRead) {
-    claw.angle += SWING_SPEED * claw.angleDir;
+    claw.angle += SWING_SPEED * claw.angleDir * (rig.aim ? 0.48 : 1);
     if (claw.angle > ANGLE_MAX) { claw.angle = ANGLE_MAX; claw.angleDir = -1; }
     if (claw.angle < ANGLE_MIN) { claw.angle = ANGLE_MIN; claw.angleDir = 1; }
   }
 
   // 2. 吊爪延伸出擊
   if (claw.state === "extending") {
-    claw.length += EXTEND_SPEED;
+    claw.length += EXTEND_SPEED * (rig.level===3?1.3:1);
     let tipX = claw.originX + Math.sin(claw.angle) * claw.length;
     let tipY = claw.originY + Math.cos(claw.angle) * claw.length;
 
@@ -668,11 +670,12 @@ function updateFishingPhysics() {
   // 3. 吊爪收回
   if (claw.state === "retracting") {
     const spd = claw.caughtItem ? RETRACT_SPEED_FISH : RETRACT_SPEED_EMPTY;
-    claw.length -= spd;
+    claw.length -= spd * (rig.level>=2?1.25:1);
 
     if (claw.length <= 30) {
       claw.length = 30;
       claw.state = "swinging";
+      rig.flight=false;
       if (claw.caughtItem) {
         handleFishPulledAboard(claw.caughtItem);
         claw.caughtItem = null;
@@ -683,7 +686,7 @@ function updateFishingPhysics() {
   // 4. 水中魚群水平巡游 (讀題靜止時原地輕微浮動)
   if (!isFreezingRead) {
     oceanFishes.forEach(f => {
-      f.x += f.speed * f.dir;
+      f.x += f.speed * f.dir * (fury()?1.15:1) * (rig.aim||rig.flight ? 0.48 : 1);
       // 循環巡游
       if (f.dir === 1 && f.x > viewW + 60) f.x = -60;
       if (f.dir === -1 && f.x < -60) f.x = viewW + 60;
@@ -714,6 +717,7 @@ function handleFishPulledAboard(fish) {
     syncMissionProgress();
     celebrateDive(gain);
     explore();
+    upgradeRig();
     enterCatch(fish);
 
     if (answeredCount >= targetQCount) {
@@ -916,17 +920,60 @@ function paintReef(w,h) {
   }
   return plate;
 }
+const rig={level:1,slow:0,cell:0,aim:false,flight:false,charged:false};
+const slowBtn=document.getElementById("slowSkill"),cellBtn=document.getElementById("pierceCell");
+function resetRig(){
+  Object.assign(rig,{level:1,slow:0,cell:0,aim:false,flight:false,charged:false});
+  paintRig();
+}
+function paintRig(){
+  const rack=document.getElementById("rig");
+  rack.dataset.level=rig.level;
+  document.getElementById("rigLevel").textContent="Lv."+rig.level+" "+["","機械爪","疾收爪","雷霆爪"][rig.level];
+  slowBtn.disabled=!rig.slow;
+  cellBtn.disabled=!rig.cell||sector!==2||shields<2;
+  slowBtn.setAttribute("aria-pressed",String(rig.aim));
+  cellBtn.setAttribute("aria-pressed",String(rig.charged));
+  slowBtn.textContent=rig.aim?"取消緩速":"緩速 ×"+rig.slow;
+  cellBtn.textContent=rig.charged?"取消充能":"破盾 ×"+rig.cell;
+  const hint=rig.aim?"緩速中 · 出爪耗 1 次":rig.slow?"緩速可放慢擺動和魚群":"每連對 2 題獲得緩速";
+  document.getElementById("rigHint").textContent=rig.charged?(rig.aim?"緩速中 · ":"")+"已充能，答對破兩層":sector===2&&shields>1&&rig.cell?"點破盾充能，下次答對破兩層":hint;
+}
+function upgradeRig(){
+  const before=rig.level;
+  rig.level=Math.max(before,streak>=4?3:streak>=2?2:1);
+  if(streak%2===0)rig.slow=Math.min(3,rig.slow+1);
+  if(streak%3===0 && shields>1)rig.cell=Math.min(2,rig.cell+1);
+  if(shields<=1){rig.cell=0;rig.charged=false;}
+  paintRig();
+  if(before!==rig.level){
+    const tip=document.createElement("div");tip.className="upgradeTip";
+    tip.textContent=rig.level===2?"Lv.2 疾收爪 · 收爪加快 25%":"Lv.3 雷霆爪 · 出爪加快 30%";
+    document.getElementById("catchFeedback").append(tip);
+  }
+}
+function useRig(key){
+  if(!isGameReady||album.open||isPaused||isOver||isCoolingDown||claw.state!=="swinging")return;
+  rig[key]=!rig[key];paintRig();
+  touchLaunchZone.focus({preventScroll:true});
+}
+slowBtn.onclick=()=>useRig("aim");
+cellBtn.onclick=()=>useRig("charged");
+document.getElementById("rig").addEventListener("keydown",e=>e.stopPropagation());
+function fury(){return sector===2 && shields>0 && shields<=3;}
+function shieldCount(){return rig.charged?2:1;}
+
 const waters=[
   {name:"珊瑚礁",depth:150,colors:["#28bcbd","#087b9b","#085680","#073359","#031833"]},
   {name:"月光水母灣",depth:450,colors:["#8763c8","#553ea8","#382782","#152664","#100f3d"]},
   {name:"星淵海溝",depth:1800,colors:["#144571","#102958","#10153d","#180e30","#090923"]}
 ];
-let sector=0, shields=3, impact=-5000;
+let sector=0, shields=5, impact=-5000;
 function renderRoute(){
   const sea=waters[sector];
   document.getElementById("depthDisplay").textContent=sea.depth+"m";
   document.getElementById("seaTag").textContent=sea.name;
-  document.getElementById("routeInfo").textContent=sector===0?"連對 2 題前往月光水母灣":sector===1?"連對 4 題前往星淵海溝":shields?"BOSS 星環巨魟　"+"◆".repeat(shields)+"◇".repeat(3-shields)+"　答對破盾":"★ 星環巨魟已收服";
+  document.getElementById("routeInfo").textContent=sector===0?"連對 2 題前往月光水母灣":sector===1?"連對 4 題前往星淵海溝":shields?(fury()?"狂暴巨魟 · 魚速 +15%　":"BOSS 星環巨魟　")+"◆".repeat(shields)+"◇".repeat(5-shields):"★ 星環巨魟已收服";
   document.getElementById("routeMap").replaceChildren(...waters.map((w,i)=>{
     const item=document.createElement("div");
     item.className=i===sector?"here":i<sector?"visited":"";
@@ -937,9 +984,11 @@ function renderRoute(){
 function explore(){
   let msg="",id=-1;
   if(sector===2 && shields>0){
-    shields--;impact=performance.now();
+    const damage=shieldCount();
+    if(rig.charged){rig.cell--;rig.charged=false;}
+    shields=Math.max(0,shields-damage);impact=performance.now();
     if(!shields){id=9;msg="擊破最後一層護盾！收服星環巨魟";}
-    else msg="破盾成功！還有 "+shields+" 層";
+    else msg=(damage===2?"雙重破盾！":"破盾成功！")+(fury()&&shields+damage>3?"巨魟狂暴，魚群加速":"還有 "+shields+" 層");
   }else if(sector<2 && streak>=(sector+1)*2){
     sector++;id=6+sector;msg="抵達"+waters[sector].name+" · 發現"+reefBook[id][0];
   }
@@ -1010,10 +1059,17 @@ function drawGuardian(){
   const scale=Math.min(viewW/590,viewH/450,1.35);
   const hit=calmSea.matches?0:Math.max(0,1-(now-impact)/540);
   const y=viewH*.425+Math.sin(t)*6-hit*13;
-  ctx.save();ctx.globalAlpha=.8;giantRay(ctx,viewW/2,y,scale,t);
+  ctx.save();ctx.globalAlpha=fury() ? 0.98 : 0.8;giantRay(ctx,viewW/2,y,scale,t);
   ctx.lineWidth=2.6;
+  if(fury()){
+    ctx.save();ctx.translate(viewW/2,y);ctx.scale(scale,scale);ctx.strokeStyle="#ffae63";
+    for(let j=0;j<12;j++){
+      ctx.rotate(Math.PI/6);ctx.beginPath();ctx.moveTo(0,-82);ctx.lineTo(-4,-91);ctx.lineTo(3,-97);ctx.stroke();
+    }
+    ctx.restore();
+  }
   for(let k=0;k<shields;k++){
-    ctx.strokeStyle=["#63edff","#b191ff","#ff91ce"][k];
+    ctx.strokeStyle=(fury()?["#fff2a9","#ff9b51","#ff526e"]:["#63edff","#b191ff","#ff91ce","#78ffce","#ffd273"])[k];
     ctx.beginPath();ctx.ellipse(viewW/2,y,(160+9*k)*scale,(56+8*k)*scale,0,0,7);ctx.stroke();
   }
   ctx.restore();
@@ -1167,7 +1223,7 @@ function showBook(){
     tag.textContent=tier+"　"+(catches[kind]?"× "+catches[kind]:"未收藏");
     const hidden=kind>=7&&!catches[kind];
     title.textContent=hidden?"？？？":name;
-    desc.textContent=hidden?["連對 2 題解鎖","連對 4 題解鎖","進入海溝後再答對 3 題"][kind-7]:info;
+    desc.textContent=hidden?["連對 2 題解鎖","連對 4 題解鎖","擊破星環巨魟的 5 層護盾"][kind-7]:info;
     icon.width=300;icon.height=164;icon.setAttribute("aria-hidden","true");
     const pen=icon.getContext("2d");pen.scale(2.45,2.45);
     if(kind===9)giantRay(pen,61,32,.38,0);
@@ -1182,7 +1238,7 @@ function showBook(){
   detail.textContent=missing?(catches.slice(0,7).every(Boolean)?"★ 珊瑚礁收藏家。":"集齊前 7 種解鎖「珊瑚礁收藏家」。")+"集齊 10 種解鎖「全海域收藏家」。":"全圖鑑達成！本局 10 種魚都收齊了。";
   goal.append(title,detail);grid.append(goal);
   const log=document.createElement("article");log.className="specimen collection-goal";
-  log.textContent=shields===0?"★ 已收服星環巨魟":sector===2?"再答對 "+shields+" 題收服首領":"海溝挑戰 · 連對 4 題召喚首領，答對 3 題破盾。";
+  log.textContent=shields===0?"★ 已收服星環巨魟":sector===2?"剩 "+shields+" 層護盾，答對可破盾":"海溝挑戰 · 連對 4 題召喚首領，擊破 5 層護盾。";
   grid.append(log);
   album.showModal();album.scrollTop=0;
 }
@@ -1293,7 +1349,17 @@ function drawMechanicalClaw() {
   ctx.fillRect(-6, -4, 12, 8);
 
   // 爪子開合
-  ctx.strokeStyle = "#ffdc62";
+  const metal=rig.charged?"#ffb75d":rig.level===3?"#e3a7ff":rig.level===2?"#69ffea":"#ffdc62";
+  if(rig.level>1){
+    ctx.strokeStyle=metal;ctx.lineWidth=2;
+    ctx.beginPath();ctx.arc(0,0,9,0,7);ctx.stroke();
+    if(rig.level===3){ctx.fillStyle=metal;ctx.fill(new Path2D("M-4 -10H4L0 -2H6L-5 10L-2 2H-7Z"));}
+  }
+  if(rig.aim||rig.flight||rig.charged){
+    ctx.strokeStyle=rig.charged?"#ffcf4f":"#78fff1";ctx.lineWidth=2;
+    ctx.beginPath();ctx.arc(0,4,22,0,7);ctx.stroke();
+  }
+  ctx.strokeStyle=metal;
   ctx.lineWidth = 5; ctx.lineJoin="round";ctx.lineCap="round";
   ctx.beginPath();
   ctx.moveTo(-6, 2);
@@ -1341,7 +1407,7 @@ function startNewFishingSession() {
   score = 0;
   streak = 0;
   maxStreak = 0;
-  sector=0;shields=3;impact=-5000;renderRoute();
+  sector=0;shields=5;impact=-5000;resetRig();renderRoute();
   catches.fill(0); refreshBook();
   ripple=victory=null;
   updateChallenge();

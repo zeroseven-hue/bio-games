@@ -752,3 +752,17 @@ body { background: #dce9eb; color: #142f40; padding: max(8px, env(safe-area-inse
 .tier首領{border-color:#ff92ad}
 @media(max-width:900px){.fishing-app .app-footer{gap:3px 10px;font-size:12px}#routeMap div{font-size:12px}}
 @media(max-height:550px){.seaReward,.new-species{font-size:13px;margin:0}.catch-feedback[data-kind=success]{padding:6px 12px;top:12%}}
+
+#rig{display:grid;grid-template-columns:1fr auto auto;grid-column:1/-1;align-items:center;gap:4px 6px;margin:0;color:#0a4050}
+#rig strong{font:bold 14px system-ui;white-space:nowrap}
+#rig[data-level="2"] strong{color:#007461}
+#rig[data-level="3"] strong{color:#7240ac}
+#rig button{min-height:44px;border-radius:12px;padding:0 11px;font:bold 14px system-ui;cursor:pointer;color:#fff;background:linear-gradient(#0a817b,#075861);border:1px solid #006461;box-shadow:0 2px 0 #043b44}
+#rig #pierceCell{background:linear-gradient(#724abb,#482885);border-color:#53328a;box-shadow:0 2px 0 #2d1e4a}
+#rig button:disabled,#rig #pierceCell:disabled{background:#dfe9e6;color:#50646a;border-color:#bacfca;box-shadow:none;cursor:default}
+#rig button[aria-pressed=true],#rig #pierceCell[aria-pressed=true]{color:#482808;background:#ffdc78;border-color:#ae6707;box-shadow:0 2px 0 #9d650b}
+#rigHint{grid-column:1/-1;color:#365954;font-size:12px;line-height:1.5}
+.upgradeTip{font-size:14px;line-height:1.5;color:#fbe397}
+@media(max-width:940px){#rig button{font-size:13px;padding:0 6px}#rig strong{font-size:13px}}
+@media(min-width:701px) and (orientation:landscape){.fishing-options-tray{padding-top:8px;gap:7px}.fishing-options-tray .opt-card{min-height:54px;padding-block:9px}}
+@media(max-height:570px){.catch-feedback[data-kind=success]{font-size:15px;line-height:1.2;top:7%}.catch-feedback[data-kind=success] small,.upgradeTip,.new-species,.seaReward{font-size:12px;line-height:1.25;margin:2px 0}}
