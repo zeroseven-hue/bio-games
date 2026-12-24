@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 440" preserveAspectRatio="none">
+<defs>
+ <linearGradient id="sky" x2=".25" y2="1"><stop stop-color="#070c28"/><stop offset=".58" stop-color="#15245a"/><stop offset=".84" stop-color="#31528b"/><stop offset="1" stop-color="#36a5a8"/></linearGradient>
+ <radialGradient id="halo"><stop stop-color="#7c75ff" stop-opacity=".68"/><stop offset="1" stop-color="#5434bc" stop-opacity="0"/></radialGradient>
+ <linearGradient id="ice" x2=".8" y2=".55"><stop stop-color="#dbfffa"/><stop offset=".23" stop-color="#50e4dd"/><stop offset=".7" stop-color="#4472cc"/><stop offset="1" stop-color="#30276a"/></linearGradient>
+ <pattern id="dust" width="319" height="181" patternUnits="userSpaceOnUse"><path fill="#a9fafa" d="M81 68l1 6 5 1-5 1-1 6-1-6-5-1 5-1zM265 139l1 4 4 1-4 1-1 4-1-4-4-1 4-1z"/><path stroke="#e6efff" stroke-width="2" stroke-linecap="round" d="M181 9h.1M29 144h.1M244 58h.1M158 117h.1"/></pattern>
+ <g id="ridge"><path fill="#233363" d="M0 275l61 64 21-9 70 50 66-19 87 37 59-6 120 48H0Z"/><path fill="#101b42" d="M0 319l53 27 38 42 24-12 99 36 43-5 96 33H0Z"/><path fill="#4976a4" d="M0 319l53 27 38 42-51-36zm115 57 99 36-85-21z"/><path fill="#080f2d" d="M0 370l67 28 10 17 35-8 89 33H0Z"/></g>
+</defs>
+<path fill="url(#sky)" d="M0 0h1200v440H0z"/>
+<ellipse cx="1045" cy="190" rx="440" ry="230" fill="url(#halo)"/>
+<path fill="url(#dust)" opacity=".65" d="M0 0h1200v440H0z"/>
+<svg x="73%" y="25%" width="32%" height="68%" viewBox="-180 -140 360 280">
+<g transform="rotate(-23)" opacity=".87">
+<ellipse rx="174" ry="30" fill="none" stroke="#aabfff" stroke-width="2"/>
+<ellipse rx="145" ry="24" fill="none" stroke="#96cfff" stroke-width="11"/>
+<circle r="87" fill="url(#ice)"/>
+<path fill="#25235f" opacity=".32" d="M-57-65Q57-27 83-26Q-2-30-57-65M-86-8Q0 33 86 12Q64 91-14 86Q-81 71-86-8"/>
+<path d="M-145 0a145 24 0 0 0 290 0" fill="none" stroke="#bdfbff" stroke-width="9"/>
+<path d="M-164 0a164 29 0 0 0 328 0" fill="none" stroke="#99ceff" stroke-width="2"/>
+<circle cx="-124" cy="-59" r="12" fill="url(#ice)"/>
+</g></svg>
+<use href="#ridge"/><use href="#ridge" transform="translate(1200) scale(-1 1)"/>
+</svg>

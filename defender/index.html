@@ -7,7 +7,7 @@
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
   <title>生物小蜜蜂：星際防衛隊 V7.0 (Bio Defender)</title>
-  <link rel="stylesheet" href="style.css?v=20261220_v3" />
+  <link rel="stylesheet" href="style.css?v=20261225_arcade" />
 </head>
 <body>
 
@@ -15,9 +15,9 @@
     <!-- Row 1：星艦指揮列（品牌 ＋ 單元切換 ＋ 教師工具） -->
     <div class="command-bar">
       <div class="brand">
-        <span class="brand-symbol" aria-hidden="true">🛸</span>
+        <span class="brand-symbol" aria-hidden="true"><svg viewBox="0 0 48 48" width="38" height="38"><path fill="#053946" d="M24 1 45 13v22L24 47 3 35V13Z"/><path fill="#65ffcd" d="m24 6 15 29-15-8-15 8Z"/><path fill="#fff" d="m24 12 4 13-4-2-4 2Z"/><path fill="#ffce61" d="m20 31 4 10 4-10-4-2Z"/></svg></span>
         <div class="brand-text">
-          <p class="eyebrow">BIO DEFENDER · V7.0</p>
+          <p class="eyebrow">BIO DEFENDER</p>
           <h1>生物星際防衛隊</h1>
         </div>
       </div>
@@ -107,6 +107,7 @@
     <!-- 戰鬥主畫布（深空生醫星雲舞台） -->
     <div id="canvas-wrap">
       <span class="arena-label" id="arena-label">SECTOR 07 / 生物觀測星域</span>
+      <span id="sector-route" aria-hidden="true"></span>
       <canvas id="gameCanvas" aria-label="戰機射擊區：直接點擊外星怪獸開火，拖曳戰機瞄準放手射擊，或點選選項卡鎖定航道。"></canvas>
       <div id="combat-feedback" role="status" aria-live="polite"></div>
       <span class="arena-status" id="arena-status">點選選項卡鎖定航道 · 直接戳怪獸開火！</span>
@@ -134,13 +135,13 @@
           <div>
             <p class="eyebrow">MISSION BRIEFING</p>
             <h2 style="color:#0369a1">知識，就是你的火力。</h2>
-            <p>加入生物星際防衛隊，守護探索的前線。</p>
+            <p>讀題後，點擊答案對應的怪獸開火！</p>
           </div>
         </div>
         <div class="mission-rules">
           <div><strong>3 格</strong>護盾防護</div>
           <div><strong>25 秒</strong>每題挑戰</div>
-          <div><strong>FEVER</strong>連擊進化</div>
+          <div><strong>連答對 3 題</strong>火力全開</div>
         </div>
         <p style="font-size: 13px; color: #475569; margin-bottom: 10px;">
           請核對您的學生身分（班級 701~710 / 7甲~7丙，座號 01~35，真實中文姓名）：
@@ -190,6 +191,7 @@
           <div class="end-rank-pill" id="end-rank">評級：達爾文特派員</div>
         </div>
 
+        <div id="patrol-medals"></div>
         <div class="debrief-grid">
           <div class="debrief-tile">
             <span class="debrief-label">答題正確率</span>
@@ -231,6 +233,7 @@
 
   <!-- 引入通用成績上傳模組與遊戲邏輯 -->
   <script src="../score-submit-modal.js?v=20261220_v3"></script>
-  <script src="game.js?v=20261220_v3"></script>
+  <script src="patrol.js?v=20261225_arcade"></script>
+  <script src="game.js?v=20261225_arcade"></script>
 </body>
 </html>

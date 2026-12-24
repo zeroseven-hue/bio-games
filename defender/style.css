@@ -1412,3 +1412,80 @@ kbd {
     opacity: 1;
   }
 }
+
+/* Orbital patrol */
+#canvas-wrap {background:#0b1336 url("./orbit.svg") center/100% 100% no-repeat}
+#game-container .brand-symbol {background:none;box-shadow:none;border:none;display:grid;place-items:center}
+#game-container .command-bar {background:linear-gradient(110deg,#e0fbef,#fff 55%,#eef9ff);border-bottom:1px solid #bcdedb}
+#game-container .brand h1 {color:#064739}
+#question-panel {background:linear-gradient(115deg,#f1fcf9,#fff 56%);border-bottom:3px solid #163357}
+#question-progress {color:#07654f;letter-spacing:.06em}
+#q-text {color:#0b2242;line-height:1.38}
+.opt-card:not(.is-correct):not(.is-wrong):not(.is-aimed) {
+ background:linear-gradient(115deg,var(--opt-tint),white);
+ border-bottom:4px solid var(--opt-accent);
+ box-shadow:0 3px 7px #12255413
+}
+.opt-card .opt-key {border-radius:10px;box-shadow:inset 0 2px 1px #ffffff61,inset 0 -3px 0 #06113424}
+.opt-card.is-aimed:not(.is-correct):not(.is-wrong) {outline:2px solid var(--opt-accent);outline-offset:1px}
+#canvas-wrap .arena-label {top:4px;left:8px;letter-spacing:.04em;background:#071330de;color:#9cffe0;border-radius:6px;padding:3px 9px;font:800 12px/1.2 system-ui}
+#canvas-wrap .arena-label.is-boss-label {color:#ffe499;background:#692627}
+#canvas-wrap .arena-status {bottom:3px;color:#f3ffff;text-shadow:0 1px 4px #000;background:linear-gradient(90deg,transparent,#050c29ce 35% 65%,transparent);line-height:1.6}
+#combat-feedback {border-radius:14px;background:#06172af5;border-color:#70ffdc;box-shadow:0 8px 26px #03092866}
+#mission-fill {background:linear-gradient(90deg,#10bc83,#54f4df)}
+#start-modal .launch-art {background:linear-gradient(90deg,#07152ae6,#07152a88),url(orbit.svg) center/cover;border-radius:16px;padding:12px}
+#start-modal .launch-art :is(p,h2) {color:white!important}
+@media(prefers-reduced-motion:reduce){
+ #game-container :is(.opt-card,#canvas-wrap,#mission-fill,.hud-item,.time-bar-fill){animation:none!important;transition:none!important}
+}
+@media (min-width: 900px) and (orientation: landscape) {
+ #game-container:not(.is-zoomed) #question-panel:not(.font-zoomed) .options-grid.lane-row {
+   grid-template-columns:repeat(4,minmax(0,1fr))
+ }
+ .lane-row .opt-card {min-height:52px;font-size:16px}
+ .lane-row .opt-body {overflow-wrap:anywhere}
+ #question-panel #q-text {font-size:clamp(18px,1.8vw,23px)}
+}
+
+#sector-route {
+ position:absolute;z-index:2;right:8px;top:4px;display:flex;align-items:center;gap:5px;
+ font:800 12px/1.2 system-ui;color:var(--signal);background:#08142eee;border-radius:6px;
+ padding:3px 9px;pointer-events:none
+}
+#sector-route:empty {display:none}
+#sector-route i {width:8px;height:8px;border:1px solid currentColor;border-radius:50%}
+#sector-route .passed {background:currentColor}
+#sector-route .active {transform:rotate(45deg);border-radius:1px;background:white;box-shadow:0 0 7px currentColor}
+#canvas-wrap.is-boss {animation:none}
+#canvas-wrap.is-boss #combat-feedback {border-color:#ffc887;color:#ffebad}
+#canvas-wrap #combat-feedback {max-width:94%;white-space:normal;text-align:center;pointer-events:none;font-size:clamp(13px,1.6vw,19px)}
+#patrol-medals {display:flex;flex-wrap:wrap;justify-content:center;gap:5px;margin:6px 0}
+#patrol-medals span {background:linear-gradient(120deg,#102349,#234776);color:#ffdf83;font-size:13px;font-weight:800;padding:5px 10px;border:1px solid #edbf61;border-radius:20px}
+@keyframes patrolPop {0%{opacity:0;transform:scale(.55) translateY(8px)}65%{transform:scale(1.13)}100%{opacity:1;transform:scale(1)}}
+@media(prefers-reduced-motion:no-preference){
+ #end-stars span,#patrol-medals span {display:inline-block;animation:patrolPop .36s both}
+ #patrol-medals span {animation-delay:.6s}
+ #hud-combo.charged .hud-num {display:inline-block;animation:patrolPop .32s both}
+ #canvas-wrap.is-boss #sector-route {animation:patrolPop .45s both}
+}
+@media(max-width:600px),(max-height:640px){
+ #sector-route {font-size:0;gap:4px;padding:4px}
+ #canvas-wrap .arena-label {font-size:10px;padding:2px 4px}
+}
+@media(prefers-reduced-motion:reduce){
+ #canvas-wrap #combat-feedback.show {animation:none;opacity:1}
+}
+#patrol-prize {
+ position:fixed;z-index:2147483647;top:max(5px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);
+ display:flex;align-items:center;justify-content:center;gap:4px;padding:6px 16px;
+ background:linear-gradient(120deg,#12274c,#1f416a);color:#ffe299;border:1px solid #f1c56c;
+ border-radius:24px;font:800 21px/1.25 system-ui;pointer-events:none;max-width:96vw;white-space:nowrap
+}
+#patrol-prize strong {margin-left:6px;font-size:clamp(11px,2.6vw,15px);overflow:hidden;text-overflow:ellipsis}
+@media(prefers-reduced-motion:no-preference){
+ #patrol-prize span {animation:patrolPop .34s both}
+ #patrol-prize strong {animation:patrolPop .34s .52s both}
+ #patrol-prize {animation:prizeOut .35s 2.8s forwards}
+}
+@keyframes prizeOut {to{opacity:0}}
+@media(max-height:650px){#patrol-prize {font-size:15px;padding:2px 8px}}

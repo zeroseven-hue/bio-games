@@ -650,8 +650,8 @@ function updateMissionUI() {
   const arenaLabel = document.getElementById("arena-label");
   if (arenaLabel) {
     arenaLabel.textContent = isBossWave
-      ? "⚠️ FINAL BOSS WAVE · 母艦總攻"
-      : (combo >= 3 ? "⚡ FEVER OVERDRIVE · 能量全開" : "SECTOR 07 / 生物觀測星域");
+      ? "⚠ 最終決戰"
+      : (combo >= 3 ? "⚡ 能量全開" : (combo === 2 ? "再答對 1 題 ⚡ 火力全開" : "再答對 " + (2 - combo) + " 題解鎖雙發"));
     arenaLabel.classList.toggle("is-boss-label", isBossWave);
   }
 }
@@ -695,6 +695,7 @@ function revealAnswer(wrongLetter) {
 }
 
 function flashDamage() {
+  patrolFX.fracture();
   const wrap = document.getElementById("canvas-wrap");
   const shields = document.getElementById("hud-shields");
   if (wrap) {
@@ -925,9 +926,10 @@ function loadQuestion(idx) {
   }
 
   isBossWave = gameQuestions.length >= 2 && idx === gameQuestions.length - 1;
+  patrolFX.start(idx, gameQuestions.length);
   if (isBossWave) {
-    combatFeedback("⚠️ FINAL BOSS WAVE · 最後一題母艦總攻！");
-    addFloatingText(cw / 2, ch * 0.45, "⚠️ BOSS WAVE!", "#fde68a", 20);
+    combatFeedback("⚠ 母艦降臨！瞄準正解怪獸");
+
   }
 
   const q = gameQuestions[idx];
@@ -956,6 +958,8 @@ function loadQuestion(idx) {
     if (body) body.textContent = q.options[letter];
     else card.textContent = `${letter}. ${q.options[letter]}`;
   }
+  document.querySelector("#question-panel .options-grid")?.classList.toggle("lane-row",
+    [..."ABCD"].every(key => String(q.options[key]).length <= 12));
 
   const span = cw / 4;
   const enemyY = Math.max(66, Math.min(92, ch * 0.27));
@@ -1215,6 +1219,7 @@ function hitTarget(enemy) {
 
   if (enemy.letter === q.ans) {
     combo++;
+    patrolFX.burst(enemy);
     if (combo > maxCombo) maxCombo = combo;
     sessionTotalCorrect++;
 
@@ -1224,12 +1229,15 @@ function hitTarget(enemy) {
 
     if (combo === 3) {
       soundFever();
-      addFloatingText(enemy.x, enemy.y - 26, "⚡ FEVER OVERDRIVE!", "#fde68a", 19);
+
     } else {
       soundHitCorrect(combo);
     }
     addFloatingText(enemy.x, enemy.y - 4, `+${roundGain}`, "#6ee7b7", 20);
-    combatFeedback("🎯 命中正解 +" + roundGain + (combo > 1 ? ` · ${combo} 連擊！` : ""));
+    const upgrade = ["", "命中正解", "雙發解鎖", "火力全開", "王牌展翼"][combo];
+    const milestone = (currentQIndex + 1) % 5 === 0;
+    const headline = isBossWave ? "母艦擊破" : milestone ? "穿越星域" : upgrade || "精準命中";
+    combatFeedback(headline + " +" + roundGain + (combo > 1 ? "  ·  " + combo + " COMBO" : ""));
     logs.push({ q: q.q, correct: true, ans: q.ans, hint: q.hint });
     updateHUD();
 
@@ -1257,7 +1265,7 @@ function hitTarget(enemy) {
     logs.push({ q: q.q, correct: false, ans: q.ans, myAns: enemy.letter, hint: q.hint });
     revealAnswer(enemy.letter);
     triggerOverheat();
-    showHint(`❌ 擊中 [${enemy.letter}] 囉！`, q);
+    showHint(`護盾受損，看看正解再出發！`, q);
   }
 }
 
@@ -1344,12 +1352,14 @@ function drawArena() {
       ctx.strokeStyle = "rgba(125, 211, 252, 0.08)";
       ctx.lineWidth = 1;
       ctx.beginPath();
+      ctx.setLineDash([3, 8]);
       ctx.moveTo(span * i, 30);
       ctx.lineTo(span * i, ch - 30);
       ctx.stroke();
     }
   }
 
+  ctx.setLineDash([]);
   // 行星防禦護盾弧線
   const horizonGrad = ctx.createLinearGradient(0, ch - 60, 0, ch);
   horizonGrad.addColorStop(0, "rgba(56, 189, 248, 0)");
@@ -1381,6 +1391,7 @@ function drawPlayer(x, y) {
   ctx.save();
   ctx.translate(x, drawY);
   ctx.rotate(player.tilt);
+  patrolFX.ship();
 
   // 能量護盾泡 (無敵或滿護盾時若連擊高呈現微光)
   if (isInv || isAce) {
@@ -1540,6 +1551,27 @@ function drawMonster(e) {
     ctx.restore();
   }
 
+  // 航道信標
+  ctx.save();
+  ctx.strokeStyle = e.theme;
+  ctx.lineWidth = isAimed ? 2.6 : 1.3;
+  ctx.globalAlpha = isAimed ? .95 : .52;
+  ctx.beginPath();
+  ctx.ellipse(0, 28, isAimed ? 30 : 21, 4, 0, 0, Math.PI * 2);
+  ctx.stroke();
+  if (isAimed) {
+    ctx.fillStyle = e.theme;
+    for (const side of [-1,1]) {
+      ctx.save();
+      ctx.scale(side,1);
+      ctx.beginPath();
+      ctx.moveTo(34,0); ctx.lineTo(42,-6); ctx.lineTo(42,6);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+  ctx.restore();
+
   // 生物怪獸本體
   ctx.shadowColor = e.theme;
   ctx.shadowBlur = isAimed ? 22 : 13;
@@ -1679,24 +1711,41 @@ function drawTrackingEyes(x1, y1, x2, y2, lookDx) {
   ctx.shadowBlur = 0;
   ctx.fillStyle = "#ffffff";
   ctx.beginPath();
-  ctx.arc(x1, y1, 4.3, 0, Math.PI * 2);
-  ctx.arc(x2, y2, 4.3, 0, Math.PI * 2);
+  ctx.arc(x1, y1, 5, 0, Math.PI * 2);
+  ctx.moveTo(x2 + 5, y2);
+  ctx.arc(x2, y2, 5, 0, Math.PI * 2);
   ctx.fill();
   ctx.fillStyle = "#0f172a";
   ctx.beginPath();
-  ctx.arc(x1 + lookDx * 0.5, y1 + 0.4, 2.1, 0, Math.PI * 2);
-  ctx.arc(x2 + lookDx * 0.5, y2 + 0.4, 2.1, 0, Math.PI * 2);
-  ctx.fill();
+  for (const x of [x1, x2]) {
+    const px = x + lookDx * .54;
+    ctx.fillStyle = "#121735";
+    ctx.beginPath();
+    ctx.arc(px, y1 + .5, 3.4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "white";
+    ctx.beginPath();
+    ctx.arc(px - 1, y1 - .7, 1.25, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.strokeStyle = "#222046";
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.arc(0, y1 + 5, 2.7, .25, Math.PI - .25);
+  ctx.stroke();
 }
 
 /* ========================================================
    9. 主遊戲迴圈
    ======================================================== */
-function gameLoop() {
+let lastPatrolFrame = 0;
+function gameLoop(stamp = performance.now()) {
   if (!isRunning || !ctx) return;
 
   if (!isPaused) {
     gameTick++;
+    patrolFX.tick(Math.max(0,Math.min(50, stamp-lastPatrolFrame)));
+    lastPatrolFrame=stamp;
     const isFever = combo >= 3;
 
     // 星空視差流動
@@ -1872,6 +1921,7 @@ function gameLoop() {
   ctx.clearRect(-20, -20, cw + 40, ch + 40);
   drawArena();
 
+  patrolFX.backdrop();
   // 繪製視差星群（FEVER 拉伸躍遷線）
   const isFever = combo >= 3;
   stars.forEach(s => {
@@ -1918,7 +1968,8 @@ function gameLoop() {
   });
 
   drawPlayer(player.x, player.y);
-  enemies.forEach(drawMonster);
+  enemies.forEach(e => { if (!patrolFX.hidden(e)) drawMonster(e); });
+  patrolFX.sparks();
 
   // 玩家電漿彈
   bullets.forEach(b => {
@@ -1926,7 +1977,14 @@ function gameLoop() {
     ctx.fillStyle = b.color;
     ctx.shadowColor = b.color;
     ctx.shadowBlur = 14;
-    ctx.fillRect(b.x - 2.4, b.y, 4.8, 16);
+    const length = combo >= 3 ? 64 : combo >= 2 ? 38 : 16;
+    const tail = ctx.createLinearGradient(0,b.y,0,b.y+length);
+    tail.addColorStop(0,combo>=3?"#ffcc42":b.color);
+    tail.addColorStop(1,"transparent");
+    ctx.fillStyle=tail;
+    ctx.fillRect(b.x - 3,b.y,6,length);
+    ctx.fillStyle="#fff";
+    ctx.fillRect(b.x-1,b.y,2,length*.62);
     ctx.fillStyle = "#ffffff";
     ctx.beginPath();
     ctx.arc(b.x, b.y, b.r * 0.72, 0, Math.PI * 2);
@@ -2014,7 +2072,7 @@ function endMission() {
     const el = document.getElementById(id);
     if (el) el.textContent = text;
   };
-  setText("end-stars", starsText);
+  patrolFX.awards(starsText);
   setText("end-rank", `評級：${rank}`);
   setText("end-accuracy", `${accuracyPct}%`);
   setText("end-max-combo", `${maxCombo}`);
