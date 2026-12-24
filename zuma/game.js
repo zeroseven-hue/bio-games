@@ -280,14 +280,22 @@ let maxComboAchieved = 0;
 let longShotsAchieved = 0;
 let lives = 3;
 let safePeriodTimer = 0;
-let answerArmed = false;
+const VOLLEY = 5;
+let ammo = 0;
+let answerArmed = false; // Includes time in flight after the last shot.
+function showAmmo() {
+    const meter = document.getElementById('ammo');
+    meter.hidden = !answerArmed && !roundAdvance;
+    meter.textContent = isPractice ? '試射 ' + ammo + ' / 1' : '剩餘 ' + ammo + ' / ' + VOLLEY + ' 發';
+    meter.style.setProperty('--charge', (ammo / (isPractice ? 1 : VOLLEY) * 100) + '%');
+}
 let roundAdvance = 0;
 let isPractice = false;
 let practiceCompleted = false;
 let firstAnswerCorrect = 0;
 let answeredThisQuestion = false;
 const practiceQuestion = {
-    question: '暖身試射：點選 B 裝填，再射向軌道上的 B。',
+    question: '暖身試射：點選 B，獲得 1 發。點任意晶球試射！',
     options: ['A 球', 'B 球', 'C 球', 'D 球'],
     answer: 1
 };
@@ -672,8 +680,8 @@ function setFeedback(message, tone = '') {
     status.dataset.tone = tone;
     const signal = document.getElementById('signal');
     signal.parentElement.dataset.tone = tone;
-    signal.textContent = tone === 'aim' ? '瞄準 ' + COLOR_CONFIG[turret.currentBallColor].name :
-        tone === 'success' ? (isPractice ? '暖身完成' : comboCount > 1 ? comboCount + ' 連擊' : '命中') :
+    signal.textContent = tone === 'aim' ? '自由射擊' :
+        tone === 'success' ? (isPractice ? '暖身完成' : comboCount > 1 ? comboCount + ' 連擊' : '答對') :
         tone === 'retry' ? '再挑戰' : '讀題';
     if (tone && !matchMedia('(prefers-reduced-motion: reduce)').matches)
         signal.animate([{transform:'scale(.88)'},{transform:'scale(1.08)'},{transform:'scale(1)'}],{duration:300});
@@ -698,7 +706,7 @@ function renderQuestionHUD() {
     document.getElementById('stage-display').textContent = isPractice
         ? '不計分暖身' : '第 ' + currentStage + ' / ' + Math.min(TOTAL_STAGES, questions.length) + ' 題';
     document.getElementById('question-text').textContent = q.question;
-    setFeedback(isPractice ? '先點 B 裝填，試射一球。' : '先讀題，再點選答案裝填。');
+    setFeedback(isPractice ? '先點 B 裝填，試射一球。' : '答對獲得 5 發，讀題時球鏈暫停。');
 
     const optionsGrid = document.getElementById('options-grid');
     optionsGrid.innerHTML = '';
@@ -727,6 +735,7 @@ function renderQuestionHUD() {
 }
 
 function updateHUDStats() {
+    showAmmo();
     document.getElementById('score-display').innerText = score;
     document.getElementById('combo-display').innerText = comboCount;
 
@@ -743,13 +752,14 @@ function updateHUDStats() {
         const card = document.getElementById('opt-card-' + i);
         if (!card) continue;
         const selected = answerArmed && i === turret.currentBallColor;
+        card.disabled = answerArmed || roundAdvance > 0;
         card.classList.toggle('currently-loaded', selected);
         card.setAttribute('aria-pressed', String(selected));
     }
 }
 
 function armAnswer(color) {
-    if (!isGameRunning || roundAdvance > 0 || bullets.length ||
+    if (!isGameRunning || answerArmed || roundAdvance > 0 || bullets.length ||
         document.getElementById('rules-modal').classList.contains('active')) return;
     if (isPractice && color !== practiceQuestion.answer) {
         setFeedback('暖身指定 B。請點 B 裝填。');
@@ -757,9 +767,27 @@ function armAnswer(color) {
     }
     sfx.init();
     sfx.playSwap();
+    const q = currentQuestion();
+    const correct = color === q.answer;
+    if (!isPractice && !answeredThisQuestion) {
+        firstAnswerCorrect += Number(correct);
+        answeredThisQuestion = true;
+    }
+    if (!correct) {
+        comboCount = 0;
+        updateHUDStats();
+        setFeedback('再想想，換個答案試試。球鏈已暫停。', 'retry');
+        return;
+    }
     turret.currentBallColor = color;
     answerArmed = true;
-    setFeedback('已裝填 ' + COLOR_CONFIG[color].name + '，點軌道上的同字母球。', 'aim');
+    ammo = isPractice ? 1 : VOLLEY;
+    if (!isPractice) {
+        comboCount++;
+        maxComboAchieved = Math.max(maxComboAchieved, comboCount);
+        score += 35;
+    }
+    setFeedback(isPractice ? '點任意晶球試射，不限顏色！' : '答對！獲得 5 發，瞄準任意晶球連射！', 'aim');
     updateHUDStats();
 }
 
@@ -785,11 +813,6 @@ function makeTargetsReachable() {
         return;
     }
     const head = Math.max(196, balls[0].distance);
-    const first = balls.slice(0, 8);
-    const visible = new Set(first.map(ball => ball.color));
-    for (let color = 0; color < 4; color++) {
-        if (!visible.has(color)) balls.splice(4, 0, new Ball(color));
-    }
     balls.forEach((ball, i) => {
         ball.distance = head - i * 28;
         ball.updatePosition();
@@ -797,12 +820,16 @@ function makeTargetsReachable() {
 }
 
 function shootBullet() {
-    if (!isGameRunning || roundAdvance > 0 || bullets.length) return;
+    if (!isGameRunning || roundAdvance > 0 ||
+        document.getElementById('rules-modal').classList.contains('active')) return;
     if (!answerArmed) {
-        setFeedback('先點選一個答案裝填晶球。');
+        setFeedback('先答對題目，再自由射擊。');
         return;
     }
     sfx.init();
+    if (ammo <= 0) return;
+    ammo--;
+    showAmmo();
     sfx.playShoot();
     turret.recoil = 6;
     bullets.push(new Bullet(turret.x, turret.y, turret.angle, turret.currentBallColor));
@@ -878,18 +905,24 @@ function update(dt) {
         spawnBallChain(15);
     }
 
-    const shot = bullets[0];
-    if (shot) {
+    // Resolve in launch order, including the final shots still in flight.
+    for (let i = 0; i < bullets.length;) {
+        const shot = bullets[i];
         shot.update();
         const target = balls.findIndex(ball => ball.distance >= 0 &&
             Math.hypot(shot.x - ball.x, shot.y - ball.y) < shot.radius + ball.radius);
-        if (target >= 0) {
-            bullets.length = 0;
-            resolveShot(shot, target);
-        } else if (!shot.active) {
-            bullets.length = 0;
-            setFeedback('這球射偏了。保留目前裝填，再瞄一次。', 'aim');
+        if (target < 0 && shot.active) {
+            i++;
+            continue;
         }
+        bullets.splice(i, 1);
+        if (target >= 0) resolveShot(shot, target);
+        else if (isPractice) {
+            ammo = 1;
+            showAmmo();
+            setFeedback('再試一次，直接點軌道上的晶球。', 'aim');
+        } else if (ammo) setFeedback('射偏了，瞄準下一顆！', 'aim');
+        if (!ammo && !bullets.length) triggerStageClearSuccess();
     }
 
     for (let i = particles.length - 1; i >= 0; i--) {
@@ -905,42 +938,24 @@ function update(dt) {
 
 function resolveShot(shot, target) {
     const hit = balls[target];
-    if (hit.color !== shot.color) {
-        setFeedback('碰到 ' + COLOR_CONFIG[hit.color].name + '。請瞄準同字母球。', 'aim');
-        return;
-    }
     sfx.playImpact();
-    const question = currentQuestion();
-    const correct = shot.color === question.answer;
-    if (!isPractice && !answeredThisQuestion) {
-        firstAnswerCorrect += Number(correct);
-        answeredThisQuestion = true;
-    }
-    if (!correct) {
-        answerArmed = false;
-        comboCount = 0;
-        updateHUDStats();
-        setFeedback('這個選項不符合題意。再讀一次，換個答案試試。', 'retry');
-        return;
-    }
-
     const cleared = balls.splice(Math.max(0, target - 1), 3);
     for (const ball of cleared) {
         if (ball.distance >= 0) createExplosionParticles(ball.x, ball.y, COLOR_CONFIG[ball.color].hex);
         if (!isPractice) handleSpecialBall(ball);
     }
-    if (isPractice) {
-        setFeedback('試射成功！準備進入第一題。', 'success');
-    } else {
+    if (!isPractice) {
+        // Five long shots share the original 20-point distance bonus.
         const longShot = shot.getTravelDistance() > 220;
-        score += longShot ? 55 : 35;
-        longShotsAchieved += Number(longShot);
-        comboCount++;
-        maxComboAchieved = Math.max(maxComboAchieved, comboCount);
-        const explanation = question.explanation || '正解是「' + question.options[question.answer] + '」。';
-        setFeedback('答對！清除 ' + cleared.length + ' 顆。' + explanation, 'success');
+        if (longShot) {
+            score += 4;
+            longShotsAchieved++;
+        }
+        floatingTexts.push(new FloatingText(hit.x, hit.y, longShot ? '遠射 +4' : '命中！'));
+        if (ammo) setFeedback('擊碎 ' + cleared.length + ' 顆！繼續射擊。', 'aim');
+        makeTargetsReachable();
+        updateHUDStats();
     }
-    triggerStageClearSuccess();
 }
 
 function handleSpecialBall(ball) {
@@ -965,7 +980,7 @@ function triggerBombExplosion(centerX, centerY) {
         if (dist < 90) {
             createExplosionParticles(b.x, b.y, COLOR_CONFIG[b.color].hex);
             balls.splice(i, 1);
-            score += 5;
+            score += 1;
         }
     }
     updateHUDStats();
@@ -974,7 +989,10 @@ function triggerBombExplosion(centerX, centerY) {
 function triggerStageClearSuccess() {
     sfx.playStageClear();
     answerArmed = false;
-    roundAdvance = 2.2;
+    const q = currentQuestion();
+    roundAdvance = isPractice ? 0.8 : q.explanation ? 2.2 : 0.85;
+    setFeedback(isPractice ? '試射成功！準備進入第一題。' :
+        (q.explanation || '正解：' + q.options[q.answer]), 'success');
     screenShakeTimer = 0.18;
     screenShakeMagnitude = 3;
     updateHUDStats();
@@ -1002,8 +1020,8 @@ function advanceRound() {
 
 function triggerBallInHole() {
     lives--;
+    ammo += bullets.length;
     bullets.length = 0;
-    answerArmed = false;
     sfx.playWarning();
     if (lives <= 0) {
         updateHUDStats();
@@ -1013,7 +1031,7 @@ function triggerBallInHole() {
     balls.forEach(ball => { ball.distance -= 380; });
     makeTargetsReachable();
     updateHUDStats();
-    setFeedback('球鏈抵達終點，失去一顆心核。重新裝填後再試。', 'retry');
+    setFeedback('球鏈抵達終點，失去一顆心核。繼續使用剩餘晶球。', 'retry');
 }
 
 function createExplosionParticles(x, y, color) {
@@ -1115,29 +1133,30 @@ function render() {
         balls[i].draw(ctx);
     }
 
-    // Mark the loaded letter regardless of whether the answer is correct.
-    if (answerArmed) {
-        ctx.save();
-        ctx.lineWidth = 2;
-        ctx.strokeStyle = '#fff8be';
-        ctx.fillStyle = '#fff8be';
-        ctx.shadowColor = '#142319';
-        ctx.shadowBlur = 3;
+    // Highlight the first reachable target along the current aim.
+    if (ammo) {
+        const dx = Math.cos(turret.angle), dy = Math.sin(turret.angle);
+        let closest = Infinity, focus;
         for (const ball of balls) {
-            if (ball.distance < 0 || ball.color !== turret.currentBallColor) continue;
-            ctx.beginPath();
-            ctx.arc(ball.x, ball.y, ball.radius - 1, 0, Math.PI * 2);
-            ctx.stroke();
-            for (const side of [-1, 1]) {
-                ctx.beginPath();
-                ctx.moveTo(ball.x, ball.y + side * 16);
-                ctx.lineTo(ball.x - 4, ball.y + side * 21);
-                ctx.lineTo(ball.x + 4, ball.y + side * 21);
-                ctx.fill();
+            if (ball.distance < 0) continue;
+            const x = ball.x - turret.x, y = ball.y - turret.y;
+            const along = x * dx + y * dy;
+            if (along > 0 && along < closest && Math.abs(x * dy - y * dx) < ball.radius + 13) {
+                closest = along;
+                focus = ball;
             }
         }
-        ctx.restore();
+        if (focus) {
+            ctx.save();
+            ctx.strokeStyle = '#fff5a3';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.arc(focus.x, focus.y, 18, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+        }
     }
+
     // 4. 繪製中央守護砲台
     renderTotemTurret();
 
@@ -1154,7 +1173,7 @@ function renderTotemTurret() {
     ctx.save();
     ctx.translate(turret.x, turret.y);
 
-    if (answerArmed) {
+    if (ammo) {
         ctx.save();
         ctx.rotate(turret.angle);
         ctx.beginPath();
@@ -1192,7 +1211,7 @@ function renderTotemTurret() {
     ctx.restore();
 
     // 砲口主發射晶球
-    const mainConfig = answerArmed ? COLOR_CONFIG[turret.currentBallColor] : { gradientStart: '#92b5a4', gradientEnd: '#274b3d', name: '·' };
+    const mainConfig = ammo ? { ...COLOR_CONFIG[turret.currentBallColor], name: String(ammo) } : { gradientStart: '#92b5a4', gradientEnd: '#274b3d', name: '·' };
     const mainGrad = ctx.createRadialGradient(-3, -3, 2, 0, 0, 14);
     mainGrad.addColorStop(0, '#ffffff');
     mainGrad.addColorStop(0.4, mainConfig.gradientStart);
@@ -1207,9 +1226,13 @@ function renderTotemTurret() {
     ctx.stroke();
 
     ctx.fillStyle = '#ffffff';
-    ctx.font = '900 11px system-ui, sans-serif';
+    ctx.font = '900 16px system-ui, sans-serif';
+    ctx.shadowColor = '#142319';
+    ctx.shadowBlur = 4;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
+    ctx.strokeStyle = '#153027';
+    ctx.strokeText(mainConfig.name, 0, 1);
     ctx.fillText(mainConfig.name, 0, 1);
 
     ctx.restore();
@@ -1246,6 +1269,7 @@ function endGameAndShowResult(isVictory) {
 
 function restartGameStage() {
     currentStage = 1;
+    ammo = 0;
     currentQuestionIndex = 0;
     answerArmed = false;
     answeredThisQuestion = false;

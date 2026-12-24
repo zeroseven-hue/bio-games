@@ -1240,3 +1240,19 @@ body.zuma-body {background:linear-gradient(#021f25a6,#032423ce),url(art/forest-o
 #game-container .currently-loaded .opt-letter {animation:jadeLoad .28s ease-out}
 @keyframes jadeLoad {50%{transform:scale(1.18)}}
 }
+
+#ammo:not([hidden]) {
+    flex:none;
+    border:1px solid #f3d28d;
+    border-radius:20px;
+    background:linear-gradient(90deg,#257155 var(--charge),#09211e var(--charge));
+    color:#fff8de;
+    padding:5px 14px;
+    font-weight:800;
+    font-variant-numeric:tabular-nums;
+}
+#game-container .opt-card:disabled {cursor:default;opacity:1}
+@media(max-width:600px) {
+    #ammo:not([hidden]) + #signal {display:none}
+    #game-container #control-hint {gap:6px}
+}

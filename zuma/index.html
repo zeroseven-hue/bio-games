@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>生物能量祖瑪：光合呼吸大冒險 - Bio-Zuma Quest</title>
-    <link rel="stylesheet" href="style.css?v=jade4">
+    <link rel="stylesheet" href="style.css?v=volley5a">
 </head>
 <body class="zuma-body">
     <div id="game-container">
@@ -77,7 +77,7 @@
             
             <!-- 裝填、命中與答題回饋 -->
             <div id="control-hint" class="control-hint">
-                <span id="signal" aria-hidden="true">讀題</span><p id="shot-feedback" role="status">先讀題，再點選答案裝填。</p>
+                <span id="ammo" hidden></span><span id="signal" aria-hidden="true">讀題</span><p id="shot-feedback" role="status">答對一題，獲得 5 發。</p>
             </div>
         </main>
 
@@ -105,19 +105,19 @@
                     </li>
                     <li>
                         <div class="field-guide-demo" aria-hidden="true">
-                            <span class="guide-demo-button">B　已裝填</span>
+                            <span class="guide-demo-button">答對 ＋5 發</span>
                         </div>
-                        <h3>點選後裝填</h3>
-                        <p>點一下選項，砲台就裝上該字母的晶球。</p>
+                        <h3>答對就充能</h3>
+                        <p>正式題答對得 5 發，答錯可重試。讀題時球鏈暫停。</p>
                     </li>
                     <li>
                         <div class="field-guide-demo guide-demo-shot" aria-hidden="true">
-                            <span class="guide-gem gem-b">B</span>
+                            <span class="guide-gem gem-b">5</span>
                             <span class="guide-aim-line"></span>
-                            <span class="guide-target"><span class="guide-gem gem-b">B</span></span>
+                            <span class="guide-target"><span class="guide-gem gem-a">A</span></span>
                         </div>
-                        <h3>射向同字母</h3>
-                        <p>例如裝好 B，就點軌道上的 B。答對並命中就能清球，接著換題。</p>
+                        <h3>連射任意顏色</h3>
+                        <p>點晶球就發射，射偏也扣 1 發。用完 5 發再答下一題。</p>
                     </li>
                 </ol>
 
@@ -142,12 +142,12 @@
                     <div class="rule-box">
                         <div class="rule-icon">🎯</div>
                         <div class="rule-title">短題快答</div>
-                        <div class="rule-desc">瞄準正確答案顏色的彩球，命中同色球立即過關換題！</div>
+                        <div class="rule-desc">讀題時球鏈暫停，答對一題獲得 5 發！</div>
                     </div>
                     <div class="rule-box">
                         <div class="rule-icon">🔄</div>
-                        <div class="rule-title">選答案裝填</div>
-                        <div class="rule-desc">點選一個答案，砲台就裝上對應的晶球。</div>
+                        <div class="rule-title">自由連射</div>
+                        <div class="rule-desc">點任意顏色的晶球射擊，5 發用完換題。</div>
                     </div>
                     <div class="rule-box">
                         <div class="rule-icon">🔥</div>
@@ -169,6 +169,6 @@
     <!-- 引用大廳一標準身分驗證與成績回傳外殼 -->
     <script src="../score-submit-modal.js?v=20261220_v2"></script>
     <!-- 祖瑪遊戲核心引擎 -->
-    <script src="game.js?v=jade4"></script>
+    <script src="game.js?v=volley5a"></script>
 </body>
 </html>
