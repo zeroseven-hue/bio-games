@@ -5,7 +5,7 @@
  * 2. 徹底移除正解選項顏色高亮，公平測驗，絕不劇透洩漏答案。
  * 3. 題幹與選項文字智慧緊縮（15-28字），保證秒讀秒答。
  * 4. 支援「滑鼠右鍵 / 空白鍵」調換砲台彩球，避免卡球。
- * 5. 正解球命中軌道同色球即觸發【正解共鳴破壞】過關換題；若射中錯誤球則正常入鏈推進。
+ * 5. 答對獲得五發，射入球鏈後連續三顆以上同色消除，接合後可連鎖。
  * 6. 徹底消除登入前快閃，輸入座號後才優雅跳出玩法秘笈。
  */
 
@@ -282,11 +282,24 @@ let lives = 3;
 let safePeriodTimer = 0;
 const VOLLEY = 5;
 let ammo = 0;
+let nextColor = 0;
+let cascadeTimer = 0;
+let cascadeDepth = 0;
+const spacing = 29;
+const minHead = 15 * spacing;
 let answerArmed = false; // Includes time in flight after the last shot.
 function showAmmo() {
     const meter = document.getElementById('ammo');
     meter.hidden = !answerArmed && !roundAdvance;
     meter.textContent = isPractice ? '試射 ' + ammo + ' / 1' : '剩餘 ' + ammo + ' / ' + VOLLEY + ' 發';
+    const preview = document.getElementById('magazine');
+    preview.hidden = !ammo;
+    for (const [key, color] of [['loaded', turret.currentBallColor], ['next', nextColor]]) {
+        const gem = document.getElementById(key);
+        gem.textContent = COLOR_CONFIG[color].name;
+        gem.style.backgroundColor = COLOR_CONFIG[color].gradientEnd;
+    }
+    document.getElementById('upcoming').hidden = ammo < 2;
     meter.style.setProperty('--charge', (ammo / (isPractice ? 1 : VOLLEY) * 100) + '%');
 }
 let roundAdvance = 0;
@@ -295,7 +308,7 @@ let practiceCompleted = false;
 let firstAnswerCorrect = 0;
 let answeredThisQuestion = false;
 const practiceQuestion = {
-    question: '暖身試射：點選 B，獲得 1 發。點任意晶球試射！',
+    question: '暖身試射：先選 B，再點藍色雙球，試試二連鎖！',
     options: ['A 球', 'B 球', 'C 球', 'D 球'],
     answer: 1
 };
@@ -335,7 +348,15 @@ function generateTrackPath() {
 
         const x = centerX + Math.cos(angle) * radiusX;
         const y = centerY + Math.sin(angle) * radiusY;
-        pathPoints.push({ x, y, angle });
+        // Sample by arc length so adjacent gems touch throughout the spiral.
+        const last = pathPoints[pathPoints.length - 1];
+        if (!last) pathPoints.push({ x, y, angle });
+        else {
+            const length = Math.hypot(x - last.x, y - last.y);
+            for (let d = 1; d <= length; d++) {
+                pathPoints.push({x: last.x + (x-last.x)*d/length, y: last.y + (y-last.y)*d/length, angle});
+            }
+        }
     }
     paintStageBackdrop();
 }
@@ -751,7 +772,7 @@ function updateHUDStats() {
     for (let i = 0; i < 4; i++) {
         const card = document.getElementById('opt-card-' + i);
         if (!card) continue;
-        const selected = answerArmed && i === turret.currentBallColor;
+        const selected = answerArmed && i === currentQuestion().answer;
         card.disabled = answerArmed || roundAdvance > 0;
         card.classList.toggle('currently-loaded', selected);
         card.setAttribute('aria-pressed', String(selected));
@@ -779,7 +800,8 @@ function armAnswer(color) {
         setFeedback('再想想，換個答案試試。球鏈已暫停。', 'retry');
         return;
     }
-    turret.currentBallColor = color;
+    turret.currentBallColor = isPractice ? 1 : pickColor(true);
+    nextColor = pickColor(false);
     answerArmed = true;
     ammo = isPractice ? 1 : VOLLEY;
     if (!isPractice) {
@@ -787,36 +809,51 @@ function armAnswer(color) {
         maxComboAchieved = Math.max(maxComboAchieved, comboCount);
         score += 35;
     }
-    setFeedback(isPractice ? '點任意晶球試射，不限顏色！' : '答對！獲得 5 發，瞄準任意晶球連射！', 'aim');
+    setFeedback(isPractice ? '瞄準連在一起的兩顆藍色 B，讓紅球接上！' : '答對！獲得 5 發。射入同色球，連成 3 顆就消除！', 'aim');
     updateHUDStats();
 }
 
-function spawnBallChain(count = 22) {
-    const colors = [0, 1, 2, 3];
-    for (let i = colors.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [colors[i], colors[j]] = [colors[j], colors[i]];
+function pickColor(preferPair) {
+    const visible = balls.filter(b => b.distance >= 0);
+    const pairs = visible.filter((b,i) => i && b.color === visible[i-1].color);
+    const pool = preferPair && pairs.length ? pairs : visible;
+    return pool.length ? pool[Math.floor(Math.random()*pool.length)].color : 0;
+}
+
+function refillChain(count) {
+    while (balls.length < count) {
+        const tail = balls[balls.length-1];
+        const choices = [0,1,2,3].filter(c => !tail || c !== tail.color);
+        const color = choices[Math.floor(Math.random()*choices.length)];
+        const size = Math.random() < .62 ? 2 : 1;
+        for (let j = 0; j < size && balls.length < count; j++) {
+            const rand = Math.random();
+            const special = isPractice || balls.length < 8 ? SPECIAL_TYPES.NORMAL :
+                rand < .025 ? SPECIAL_TYPES.FREEZE : rand < .05 ? SPECIAL_TYPES.REVERSE :
+                rand < .075 ? SPECIAL_TYPES.BOMB : SPECIAL_TYPES.NORMAL;
+            balls.push(new Ball(color, 0, special));
+        }
     }
-    balls = Array.from({ length: count }, (_, i) => {
-        const rand = Math.random();
-        const special = i < 8 || isPractice ? SPECIAL_TYPES.NORMAL :
-            rand < 0.025 ? SPECIAL_TYPES.FREEZE :
-            rand < 0.05 ? SPECIAL_TYPES.REVERSE :
-            rand < 0.075 ? SPECIAL_TYPES.BOMB : SPECIAL_TYPES.NORMAL;
-        return new Ball(colors[i % 4], 196 - i * 28, special);
+}
+
+function spawnBallChain(count = 22) {
+    balls = (isPractice ? [2,2,3,0,0,1,1,0,3,3,2,2,1,3,0,2] : [])
+        .map(color => new Ball(color));
+    refillChain(count);
+    placeChain((count-1)*spacing);
+}
+
+function placeChain(head) {
+    balls.forEach((ball,i) => {
+        ball.distance = head - i*spacing;
+        ball.updatePosition();
     });
 }
 
 function makeTargetsReachable() {
-    if (balls.length < 8) {
-        spawnBallChain();
-        return;
-    }
-    const head = Math.max(196, balls[0].distance);
-    balls.forEach((ball, i) => {
-        ball.distance = head - i * 28;
-        ball.updatePosition();
-    });
+    const head = Math.max(minHead, balls[0]?.distance || 0);
+    refillChain(22);
+    placeChain(Math.max(head, (balls.length-1)*spacing));
 }
 
 function shootBullet() {
@@ -828,11 +865,14 @@ function shootBullet() {
     }
     sfx.init();
     if (ammo <= 0) return;
+    const firedColor = turret.currentBallColor;
     ammo--;
+    turret.currentBallColor = nextColor;
+    nextColor = pickColor(ammo === 2);
     showAmmo();
     sfx.playShoot();
     turret.recoil = 6;
-    bullets.push(new Bullet(turret.x, turret.y, turret.angle, turret.currentBallColor));
+    bullets.push(new Bullet(turret.x, turret.y, turret.angle, firedColor));
 }
 
 // =============================================================================
@@ -877,23 +917,16 @@ function update(dt) {
 
     if (isPractice || !answerArmed || roundAdvance > 0) moveSpeed = 0;
 
-    if (balls.length > 0) {
-        const head = balls[0];
-        head.distance = Math.max(196, head.distance + moveSpeed * dt);
-        head.updatePosition();
-
-        for (let i = 1; i < balls.length; i++) {
-            const prev = balls[i - 1];
-            const curr = balls[i];
-            const idealDist = prev.distance - 28;
-
-            if (curr.distance < idealDist) {
-                curr.distance = idealDist;
-            } else if (curr.distance > idealDist) {
-                curr.distance -= 120 * dt;
-            }
-            curr.updatePosition();
+    if (cascadeTimer > 0) {
+        cascadeTimer = Math.max(0, cascadeTimer - dt);
+        if (!cascadeTimer) {
+            continueCascade();
+            if (!cascadeTimer && !ammo && !bullets.length) triggerStageClearSuccess();
         }
+    } else if (balls.length > 0) {
+        const head = balls[0];
+        head.distance = Math.max(minHead, head.distance + moveSpeed * dt);
+        placeChain(head.distance);
 
         if (head.distance >= pathPoints.length - 1) {
             triggerBallInHole();
@@ -906,11 +939,16 @@ function update(dt) {
     }
 
     // Resolve in launch order, including the final shots still in flight.
-    for (let i = 0; i < bullets.length;) {
+    for (let i = 0; i < bullets.length && !cascadeTimer;) {
         const shot = bullets[i];
         shot.update();
-        const target = balls.findIndex(ball => ball.distance >= 0 &&
-            Math.hypot(shot.x - ball.x, shot.y - ball.y) < shot.radius + ball.radius);
+        // Choose the closest gem in the impact zone, not the first array entry.
+        let target = -1, nearest = shot.radius + 14;
+        balls.forEach((ball, index) => {
+            if (ball.distance < 0) return;
+            const dist = Math.hypot(shot.x - ball.x, shot.y - ball.y);
+            if (dist < nearest) { nearest = dist; target = index; }
+        });
         if (target < 0 && shot.active) {
             i++;
             continue;
@@ -918,11 +956,12 @@ function update(dt) {
         bullets.splice(i, 1);
         if (target >= 0) resolveShot(shot, target);
         else if (isPractice) {
+            turret.currentBallColor = 1;
             ammo = 1;
             showAmmo();
-            setFeedback('再試一次，直接點軌道上的晶球。', 'aim');
+            setFeedback('再試一次，點相鄰的兩顆藍色 B。', 'aim');
         } else if (ammo) setFeedback('射偏了，瞄準下一顆！', 'aim');
-        if (!ammo && !bullets.length) triggerStageClearSuccess();
+        if (!cascadeTimer && !ammo && !bullets.length) triggerStageClearSuccess();
     }
 
     for (let i = particles.length - 1; i >= 0; i--) {
@@ -936,26 +975,77 @@ function update(dt) {
     }
 }
 
+function colorRun(index) {
+    const color = balls[index].color;
+    let start = index, end = index + 1;
+    while (start && balls[start-1].color === color) start--;
+    while (end < balls.length && balls[end].distance >= 0 && balls[end].color === color) end++;
+    return {start, end};
+}
+
 function resolveShot(shot, target) {
     const hit = balls[target];
     sfx.playImpact();
-    const cleared = balls.splice(Math.max(0, target - 1), 3);
+    const warmupRun = isPractice && colorRun(target);
+    if (isPractice && (hit.color !== 1 || warmupRun.end - warmupRun.start < 2)) {
+        ammo = 1;
+        turret.currentBallColor = 1;
+        showAmmo();
+        setFeedback('暖身再試：找兩顆排在一起的藍色 B。', 'aim');
+        return;
+    }
+    const idx = Math.floor(hit.distance);
+    const before = pathPoints[Math.max(0,idx-1)];
+    const after = pathPoints[Math.min(pathPoints.length-1,idx+1)];
+    const forward = (shot.x-hit.x)*(after.x-before.x) + (shot.y-hit.y)*(after.y-before.y);
+    const insert = forward >= 0 ? target : target+1;
+    const head = balls[0].distance;
+    balls.splice(insert, 0, new Ball(shot.color));
+    placeChain(head + spacing);
+    const run = colorRun(insert);
+    if (run.end-run.start < 3) {
+        if (ammo) setFeedback('晶球已插入，連成 3 顆同色才能消除。','aim');
+        return;
+    }
+    if (!isPractice && shot.getTravelDistance() > 220) {
+        score += 4;
+        longShotsAchieved++;
+        floatingTexts.push(new FloatingText(hit.x,hit.y-26,'遠射 +4'));
+    }
+    cascadeDepth = 0;
+    clearRun(run);
+}
+
+function clearRun({start,end}) {
+    const head = balls[0].distance;
+    const cleared = balls.splice(start,end-start);
+    const center = cleared[Math.floor(cleared.length/2)];
+    cascadeDepth++;
     for (const ball of cleared) {
-        if (ball.distance >= 0) createExplosionParticles(ball.x, ball.y, COLOR_CONFIG[ball.color].hex);
+        createExplosionParticles(ball.x,ball.y,COLOR_CONFIG[ball.color].hex);
         if (!isPractice) handleSpecialBall(ball);
     }
-    if (!isPractice) {
-        // Five long shots share the original 20-point distance bonus.
-        const longShot = shot.getTravelDistance() > 220;
-        if (longShot) {
-            score += 4;
-            longShotsAchieved++;
+    const label = cascadeDepth > 1 ? cascadeDepth + ' 連鎖！' : cleared.length + ' 顆消除！';
+    floatingTexts.push(new FloatingText(center.x,center.y-32,label,'#fff3a6'));
+    setFeedback(label + (cascadeDepth > 1 ? '同色接上，再次消除！' : '看看兩端能不能接起來！'),'aim');
+    placeChain(Math.max(minHead, head - cleared.length*spacing));
+    cascadeTimer = isPractice ? .48 : .20;
+    updateHUDStats();
+}
+
+function continueCascade() {
+    // Runs are stable before insertion. A match here can only follow a collapse.
+    for (let i=0; i<balls.length && balls[i].distance>=0;) {
+        const run = colorRun(i);
+        if (run.end-run.start >= 3) {
+            sfx.playImpact();
+            clearRun(run);
+            return;
         }
-        floatingTexts.push(new FloatingText(hit.x, hit.y, longShot ? '遠射 +4' : '命中！'));
-        if (ammo) setFeedback('擊碎 ' + cleared.length + ' 顆！繼續射擊。', 'aim');
-        makeTargetsReachable();
-        updateHUDStats();
+        i = run.end;
     }
+    makeTargetsReachable();
+    if (ammo) setFeedback('還有 ' + ammo + ' 發，瞄準同色晶球。','aim');
 }
 
 function handleSpecialBall(ball) {
@@ -977,7 +1067,7 @@ function triggerBombExplosion(centerX, centerY) {
     for (let i = balls.length - 1; i >= 0; i--) {
         const b = balls[i];
         const dist = Math.hypot(b.x - centerX, b.y - centerY);
-        if (dist < 90) {
+        if (b.distance >= 0 && dist < 90) {
             createExplosionParticles(b.x, b.y, COLOR_CONFIG[b.color].hex);
             balls.splice(i, 1);
             score += 1;
@@ -1020,6 +1110,7 @@ function advanceRound() {
 
 function triggerBallInHole() {
     lives--;
+    if (bullets.length) turret.currentBallColor = bullets[0].color;
     ammo += bullets.length;
     bullets.length = 0;
     sfx.playWarning();
@@ -1211,7 +1302,7 @@ function renderTotemTurret() {
     ctx.restore();
 
     // 砲口主發射晶球
-    const mainConfig = ammo ? { ...COLOR_CONFIG[turret.currentBallColor], name: String(ammo) } : { gradientStart: '#92b5a4', gradientEnd: '#274b3d', name: '·' };
+    const mainConfig = ammo ? COLOR_CONFIG[turret.currentBallColor] : { gradientStart: '#92b5a4', gradientEnd: '#274b3d', name: '·' };
     const mainGrad = ctx.createRadialGradient(-3, -3, 2, 0, 0, 14);
     mainGrad.addColorStop(0, '#ffffff');
     mainGrad.addColorStop(0.4, mainConfig.gradientStart);
@@ -1269,6 +1360,7 @@ function endGameAndShowResult(isVictory) {
 
 function restartGameStage() {
     currentStage = 1;
+    cascadeTimer = cascadeDepth = 0;
     ammo = 0;
     currentQuestionIndex = 0;
     answerArmed = false;

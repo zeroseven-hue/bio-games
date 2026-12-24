@@ -1256,3 +1256,9 @@ body.zuma-body {background:linear-gradient(#021f25a6,#032423ce),url(art/forest-o
     #ammo:not([hidden]) + #signal {display:none}
     #game-container #control-hint {gap:6px}
 }
+
+#magazine {white-space:nowrap;color:#fff7dc;font-size:14px}
+#magazine b {display:inline-grid;place-items:center;width:27px;height:27px;border-radius:50%;border:2px solid #ffe29d;color:white;text-shadow:0 1px 3px #112;box-shadow:inset 0 4px 6px #ffffff60}
+#magazine #next {width:23px;height:23px;border:1px solid #ffeeca}
+#magazine:not([hidden]) ~ #signal {display:none}
+@media(max-width:680px){#game-container #control-hint {flex-wrap:wrap} #magazine:not([hidden]) ~ #shot-feedback {flex-basis:100%;text-align:center}}
