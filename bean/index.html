@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>淘氣豆・生物敲敲研究所</title>
   <link rel="stylesheet" href="style.css?v=9.2">
+  <link rel="stylesheet" href="patch.css?v=2">
 </head>
 <body>
   <!-- 柔和環境光暈與葉片裝飾 -->
@@ -76,18 +77,15 @@
   <section class="overlay" id="beanLaunch" hidden>
     <div class="dialog-box start-card">
       <div class="mascot-preview" aria-hidden="true">
-        <div class="mischief mascot">
-          <span class="tuft"></span>
-          <span class="eye e1"></span>
-          <span class="eye e2"></span>
-          <span class="mouth"></span>
-          <span class="body"></span>
-        </div>
+        <div class="mascot toy baby"></div>
+        <div class="mascot toy target"></div>
+        <div class="mascot toy gold"></div>
+        <div class="mascot toy guard"></div>
       </div>
       <p class="eyebrow">MISSION BRIEFING · 任務出擊簡報</p>
       <h1 class="game-title">淘氣豆・生物敲敲研究所</h1>
       <p id="launchProfile" class="launch-profile">正在準備研究站…</p>
-      <p class="dialog-sub">仔細讀題，微笑淘氣豆在各洞都會隨機探頭，看準「正確答案的地洞」再出錘！</p>
+      <p class="dialog-sub">先選好答案，等微笑豆從對應的洞探頭再敲！<br>牠也會跑到其他洞，別被騙了。</p>
 
       <!-- 學生身分登記區 -->
       <div class="profile-box">
@@ -229,7 +227,7 @@
     <!-- 四個地洞舞台 -->
     <section class="arena-wrap">
       <div class="arena-title">
-        <span><small class="arena-kicker">THE OBSERVATION PATCH</small>🌱 淘氣豆出沒地洞</span>
+        <span><small class="arena-kicker">THE OBSERVATION PATCH</small>草地觀察站</span>
         <span id="hammerLevel">🔨 Lv.1 小木槌</span>
       </div>
       <div class="patch-scene">
@@ -352,6 +350,6 @@
   </div>
 
   <script src="../score-submit-modal.js?v=20261220_v2"></script>
-  <script src="game.js?v=9.3"></script>
+  <script src="game.js?v=9.5"></script>
 </body>
 </html>

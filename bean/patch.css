@@ -1,0 +1,105 @@
+/* 草地觀察站 */
+#beanLaunch .mascot-preview,.patch-scene {
+ background:#b8efcd url("meadow.svg") center/100% 100% no-repeat;
+ border-radius:20px;
+ box-shadow:inset 0 0 0 2px #184f5630;
+}
+#beanLaunch .mascot-preview {height:106px; margin:0 0 12px}
+#beanLaunch .mascot-preview .mascot {transform:scale(.86);margin:0}
+#beanLaunch .start-card {padding:18px 24px 24px;background:#fffef5;border:3px solid white}
+#beanLaunch .dialog-sub {color:#24554c;font-weight:700}
+#startBtn {background:linear-gradient(#ffdf68,#ffb83e);color:#50300c;border:2px solid #9b5215;box-shadow:0 5px #a7531c}
+.arena-wrap {background:#fffef4;border:2px solid white;box-shadow:0 5px #bad8c5,0 12px 22px #10494412;padding:12px}
+.patch-decoration {display:none}
+.patch-scene {padding:10px 6px 4px}
+.field-stage {gap:12px}
+.hole {max-width:210px;margin:auto}
+.hole::before {background:linear-gradient(#bcf56b 10%,#75b53b 45%,#95562d 50%,#693c22);box-shadow:0 6px 0 #35653147}
+.hole::after {background:linear-gradient(#291932,#613538);border-top:5px solid #99542b}
+.answer-card:nth-child(1),.hole-column:nth-child(1){--ink:#14659a}
+.answer-card:nth-child(2),.hole-column:nth-child(2){--ink:#934322}
+.answer-card:nth-child(3),.hole-column:nth-child(3){--ink:#7043a8}
+.answer-card:nth-child(4),.hole-column:nth-child(4){--ink:#087361}
+.answer-card:not(.answer-correct,.answer-wrong) .answer-tag,.field-stage .hole-column .hole-label {
+ background:var(--ink);color:white;border:2px solid white;box-shadow:0 3px 0 #12374242;font:bold 18px/1 system-ui;
+}
+.field-stage .hole-label {width:40px;height:34px}
+.answer-card:not(.answer-correct,.answer-wrong) {background:#fffffb;border-color:#cae3d9;box-shadow:0 4px #bcd9cf}
+.answer-card.tracking:not(.answer-correct,.answer-wrong),.hole:focus-visible {outline:3px solid var(--ink);outline-offset:1px}
+.hole-column:has(.up) .hole-label {box-shadow:0 0 0 4px #fff99b,0 4px 10px #253e6566}
+.status-toast:empty::before {content:"先想好答案，等微笑豆從那個洞探頭再敲！";color:#29594c;font-weight:800}
+.bean-legend {color:#264b42;font-size:14px;padding-top:5px;gap:4px 20px}
+.bean-legend .specimen {display:block;width:32px;height:39px;position:relative}
+.specimen .mascot {transform:scale(.36);transform-origin:top left;position:absolute;left:2px;top:2px}
+.bean-legend .specimen span {display:block}
+.question-card:not(.time-urgent) {background:#fffef7;border-color:#bcdace}
+.question-text {color:#143e40;line-height:1.45}
+@media(min-width:821px) and (max-height:820px){
+ body {padding-block:8px}
+ .game-shell {gap:9px}
+ .site-heading,.hud {margin-block:0 8px}
+ .question-card {padding-block:10px}
+ .arena-title {margin-bottom:5px}
+}
+@media(max-width:700px){
+ .bean-legend {display:grid;grid-template-columns:repeat(2,1fr);gap:0;font-size:12px}
+ .bean-legend>span {gap:2px}
+ .arena-wrap {padding:8px}
+ .patch-scene {background-size:145% 100%}
+ .field-stage {gap:2px}
+ .field-stage .hole-label {width:33px;height:29px}
+ #beanLaunch .start-card {padding:12px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .hole-column:has(.up) .hole-label {animation:signal .32s ease-out}
+ @keyframes signal {50%{transform:translateY(-3px) scale(1.14)}}
+}
+
+/* One quadrant per figure. Keep the original slot and hit animation. */
+.mascot.toy {
+ background: url("beans.webp") no-repeat 0 0 / 200% 200%;
+ width:120px;height:120px;
+ transform-origin:50% 85%;
+ filter:drop-shadow(0 4px 2px #38201455);
+}
+.toy.gold {background-position:100% 0;--motion:goldHop;filter:drop-shadow(0 0 5px #fff798)}
+.toy.baby {background-position:0 100%;--motion:babyShiver}
+.toy.guard {background-position:100% 100%;--motion:guardStomp}
+.character-slot .toy {margin-left:-15px}
+.bean-legend .specimen .toy {transform:none;width:42px;height:42px;left:-5px;top:-2px}
+#beanLaunch .mascot-preview {align-items:flex-end;padding-bottom:7px}
+#beanLaunch .mascot-preview .toy {
+ width:min(22vw,94px);height:auto;aspect-ratio:1;transform:none;
+ margin:0 -2px;flex-shrink:0;
+}
+#beanLaunch .mascot-preview .toy:is(.baby,.guard){width:min(19vw,79px)}
+@media(prefers-reduced-motion:no-preference){
+ .up .toy:not(.hit),#beanLaunch .mascot-preview .toy {
+  animation:var(--motion,beanHello) .95s ease-in-out both;
+ }
+ #beanLaunch .mascot-preview .toy {animation-duration:1.5s;animation-iteration-count:2}
+ #beanLaunch .toy.gold {animation-delay:.15s}
+ #beanLaunch .toy.guard {animation-delay:.3s}
+ @keyframes beanHello {
+  0%{transform:rotate(-8deg) scale(.93)}
+  30%{transform:rotate(7deg)}
+  55%{transform:rotate(-6deg)}
+  76%{transform:rotate(4deg)}
+ }
+ @keyframes goldHop {
+  20%,65%{transform:translateY(-6px) rotate(4deg)}
+  40%,80%{transform:scale(1.05,.93)}
+ }
+ @keyframes babyShiver {
+  15%,40%,65%{transform:translateX(-2px) rotate(-4deg)}
+  28%,53%,78%{transform:translateX(2px) rotate(3deg)}
+ }
+ @keyframes guardStomp {
+  20%,60%{transform:translateY(-5px) rotate(-4deg)}
+  32%,72%{transform:scale(1.06,.9) rotate(3deg)}
+ }
+}
+@media(max-width:480px){
+ .character-slot .toy {width:94px;height:94px;margin:24px 0 0 -2px}
+}
+.mascot.toy::before,.mascot.toy::after {content:none;display:none}

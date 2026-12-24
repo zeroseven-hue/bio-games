@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 220" preserveAspectRatio="none">
+<defs>
+<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#86dce6"/><stop offset=".62" stop-color="#fffbc8"/></linearGradient>
+<linearGradient id="grass" x2="0" y2="1"><stop stop-color="#e5f783"/><stop offset="1" stop-color="#78cf78"/></linearGradient>
+<pattern id="blades" width="93" height="43" patternUnits="userSpaceOnUse"><path fill="#479f58" d="M9 20l-5-7 6 4 4-8-1 9 6-3-5 6z"/><ellipse fill="#fffdb4" cx="58" cy="32" rx="5" ry="2"/></pattern>
+<g id="cloud" fill="#fff"><path d="M0 0a18 18 0 0 1 22-17 30 30 0 0 1 57 4A16 16 0 0 1 100 0Z"/></g>
+<g id="tree"><path fill="#41ad85" d="M0 0C-48 3-17-92 0-92S46 0 0 0"/><path d="M0 6V-64M0-25L-13-41M0-40L10-52" fill="none" stroke="#248872" stroke-width="4" stroke-linecap="round"/></g>
+<g id="grove"><use href="#tree"/><use href="#tree" transform="translate(34 1) scale(.68)"/><use href="#tree" transform="translate(-32 3) scale(.49)"/></g>
+<g id="flower"><path fill="#fffef2" d="M0-4C-11-20-18-2-6 0C-21 9-4 17 0 6C6 19 20 6 7 0C19-8 4-18 0-4"/><circle r="5" fill="#ffae27"/></g>
+<g id="edge"><path fill="#137f66" d="M0 0V-98Q30-102 21-48Q67-96 45-40Q95-55 65-24Q99-32 108 0Z"/><path fill="#37ac63" d="M0 0V-70Q20-67 18-22Q52-63 45-14Q78-39 89 0Z"/><use href="#flower" x="30" y="-28"/><use href="#flower" transform="translate(65 -12) scale(.62)"/></g>
+</defs>
+<path fill="url(#sky)" d="M0 0H1000V220H0Z"/>
+<circle cx="757" cy="53" r="43" fill="#fff9bb" stroke="#fff" stroke-opacity=".28" stroke-width="15"/>
+<g opacity=".85"><use href="#cloud" x="65" y="68"/><use href="#cloud" x="698" y="82"/><use href="#cloud" transform="translate(350 41) scale(.7)"/><use href="#cloud" x="915" y="48"/></g>
+<path fill="#82d6b3" d="M0 85Q95 48 240 104Q415 15 565 98Q703 59 835 105Q932 32 1000 77V160H0Z"/>
+<path fill="#65bf88" d="M0 115Q160 64 365 117Q490 70 610 106Q845 60 1000 106V167H0Z"/>
+<use href="#grove" x="17" y="130"/><use href="#grove" transform="translate(245 130) scale(.67)"/><use href="#grove" transform="translate(507 136) scale(-.9 .9)"/><use href="#grove" transform="translate(983 134) scale(-1.1 1.1)"/>
+<path id="lawn" fill="url(#grass)" d="M0 123Q235 109 468 125T1000 117V220H0Z"/>
+<path fill="url(#blades)" opacity=".43" d="M0 138H1000V220H0Z"/>
+<use href="#edge" y="220"/><use href="#edge" transform="translate(1000 220) scale(-1 1)"/>
+<use href="#flower" transform="translate(490 195) scale(.65)"/><use href="#flower" transform="translate(505 202) scale(.4)"/>
+</svg>
