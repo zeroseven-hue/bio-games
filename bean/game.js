@@ -820,14 +820,13 @@ async function startGame() {
   renderQuestion();
 }
 
-let currentQuestionSpawns = 0;
+let spawnsWithoutAnswer = 0;
 
 // 渲染當前題目
 function renderQuestion() {
   clearTimers();
   clearSpawn();
-  currentQuestionSpawns = 0;
-  targetSpawnedInCurrentQuestion = false;
+  spawnsWithoutAnswer = 0;
   questionSettled = false;
   $('feedbackModal').hidden = true;
   $('stunOverlay').hidden = true;
@@ -903,47 +902,25 @@ function scheduleSpawn(delay) {
   spawnTimer = gameDelay(spawnCharacter, delay ?? (cfg.spawnMin + Math.random() * (cfg.spawnMax - cfg.spawnMin)));
 }
 
-let targetSpawnedInCurrentQuestion = false;
+// 只有正解洞的微笑豆能作答。錯過後重新保底，特殊豆不消耗機會。
+function nextBean(correct) {
+  if (spawnsWithoutAnswer >= 2) {
+    spawnsWithoutAnswer = 0;
+    return { hole: correct, type: 'target' };
+  }
+  const hole = Math.floor(Math.random() * 4);
+  const r = Math.random();
+  const type = r < 0.08 ? 'gold' : r < 0.18 ? 'guard' : r < 0.28 ? 'baby' : 'target';
+  spawnsWithoutAnswer = hole === correct && type === 'target' ? 0 : spawnsWithoutAnswer + 1;
+  return { hole, type };
+}
 
-// 生產淘氣豆 (重要機制：微笑淘氣豆在所有洞口都會出現，考驗學生題目理解，杜絕盲敲表情！)
 function spawnCharacter() {
   if (locked || stunned) return;
   clearSpawn();
 
-  const q = pool[idx];
-  const correct = correctIndex(q);
-  currentQuestionSpawns++;
-
-  // 1. 決定地洞位置 (0:A, 1:B, 2:C, 3:D)：均勻隨機
-  let hole = Math.floor(Math.random() * 4);
-
-  // 防乾等機制：若該題探頭 4 次都未出現正解洞口，第 5 次保底出在正解洞口，避免學生無聊乾等
-  if (!targetSpawnedInCurrentQuestion && currentQuestionSpawns >= 5) {
-    hole = correct;
-    targetSpawnedInCurrentQuestion = true;
-  } else if (hole === correct) {
-    targetSpawnedInCurrentQuestion = true;
-  }
-
-  // 2. 決定角色類型 (獨立於洞口是否正確)：
-  // 核心改進：微笑淘氣豆 (target) 在所有洞口 (A、B、C、D) 都會冒出！
-  // 學生絕不能「只看表情敲」，必須「看清題目」判斷該洞是不是正確答案！
-  // 敲中正解洞的微笑豆 -> 答對得分 +10
-  // 敲中錯誤洞的微笑豆 -> 答錯扣分 -1 並彈出觀念解析
-  const r = Math.random();
-  let type = 'target';
-
-  if (r < 0.08) {
-    type = 'gold';      // 8% 稀有金豆 (BONUS +3)
-  } else if (r < 0.18) {
-    type = 'guard';     // 10% 巡邏員 (暈眩 1.2s)
-  } else if (r < 0.28) {
-    type = 'baby';      // 10% 奶嘴豆 (-1 分)
-  } else {
-    type = 'target';    // 72% 微笑淘氣豆 (A~D各洞均勻出現，敲對正解洞才得分，敲錯洞扣分！)
-  }
-
-  currentSpawn = { hole, type };
+  currentSpawn = nextBean(correctIndex(pool[idx]));
+  const { hole, type } = currentSpawn;
   const slot = $('slot-' + hole);
   if (slot) {
     slot.innerHTML = characterHTML(type);
@@ -1141,6 +1118,8 @@ function timeoutQuestion() {
   markAnswer(correctIndex(pool[idx]), 'answer-correct');
   locked = true;
   clearTimers();
+  stunned = false;
+  $('stunOverlay').hidden = true;
   clearSpawn();
   combo = 0;
   hammerLevel = Math.max(1, hammerLevel - 1);
