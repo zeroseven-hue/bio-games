@@ -387,13 +387,13 @@ class Ball {
 
         // 3. 高光弧斑
         ctx.beginPath();
-        ctx.ellipse(-3, -5, 6, 3, Math.PI / 4, 0, Math.PI * 2);
+        ctx.ellipse(-4, -9, 4, 1.6, -Math.PI / 6, 0, Math.PI * 2);
         ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
         ctx.fill();
 
         // 4. 標籤文字 (A, B, C, D) 或特殊符號
         ctx.fillStyle = '#ffffff';
-        ctx.font = '900 11px system-ui, sans-serif';
+        ctx.font = '900 15px system-ui, sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.shadowColor = 'rgba(0, 0, 0, 0.9)';
@@ -404,6 +404,9 @@ class Ball {
         if (this.specialType === SPECIAL_TYPES.REVERSE) displaySymbol = '⏪';
         if (this.specialType === SPECIAL_TYPES.BOMB) displaySymbol = '💣';
 
+        ctx.strokeStyle = '#10213599';
+        ctx.lineWidth = 2.4;
+        ctx.strokeText(config.name, 0, 1);
         ctx.fillText(config.name, 0, 1);
         if (this.specialType !== SPECIAL_TYPES.NORMAL) {
             ctx.font = '11px system-ui, sans-serif';
@@ -667,6 +670,13 @@ function setFeedback(message, tone = '') {
     const status = document.getElementById('shot-feedback');
     status.textContent = message;
     status.dataset.tone = tone;
+    const signal = document.getElementById('signal');
+    signal.parentElement.dataset.tone = tone;
+    signal.textContent = tone === 'aim' ? '瞄準 ' + COLOR_CONFIG[turret.currentBallColor].name :
+        tone === 'success' ? (isPractice ? '暖身完成' : comboCount > 1 ? comboCount + ' 連擊' : '命中') :
+        tone === 'retry' ? '再挑戰' : '讀題';
+    if (tone && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+        signal.animate([{transform:'scale(.88)'},{transform:'scale(1.08)'},{transform:'scale(1)'}],{duration:300});
 }
 
 // =============================================================================
@@ -676,6 +686,15 @@ function renderQuestionHUD() {
     if (!questions || questions.length === 0) return;
     const q = currentQuestion();
 
+    const trail = document.getElementById('trail');
+    trail.replaceChildren();
+    if (!isPractice) {
+        for (let n = 1; n <= Math.min(TOTAL_STAGES, questions.length); n++) {
+            const step = document.createElement('i');
+            step.className = n < currentStage ? 'done' : n === currentStage ? 'now' : '';
+            trail.append(step);
+        }
+    }
     document.getElementById('stage-display').textContent = isPractice
         ? '不計分暖身' : '第 ' + currentStage + ' / ' + Math.min(TOTAL_STAGES, questions.length) + ' 題';
     document.getElementById('question-text').textContent = q.question;
@@ -1096,6 +1115,29 @@ function render() {
         balls[i].draw(ctx);
     }
 
+    // Mark the loaded letter regardless of whether the answer is correct.
+    if (answerArmed) {
+        ctx.save();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = '#fff8be';
+        ctx.fillStyle = '#fff8be';
+        ctx.shadowColor = '#142319';
+        ctx.shadowBlur = 3;
+        for (const ball of balls) {
+            if (ball.distance < 0 || ball.color !== turret.currentBallColor) continue;
+            ctx.beginPath();
+            ctx.arc(ball.x, ball.y, ball.radius - 1, 0, Math.PI * 2);
+            ctx.stroke();
+            for (const side of [-1, 1]) {
+                ctx.beginPath();
+                ctx.moveTo(ball.x, ball.y + side * 16);
+                ctx.lineTo(ball.x - 4, ball.y + side * 21);
+                ctx.lineTo(ball.x + 4, ball.y + side * 21);
+                ctx.fill();
+            }
+        }
+        ctx.restore();
+    }
     // 4. 繪製中央守護砲台
     renderTotemTurret();
 
@@ -1107,6 +1149,7 @@ function render() {
     ctx.restore();
 }
 
+const reduceAimMotion = matchMedia('(prefers-reduced-motion: reduce)');
 function renderTotemTurret() {
     ctx.save();
     ctx.translate(turret.x, turret.y);
@@ -1118,8 +1161,9 @@ function renderTotemTurret() {
         ctx.moveTo(48, 0);
         ctx.lineTo(800, 0);
         ctx.lineWidth = 1.5;
-        ctx.strokeStyle = '#fff0bfa8';
-        ctx.setLineDash([5, 8]);
+        ctx.strokeStyle = '#fff7cbdb';
+        ctx.setLineDash([7, 8]);
+        if (!reduceAimMotion.matches) ctx.lineDashOffset = -performance.now()/38;
         ctx.stroke();
         ctx.restore();
     }

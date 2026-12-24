@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>生物能量祖瑪：光合呼吸大冒險 - Bio-Zuma Quest</title>
-    <link rel="stylesheet" href="style.css?v=3.6">
+    <link rel="stylesheet" href="style.css?v=jade4">
 </head>
 <body class="zuma-body">
     <div id="game-container">
@@ -53,7 +53,7 @@
             </div>
 
             <!-- 核心快問快答題幹區 (大字短文、秒讀秒答) -->
-            <div id="question-banner" class="question-box">
+            <div id="trail" aria-hidden="true"></div><div id="question-banner" class="question-box">
                 <div class="question-header">
                     <span class="q-tag">生物挑戰</span>
                     <span id="question-source" class="speed-tip"></span>
@@ -77,7 +77,7 @@
             
             <!-- 裝填、命中與答題回饋 -->
             <div id="control-hint" class="control-hint">
-                <p id="shot-feedback" role="status">先讀題，再點選答案裝填。</p>
+                <span id="signal" aria-hidden="true">讀題</span><p id="shot-feedback" role="status">先讀題，再點選答案裝填。</p>
             </div>
         </main>
 
@@ -86,8 +86,8 @@
                 <header class="field-guide-header">
                     <img class="field-guide-mascot" src="art/jade-guardian-v2.webp" width="72" height="72" alt="">
                     <div>
-                        <h2 id="rules-title">看題目，射晶球！</h2>
-                        <p>找出正解的字母，用同字母的晶球命中軌道目標。</p>
+                        <h2 id="rules-title">森林神殿・守護心核</h2>
+                        <p>趕在球鏈抵達終點前，答對題目、擊碎晶球！</p>
                     </div>
                     <button id="btn-close-rules" class="btn-close" type="button" aria-label="關閉玩法說明">&times;</button>
                 </header>
@@ -100,8 +100,8 @@
                             <span class="guide-gem gem-c">C</span>
                             <span class="guide-gem gem-d">D</span>
                         </div>
-                        <h3>先選答案</h3>
-                        <p>讀上方題目，記住你選的字母。</p>
+                        <h3>讀題找答案</h3>
+                        <p>先想好答案。暖身時，跟著提示選 B。</p>
                     </li>
                     <li>
                         <div class="field-guide-demo" aria-hidden="true">
@@ -126,7 +126,7 @@
                     <p>消除特殊球時，雪花會讓球鏈暫停、倒帶會讓球鏈後退、炸彈會清掉附近的球。</p>
                 </details>
                 <footer class="field-guide-footer">
-                    <button id="btn-understood" class="btn-temple-start" type="button">開始挑戰 <span aria-hidden="true">→</span></button>
+                    <button id="btn-understood" class="btn-temple-start" type="button">開始挑戰　<span aria-hidden="true">→</span></button>
                 </footer>
             </div>
         </div>
@@ -169,6 +169,6 @@
     <!-- 引用大廳一標準身分驗證與成績回傳外殼 -->
     <script src="../score-submit-modal.js?v=20261220_v2"></script>
     <!-- 祖瑪遊戲核心引擎 -->
-    <script src="game.js?v=3.5"></script>
+    <script src="game.js?v=jade4"></script>
 </body>
 </html>
