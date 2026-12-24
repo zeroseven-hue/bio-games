@@ -740,3 +740,15 @@ body { background: #dce9eb; color: #142f40; padding: max(8px, env(safe-area-inse
  #openBook{left:5px;top:4px;font-size:13px;padding:0 9px}
 }
 .collection-goal{display:grid;align-content:center;border:1px dashed #75cabc;background:#113849;color:#ffdf83}
+
+#seaTag{position:absolute;top:12px;right:12px;pointer-events:none;color:#fff;background:#051831b8;font-weight:700;padding:7px 12px;border-radius:13px;font-size:14px}
+#routeInfo,.seaReward{color:#91f6ef}
+.seaReward{font-size:15px;line-height:1.6;margin-top:5px}
+#routeMap{display:flex;gap:6px;margin-bottom:12px}
+#routeMap div{flex:1;padding:9px 3px;text-align:center;border-radius:10px;background:#15354b;color:#bad1e4;font-size:14px}
+#routeMap .here{background:#a1f4ec;color:#142949;font-weight:800}
+#routeMap .visited{background:#1c5d65;color:white}
+.tier隱藏,.tier首領{background:radial-gradient(ellipse at 50% 36%,#653f81,#181f49);border-color:#af95f3}
+.tier首領{border-color:#ff92ad}
+@media(max-width:900px){.fishing-app .app-footer{gap:3px 10px;font-size:12px}#routeMap div{font-size:12px}}
+@media(max-height:550px){.seaReward,.new-species{font-size:13px;margin:0}.catch-feedback[data-kind=success]{padding:6px 12px;top:12%}}

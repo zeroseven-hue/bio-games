@@ -4,13 +4,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>生物大釣手：黃金深海大捕撈 - Bio-Fishing</title>
-  <link rel="stylesheet" href="style.css?v=album8">
+  <link rel="stylesheet" href="style.css?v=abyss9">
 </head>
 <body>
   <div class="fishing-app">
     <!-- 頂部 HUD 看板 -->
     <header class="hud-header">
-      <div class="expedition-brand"><span class="brand-mark" aria-hidden="true">◉</span><div>深海研究站<small>BIO-FISHING · 150 M</small></div></div>
+      <div class="expedition-brand"><span class="brand-mark" aria-hidden="true">◉</span><div>深海研究站<small>BIO-FISHING</small></div></div>
       <div class="hud-left">
         <div class="hud-pill depth-pill">🌊 深度 <span id="depthDisplay">150m</span></div>
         <div class="hud-pill score-pill">🏆 積分：<span id="scoreDisplay">0</span></div>
@@ -86,7 +86,7 @@
     <!-- 遊戲主舞台：深海與黃金礦工機械爪 (Canvas) -->
     <main class="ocean-stage" id="oceanStage">
       <canvas id="fishingCanvas" aria-label="海底捕撈區，瞄準對應字母的魚群後出爪"></canvas>
-      <button id="openBook" type="button" disabled>圖鑑 0 / 7</button>
+      <button id="openBook" type="button" disabled>圖鑑 0 / 10</button><span id="seaTag"></span>
       <div id="catchFeedback" class="catch-feedback" role="status" aria-live="polite"></div>
       
       <!-- 機械爪冷卻遮罩 (抓錯懲罰) -->
@@ -128,7 +128,7 @@
 
     <!-- 底部資訊條 -->
     <footer class="app-footer">
-      <span id="challengeRail"></span><strong id="bestDive"></strong>
+      <span id="challengeRail"></span><span id="routeInfo" role="status"></span><strong id="bestDive"></strong>
     </footer>
 
     <!-- ==================== 彈窗面板 ==================== -->
@@ -209,12 +209,12 @@
   </div>
 
 <dialog id="fishAlbum" aria-labelledby="bookHeading">
-  <header><h2 id="bookHeading">珊瑚礁圖鑑</h2><b id="bookCount"></b><button type="button" id="closeBook" autofocus>關閉 ×</button></header>
+  <header><h2 id="bookHeading">海域圖鑑</h2><b id="bookCount"></b><button type="button" id="closeBook" autofocus>關閉 ×</button></header>
   <p>答對就能收藏這條魚。每題有一條稀有魚，另有 40% 機會出現黃金魚。稀有度與答案、分數無關。</p>
-  <div id="bookGrid"></div>
+  <div id="routeMap"></div><div id="bookGrid"></div>
   <p>本局限定的原創魚種。加碼可繼續收集，重新開局或重新整理會清空。</p>
 </dialog>
   <script src="../score-submit-modal.js?v=20261220_v2"></script>
-  <script src="game.js?v=album8"></script>
+  <script src="game.js?v=abyss9"></script>
 </body>
 </html>

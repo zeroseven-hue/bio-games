@@ -713,6 +713,7 @@ function handleFishPulledAboard(fish) {
     scoreDisplay.textContent = score;
     syncMissionProgress();
     celebrateDive(gain);
+    explore();
     enterCatch(fish);
 
     if (answeredCount >= targetQCount) {
@@ -856,17 +857,17 @@ function paintReef(w,h) {
   let seed=178;
   const rand=()=> (seed=seed*16807%2147483647)/2147483647;
   const water=p.createLinearGradient(0,0,0,h);
-  ["#28bcbd","#087b9b","#085680","#073359","#031833"].forEach((c,i)=>water.addColorStop(i/4,c));
+  waters[sector].colors.forEach((c,i)=>water.addColorStop(i/4,c));
   p.fillStyle=water;p.fillRect(0,0,w,h);
   const light=p.createLinearGradient(0,0,0,h*.85);
   light.addColorStop(0,"#bcfff633");light.addColorStop(1,"#59ffef00");
   p.fillStyle=light;
-  for(let i=0;i<20;i++){
+  for(let i=0;i<(sector?6:20);i++){
     let x=rand()*w;
     p.beginPath();p.moveTo(x,0);p.lineTo(x+rand()*w*.085,0);
     p.lineTo(x-w*.18,h);p.lineTo(x-w*.35,h);p.fill();
   }
-  for(let i=0;i<420;i++){
+  for(let i=0;i<(sector?0:420);i++){
     const y=rand()**3*h*.095;
     p.fillStyle="rgba(200,255,246,"+rand()*.28+")";
     p.beginPath();p.ellipse(rand()*w,y,rand()*28,rand()*1.8,-.05,0,7);p.fill();
@@ -875,6 +876,7 @@ function paintReef(w,h) {
     p.fillStyle="rgba(181,255,255,"+rand()*.39+")";
     p.beginPath();p.arc(rand()*w,rand()*h,rand()*1.6,0,7);p.fill();
   }
+  if(sector){biome(p,w,h,rand);return plate;}
   for(let layer=0;layer<3;layer++){
     p.fillStyle=["#07365c66","#052849aa","#041b36"][layer];
     p.beginPath();p.moveTo(0,h);
@@ -914,6 +916,109 @@ function paintReef(w,h) {
   }
   return plate;
 }
+const waters=[
+  {name:"珊瑚礁",depth:150,colors:["#28bcbd","#087b9b","#085680","#073359","#031833"]},
+  {name:"月光水母灣",depth:450,colors:["#8763c8","#553ea8","#382782","#152664","#100f3d"]},
+  {name:"星淵海溝",depth:1800,colors:["#144571","#102958","#10153d","#180e30","#090923"]}
+];
+let sector=0, shields=3, impact=-5000;
+function renderRoute(){
+  const sea=waters[sector];
+  document.getElementById("depthDisplay").textContent=sea.depth+"m";
+  document.getElementById("seaTag").textContent=sea.name;
+  document.getElementById("routeInfo").textContent=sector===0?"連對 2 題前往月光水母灣":sector===1?"連對 4 題前往星淵海溝":shields?"BOSS 星環巨魟　"+"◆".repeat(shields)+"◇".repeat(3-shields)+"　答對破盾":"★ 星環巨魟已收服";
+  document.getElementById("routeMap").replaceChildren(...waters.map((w,i)=>{
+    const item=document.createElement("div");
+    item.className=i===sector?"here":i<sector?"visited":"";
+    item.textContent=w.name+" · "+(i===sector?"目前海域":i<sector?"已探索":i*2+" 連對");
+    return item;
+  }));
+}
+function explore(){
+  let msg="",id=-1;
+  if(sector===2 && shields>0){
+    shields--;impact=performance.now();
+    if(!shields){id=9;msg="擊破最後一層護盾！收服星環巨魟";}
+    else msg="破盾成功！還有 "+shields+" 層";
+  }else if(sector<2 && streak>=(sector+1)*2){
+    sector++;id=6+sector;msg="抵達"+waters[sector].name+" · 發現"+reefBook[id][0];
+  }
+  if(id>=0)catches[id]=1;
+  if(msg){
+    const banner=document.createElement("div");
+    banner.className="seaReward";banner.textContent=msg;
+    document.getElementById("catchFeedback").append(banner);
+    renderRoute();
+  }
+}
+function biome(p,w,h,rand){
+  if(sector===1){
+    for(const [x,y,s] of [[.09,.31,.86],[.91,.54,1],[.76,.2,.44],[.21,.63,.48],[.49,.35,.26]]){
+      p.save();p.translate(x*w,y*h);p.scale(s*Math.min(w,h)/540,s*Math.min(w,h)/540);
+      p.rotate((x-.5)*.55);p.globalAlpha=.57;
+      const glow=p.createRadialGradient(0,0,0,0,0,90);
+      glow.addColorStop(0,"#ffb5ffb0");glow.addColorStop(1,"#9b74ff00");p.fillStyle=glow;p.fillRect(-90,-90,180,180);
+      p.strokeStyle="#eab7ff";p.lineWidth=1.6;
+      for(let a=-3;a<=3;a++){
+        p.beginPath();p.moveTo(a*11,0);p.bezierCurveTo(a*13+21,48,a*8-37,67,a*12,100+rand()*65);p.stroke();
+      }
+      const bell=p.createLinearGradient(0,-46,0,10);bell.addColorStop(0,"#fff9ff");bell.addColorStop(1,"#ec74fc77");p.fillStyle=bell;
+      const shell=new Path2D("M-48 2 C-44 -64 44 -64 48 2 Q37 16 24 3 Q12 15 0 4 Q-12 15 -24 3 Q-37 16 -48 2Z");
+      p.fill(shell);p.stroke(shell);p.restore();
+    }
+  }else{
+    for(const side of [0,1]){
+      p.save();p.translate(side*w,0);p.scale(side?-1:1,1);
+      for(let i=0;i<34;i++){
+        const x=rand()*w*.31, y=h*(.53+rand()*.3+x/w*.8);
+        p.fillStyle=i%2?"#281950":"#182450";p.strokeStyle="#493c8177";p.lineWidth=1;
+        p.beginPath();p.moveTo(x-18,h);p.lineTo(x-13,y+39);p.lineTo(x,y);p.lineTo(x+16,y+27);p.lineTo(x+34,h);p.fill();p.stroke();
+        p.fillStyle=i%2?"#ff75b9":"#5bf6ff";p.fillRect(x,y,2,9+rand()*28);
+      }
+      p.restore();
+    }
+  }
+}
+function giantRay(c,x,y,size,t){
+  c.save();c.translate(x,y);c.scale(size,size);
+  const wing=c.createLinearGradient(0,-46,0,49);
+  wing.addColorStop(0,"#8affff");wing.addColorStop(.32,"#3872ad");wing.addColorStop(.63,"#311f65");wing.addColorStop(1,"#e064cf");
+  function path(d,fill,line,width=2){
+    const p=new Path2D(d);if(fill){c.fillStyle=fill;c.fill(p);}
+    if(line){c.strokeStyle=line;c.lineWidth=width;c.stroke(p);}
+  }
+  path("M0 10Q48 36 5 46T-63 51",null,"#88a8ff",3);
+  for(const sign of [-1,1]){
+    c.save();c.scale(sign,1);
+    const tip=-38+12*Math.sin(t);
+    path("M-2 -13 Q38 -21 63 -15 Q105 -12 151 "+tip+" Q120 25 66 32 L75 40 Q42 39 -2 21Z",wing,"#81e7ff");
+    path("M38 0 Q93 1 134 "+(tip+11)+" Q99 14 54 20Z","#1b2458");
+    path("M55 9 Q79 11 113 "+(tip+22),null,"#fb9aff",3);
+    for(let j=0;j<6;j++){c.fillStyle="#9dfbff";c.beginPath();c.arc(43+j*10,25-j*2,2.4-j*.21,0,7);c.fill();}
+    c.restore();
+  }
+  path("M-39 5Q-49 -14 -27 -37L-22 -19Q0 -28 22 -19L27 -37Q49 -14 39 5L17 26L0 33L-17 26Z","#202056","#a9faff");
+  for(const side of [-1,1]){
+    c.save();c.scale(side,1);path("M9 5L34 -5Q31 12 14 11Z","#ffd372","#fff3aa");
+    path("M7 20L24 16L10 24Z","#a985fa");c.restore();
+  }
+  path("M0 -30L10 -12L0 3L-10 -12Z","#ff73c6","#fff2cf");c.restore();
+}
+function drawGuardian(){
+  if(sector!==2||!shields)return;
+  const now=performance.now(),t=calmSea.matches?0:now*.0023;
+  const scale=Math.min(viewW/590,viewH/450,1.35);
+  const hit=calmSea.matches?0:Math.max(0,1-(now-impact)/540);
+  const y=viewH*.425+Math.sin(t)*6-hit*13;
+  ctx.save();ctx.globalAlpha=.8;giantRay(ctx,viewW/2,y,scale,t);
+  ctx.lineWidth=2.6;
+  for(let k=0;k<shields;k++){
+    ctx.strokeStyle=["#63edff","#b191ff","#ff91ce"][k];
+    ctx.beginPath();ctx.ellipse(viewW/2,y,(160+9*k)*scale,(56+8*k)*scale,0,0,7);ctx.stroke();
+  }
+  ctx.restore();
+}
+
 const ranks = [[2,"珊瑚新星"],[3,"追浪高手"],[5,"深海獵手"],[8,"海洋領航員"],[10,"傳奇船長"]];
 let ripple=null, victory=null;
 function updateChallenge(){
@@ -995,9 +1100,10 @@ function drawOceanBackground(){
   syncLaunchStatus();
   document.getElementById("openBook").disabled=!isGameReady || isPaused || isCoolingDown || claw.state!=="swinging" || !!victory;
   if(!viewW||!viewH)return;
-  const key=canvas.width+"x"+canvas.height;
+  const key=canvas.width+"x"+canvas.height+":"+sector;
   if(key!==reefKey){reef=paintReef(viewW,viewH);reefKey=key;}
   ctx.drawImage(reef,0,0,viewW,viewH);
+  drawGuardian();
   ctx.save();
   const t=calmSea.matches?0:performance.now()*.018;
   ctx.strokeStyle="#b1ffff63";
@@ -1020,7 +1126,10 @@ const reefBook = [
   ["紫帆魚","高高的紫色背鰭像船帆。"],
   ["極光飛魚","薄荷色長鰭，鰭尖閃著星光。"],
   ["玫瑰蝶魚","桃紅雙翼，尾端帶著白色斑點。"],
-  ["黃金皇冠魚","金色扇尾，頭頂有三尖皇冠。"]
+  ["黃金皇冠魚","金色扇尾，頭頂有三尖皇冠。"],
+  ["月紗燈魚","月光水母灣的旅伴，額前吊著一盞小燈。"],
+  ["星焰劍魚","星淵海溝的嚮導，長吻像一道星芒。"],
+  ["星環巨魟","巨翼上的星紋守護著海溝。"]
 ];
 const catches = Array(reefBook.length).fill(0);
 const album = document.getElementById("fishAlbum");
@@ -1043,7 +1152,7 @@ function enterCatch(fish){
   refreshBook();
   const note=document.createElement("div");
   note.className="new-species";
-  note.textContent=(first && catches.every(Boolean)?"解鎖珊瑚礁收藏家 · ":first?"首次收錄 · ":"捕獲 · ")+reefBook[id][0]+" × "+catches[id];
+  note.textContent=(first && catches.every(Boolean)?"解鎖全海域收藏家 · ":first && catches.slice(0,7).every(Boolean)?"解鎖珊瑚礁收藏家 · ":first?"首次收錄 · ":"捕獲 · ")+reefBook[id][0]+" × "+catches[id];
   document.getElementById("catchFeedback").append(note);
 }
 function showBook(){
@@ -1052,24 +1161,29 @@ function showBook(){
   grid.replaceChildren();
   reefBook.forEach(([name,info],kind)=>{
     const tile=document.createElement("article"), icon=document.createElement("canvas");
-    const tier=kind===6?"黃金":kind>=4?"稀有":"常見";
+    const tier=kind===9?"首領":kind>=7?"隱藏":kind===6?"黃金":kind>=4?"稀有":"常見";
     tile.className="specimen tier"+tier+(catches[kind]?"":" unknown");
     const tag=document.createElement("span"), title=document.createElement("strong"), desc=document.createElement("p");
     tag.textContent=tier+"　"+(catches[kind]?"× "+catches[kind]:"未收藏");
-    title.textContent=name;
-    desc.textContent=info;
+    const hidden=kind>=7&&!catches[kind];
+    title.textContent=hidden?"？？？":name;
+    desc.textContent=hidden?["連對 2 題解鎖","連對 4 題解鎖","進入海溝後再答對 3 題"][kind-7]:info;
     icon.width=300;icon.height=164;icon.setAttribute("aria-hidden","true");
     const pen=icon.getContext("2d");pen.scale(2.45,2.45);
-    drawFish({kind,x:66,y:36,dir:1},pen);
+    if(kind===9)giantRay(pen,61,32,.38,0);
+    else drawFish({kind,x:kind===8?55:66,y:36,dir:1},pen);
     tile.append(tag,icon,title,desc);grid.append(tile);
   });
   const goal=document.createElement("article");
   goal.className="specimen collection-goal";
   const missing=catches.filter(n=>!n).length;
   const title=document.createElement("strong"),detail=document.createElement("p");
-  title.textContent=missing?"還差 "+missing+" 種":"★ 珊瑚礁收藏家";
-  detail.textContent=missing?"已捕獲 "+catches.reduce((a,b)=>a+b,0)+" 條，集齊 7 種解鎖「珊瑚礁收藏家」。":"全圖鑑達成！本局 7 種魚都收齊了。";
+  title.textContent=missing?"還差 "+missing+" 種":"★ 全海域收藏家";
+  detail.textContent=missing?(catches.slice(0,7).every(Boolean)?"★ 珊瑚礁收藏家。":"集齊前 7 種解鎖「珊瑚礁收藏家」。")+"集齊 10 種解鎖「全海域收藏家」。":"全圖鑑達成！本局 10 種魚都收齊了。";
   goal.append(title,detail);grid.append(goal);
+  const log=document.createElement("article");log.className="specimen collection-goal";
+  log.textContent=shields===0?"★ 已收服星環巨魟":sector===2?"再答對 "+shields+" 題收服首領":"海溝挑戰 · 連對 4 題召喚首領，答對 3 題破盾。";
+  grid.append(log);
   album.showModal();album.scrollTop=0;
 }
 document.getElementById("openBook").onclick=showBook;
@@ -1082,7 +1196,8 @@ const species=[
   ["#adffcf","#18c99a","#03665e"],
   ["#fff696","#ffad26","#be461d"],
   ["#ffc6ff","#ac77fa","#562aae"],
-  ["#c6fff3","#2ce5d6","#3565cb"],["#ffd2fa","#f66eaa","#9e278a"],["#ffffca","#ffda37","#b36005"]
+  ["#c6fff3","#2ce5d6","#3565cb"],["#ffd2fa","#f66eaa","#9e278a"],["#ffffca","#ffda37","#b36005"],
+  ["#ffe4ff","#bf74ff","#48378a"],["#fff190","#ff6749","#952446"]
 ];
 function drawFish(f,c=ctx){
   const i=f.kind, [hi,mid,lo]=species[i];
@@ -1118,11 +1233,20 @@ function drawFish(f,c=ctx){
     shape("M-19 -18L-23 -33L-10 -26L-4 -38L4 -26L17 -33L14 -18Z","#ffd023","#fff8b5",2);
     dot(-4,-27,3,"#ff7754");
   }
+  if(i===7){
+    shape("M-22 -8 Q-52 -42 -14 -24L3 -11Z",mid,hi);
+    c.strokeStyle=hi;c.lineWidth=2;c.beginPath();c.moveTo(8,-14);c.quadraticCurveTo(12,-42,36,-25);c.stroke();
+    dot(36,-25,6,"#fff6aa");
+  }
+  if(i===8){
+    shape("M-30 -7L-35 -29L7 -9Z",mid,hi);
+    shape("M25 -4L61 -6L25 2Z","#ffe584",hi);
+  }
   if(i<4)shape(["M-22 -13Q-6 -40 15 -17Z","M-25 -10L-23 -29Q-3 -25 11 -16Z","M-15 -14Q-16 -38 9 -21Z","M-23 -10Q-24 -39 3 -24L14 -14Z"][i],mid,hi);
   shape("M-20 13Q-13 34 8 18Z",mid,hi);
   const body=c.createLinearGradient(0,-23,0,22);
   body.addColorStop(0,hi);body.addColorStop(.48,mid);body.addColorStop(.84,lo);body.addColorStop(1,hi);
-  const r=[21,18,25,23,18,22,21][i];
+  const r=[21,18,25,23,18,22,21,19,13][i];
   c.fillStyle=body;c.beginPath();c.ellipse(2,0,32,r,0,0,7);c.fill();c.strokeStyle="#dfffff";c.lineWidth=1.7;c.stroke();
   c.save();c.clip();
   for(let k=0;k<3;k++){
@@ -1217,6 +1341,7 @@ function startNewFishingSession() {
   score = 0;
   streak = 0;
   maxStreak = 0;
+  sector=0;shields=3;impact=-5000;renderRoute();
   catches.fill(0); refreshBook();
   ripple=victory=null;
   updateChallenge();
