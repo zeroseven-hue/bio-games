@@ -239,6 +239,7 @@ function showFieldToast(text) {
   clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('visible'), 2400);
 }
 function emitParticles(x, y, color, count = 10) {
+  if(count>=10)burstAt(x,y,color);
   if (reducedMotion) return;
   for (let i=0; i<count; i++) {
     const angle = Math.random()*Math.PI*2, speed = 0.5+Math.random()*2;
@@ -262,6 +263,14 @@ function updateFieldReadout() {
   if (label) label.textContent = percentage+'%';
   const detail = document.getElementById('collect-detail');
   setText(detail, '剩餘 '+remaining+' 個能量點 · 本關 '+towers.length+' 座抗體哨站');
+  const energy=(selector,value)=>{
+    const el=document.querySelector(selector);
+    const pct=Math.min(100,Math.ceil(value*100))+'%';
+    if(el && el.style.getPropertyValue('--remaining')!==pct)el.style.setProperty('--remaining',pct);
+  };
+  energy('.legend-mito',powerModeTimer/480);
+  energy('.legend-chlo',slowModeTimer/360);
+  energy('.legend-bcell',atp/20);
   const effect = document.getElementById('effect-status');
   setText(effect, powerModeTimer>0 ? '⚡ 強效吞噬 · '+Math.ceil(powerModeTimer/60)+'s' : slowModeTimer>0 ? '🌿 全場緩速 · '+Math.ceil(slowModeTimer/60)+'s' : '🧬 巨噬細胞 · 巡航模式');
   const turn = document.getElementById('turn-status');
@@ -558,6 +567,7 @@ window.addEventListener('DOMContentLoaded', async () => {
 });
 
 function initStage(stageIdx) {
+  scenery=null;flares.length=0;document.body.dataset.zone=stageIdx;
   currentStageIndex = stageIdx;
   MAP_TILES = JSON.parse(JSON.stringify(STAGE_MAPS[stageIdx]));
   player.x = 1 * TILE_SIZE;
@@ -666,7 +676,7 @@ function triggerQuiz(type, onCorrectCallback) {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'opt-card';
-    btn.textContent = `${['A','B','C','D'][idx]}. ${optText}`;
+    btn.dataset.letter='ABCD'[idx]; btn.textContent=optText;
     btn.onclick = () => {
       if (isLocked) return;
       document.querySelectorAll('.opt-card').forEach(b => b.disabled = true);
@@ -676,8 +686,9 @@ function triggerQuiz(type, onCorrectCallback) {
         emitParticles(player.x+16,player.y+16,'#5eead4',18);
         updateUI();
         btn.classList.add('is-correct');
+        if(feedbackBox) feedbackBox.dataset.success='yes';
         sfx.playBuild();
-        if (feedbackText) feedbackText.innerHTML = `<strong style="color:#059669;">✅ 正確！觀念完美融會貫通！</strong><br>${qObj.desc}`;
+        if (feedbackText) feedbackText.innerHTML = `<strong style="color:#059669;">答對了！回場後${({MITO:'啟動強效吞噬',CHLO:'全場緩速並獲得 30 ATP',TOWER:'消耗 20 ATP 建立抗體哨站',ATP_CHECK:'獲得 20 ATP 和 80 分'})[type]||'繼續挑戰'}</strong><br>${qObj.desc}`;
         feedbackBox?.classList.remove('hidden');
         if (closeBtn) {
           closeBtn.disabled = false;
@@ -689,12 +700,13 @@ function triggerQuiz(type, onCorrectCallback) {
         }
       } else {
         btn.classList.add('is-wrong');
+        if(feedbackBox) feedbackBox.dataset.success='no';
         // 同時將正確答案高亮標註為綠色，方便學生立即訂正
         const correctBtn = optionsGrid.children[qObj.ans];
         if (correctBtn) correctBtn.classList.add('is-correct');
 
         wrongList.push({ q: qObj.q, right: qObj.options[qObj.ans], desc: qObj.desc });
-        if (feedbackText) feedbackText.innerHTML = `<strong style="color:#e11d48;">❌ 答錯了！正確解答：[${qObj.options[qObj.ans]}]</strong><br>${qObj.desc}`;
+        if (feedbackText) feedbackText.innerHTML = `<strong style="color:#e11d48;">再看一次線索！正解是[${qObj.options[qObj.ans]}]</strong><br>${qObj.desc}`;
         feedbackBox?.classList.remove('hidden');
         if (closeBtn) {
           closeBtn.disabled = true;
@@ -979,16 +991,154 @@ function canMove(nextX, nextY) {
 }
 
 // 10. 高畫質生物角色 Canvas 繪製
+const cellArt=new Map();
+function cellSprite(key,color){
+  if(cellArt.has(key)) return cellArt.get(key);
+  const el=document.createElement('canvas');el.width=el.height=96;
+  const p=el.getContext('2d');p.scale(3,3);p.translate(16,16);
+  const ink='#092348',white='#fff';
+  function dot(x,y,r,c,h=r){
+    p.fillStyle=c;p.beginPath();p.ellipse(x,y,r,h,0,0,Math.PI*2);p.fill();
+  }
+  function line(c,w,...points){
+    p.strokeStyle=c;p.lineWidth=w;p.lineJoin=p.lineCap='round';p.beginPath();
+    for(let i=0;i<points.length;i+=2)p.lineTo(points[i],points[i+1]);
+    p.stroke();
+  }
+  function gel(a,b){
+    const grad=p.createRadialGradient(-4,-6,1,0,0,14);
+    grad.addColorStop(0,a);grad.addColorStop(1,b);return grad;
+  }
+  if(key==='3'||key==='4'){
+    const red=key==='3';
+    p.rotate(red?.56:-.56);
+    dot(0,0,15,red?'#ff66662b':'#5eff922b');
+    dot(0,0,13,red?'#ffd7ba':'#d0ff9d',9);
+    dot(0,0,11.6,red?gel('#ff9961','#cb2749'):gel('#87ef66','#009879'),7.6);
+    if(red)line('#fff4ca',2,-9,0,-6,-3,-3,4,0,-4,3,4,6,-3,9,0);
+    else for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)line('#164e45',1.6,i*6-1.6,j*2.7,i*6+1.6,j*2.7);
+  }else if(key==='5'){
+    line('#62f8ff',1.6,-12,-6,0,-13,12,-6,12,6,0,13,-12,6,-12,-6);
+    dot(0,0,10,'#155878');line(white,3,-5,0,5,0);line(white,3,0,-5,0,5);
+  }else{
+    const hero=key==='hero'||key==='gold', gold=key==='gold', scared=key==='scared';
+    const rim=hero?(gold?'#fff6ac':'#aeffff'):scared?'#95ccff':color;
+    if(hero){
+      for(let i=0;i<8;i++){p.rotate(Math.PI/4);dot(11,0,i%2?3:4,rim);}
+      dot(0,0,13,rim);dot(0,0,11.7,gel(white,gold?'#ffa724':'#19bded'));
+      dot(0,1,10,ink,6.8);
+      for(const x of [-4,4])dot(x,1,1.65,gold?'#ffe866':'#81ffff',3);
+      dot(-4,-8,3,white,1.3);dot(0,10,2,rim,1);
+    }else{
+      if(key==='influenza')for(let i=0;i<9;i++){p.rotate(Math.PI*2/9);line(rim,2,9,0,13,0);dot(13,0,2,rim);}
+      const w=key==='strep'?13:11;
+      dot(0,0,w+.8,'#ffdedd',11);dot(0,0,w,gel(rim,scared?'#253bc5':'#8a1646'),10.4);
+      for(const s of [-1,1]){
+        dot(s*4,-1,3.8,white);dot(s*3,-.4,1.9,ink);
+        if(!scared)line(ink,2,s*8,-6,s*1,-3);
+      }
+      line(ink,1.6,-3,6,0,scared?4:5,3,6);
+    }
+  }
+  cellArt.set(key,el);return el;
+}
+function paintCell(key,x,y,size,color){
+  drawToken(ctx,key,x,y,size,color);
+}
+document.querySelectorAll('canvas[data-cell]').forEach(el=>{
+  el.getContext('2d').drawImage(cellSprite(el.dataset.cell),0,0,el.width,el.height);
+});
+
+const atlas=new Image(),depth=new Image();
+const frames={hero:0,gold:1,influenza:2,strep:3,adeno:4,boss:5,3:6,4:7,tower:8};
+let scenery=null;
+function drawToken(p,key,x,y,size,color){
+  const f=frames[key];
+  if(f!==undefined&&atlas.naturalWidth){
+    p.drawImage(atlas,f%3*192,Math.floor(f/3)*192,192,192,x-size/2,y-size/2,size,size);
+  }else p.drawImage(cellSprite(key,color),x-size/2,y-size/2,size,size);
+}
+atlas.onload=()=>{
+  document.querySelectorAll('canvas[data-cell]').forEach(el=>{
+    const p=el.getContext('2d');p.clearRect(0,0,el.width,el.height);
+    drawToken(p,el.dataset.cell,el.width/2,el.height/2,el.width);
+  });
+};
+atlas.src='cells.webp';
+depth.onload=()=>{scenery=null};
+depth.src='depth.webp';
+function makeReef(){
+ const board=document.createElement('canvas');board.width=1344;board.height=960;
+ const p=board.getContext('2d');p.scale(2,2);
+ const s=currentStageIndex;
+ const [base,mid,light,edge]=[
+ ['#04132f','#105395','#249cdd','#86faff'],
+ ['#031f28','#086052','#12ab84','#bcffba'],
+ ['#200d29','#802548','#d04867','#ffbc94']][s];
+ p.fillStyle=base;p.fillRect(0,0,672,480);
+ if(depth.naturalWidth){
+   p.globalAlpha=s?.19:.36;p.drawImage(depth,0,0,672,480);p.globalAlpha=1;
+ }
+ for(let j=0;j<32;j++){
+   p.save();p.translate(j*149%672,j*217%480);p.rotate(j*.7);
+   p.globalAlpha=.17;p.fillStyle=mid;p.strokeStyle=light;p.lineWidth=s===2?6:1.2;
+   p.beginPath();p.ellipse(0,0,9+j%12,s===2?7:11+j%8,0,0,7);p.fill();p.stroke();
+   if(s===1)for(let a=0;a<5;a++){p.rotate(1.26);p.beginPath();p.arc(6,0,4,0,7);p.fillStyle=edge;p.fill()}
+   p.restore();
+ }
+ const links=new Path2D();
+ MAP_TILES.forEach((row,r)=>row.forEach((v,c)=>{
+   if(v!==1)return;
+   const x=c*32+16,y=r*32+16;
+   links.moveTo(x,y);links.lineTo(x+.01,y);
+   if(row[c+1]===1){links.moveTo(x,y);links.lineTo(x+32,y)}
+   if(MAP_TILES[r+1]?.[c]===1){links.moveTo(x,y);links.lineTo(x,y+32)}
+   if(row[c+1]===1&&MAP_TILES[r+1]?.[c]===1&&MAP_TILES[r+1]?.[c+1]===1){
+     for(let m=3;m<32;m+=3){links.moveTo(x+m,y);links.lineTo(x+m,y+32)}
+   }
+ }));
+ p.lineCap=p.lineJoin='round';
+ function coat(w,y,col){p.save();p.translate(0,y);p.strokeStyle=col;p.lineWidth=w;p.stroke(links);p.restore()}
+ coat(32,2,'#010719aa');coat(29,0,mid);coat(27,-1,edge);coat(25,-.4,light);
+ coat(23,0,mid);coat(20,1,base);coat(19,1,mid);
+ const sheen=p.createLinearGradient(0,0,672,480);
+ for(let a=0;a<=12;a++)sheen.addColorStop(a/12,a%2?'#ffffff12':'#03093166');
+ coat(22,0,sheen);coat(10,-5,'#b5ffff12');coat(3,-9,'#edffff30');
+ MAP_TILES.forEach((row,r)=>row.forEach((v,c)=>{
+   if(v!==1)return;
+   for(let i=0;i<3;i++){
+     const k=(c*53+r*11+i*23)%17;
+     p.beginPath();p.arc(c*32+9+k,r*32+10+k*7%13,1+(k%5)*.63,0,7);
+     p.fillStyle='#08134c29';p.fill();p.lineWidth=.7;p.strokeStyle='#c7ffff39';p.stroke();
+   }
+ }));
+ return board;
+}
+const flares=[];
+function burstAt(x,y,color){
+ if(!reducedMotion)flares.push({x,y,color,start:animFrame});
+}
+function drawFlares(){
+ for(let i=flares.length-1;i>=0;i--){
+   const f=flares[i],t=(animFrame-f.start)/26;
+   if(t>=1||t<0){flares.splice(i,1);continue}
+   ctx.save();ctx.translate(f.x,f.y);ctx.globalAlpha=(1-t)*.86;
+   ctx.strokeStyle=f.color;ctx.lineWidth=3*(1-t);ctx.beginPath();ctx.arc(0,0,8+30*t,0,7);ctx.stroke();
+   for(let j=0;j<8;j++){
+     ctx.rotate(Math.PI/4);ctx.fillStyle=f.color;ctx.fillRect(14+t*30,-1,7*(1-t),2)
+   }
+   ctx.restore();
+ }
+}
+
 function renderGame() {
   ctx.clearRect(0, 0, 672, 480);
-  const field = ctx.createLinearGradient(0,0,672,480);
-  const tones = [ ['#071c30','#0c303b','#123d52','#17495e','#287186'], ['#0d2030','#183d36','#224b4b','#2b5955','#4e8c7c'], ['#271a32','#352438','#4a354f','#563c59','#97657f'] ][currentStageIndex];
-  field.addColorStop(0,tones[0]); field.addColorStop(1,tones[1]);
-  ctx.fillStyle=field; ctx.fillRect(0,0,672,480);
-  ctx.strokeStyle='rgba(96,196,213,.045)';ctx.lineWidth=1;
-  for(let x=0;x<672;x+=16){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,480);ctx.stroke();}
-  for(let y=0;y<480;y+=16){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(672,y);ctx.stroke();}
-
+  if(!scenery)scenery=makeReef();
+  ctx.drawImage(scenery,0,0,672,480);
+  const tick=reducedMotion?0:animFrame;
+  if(!reducedMotion)for(let j=0;j<32;j++){
+    ctx.fillStyle='#c3ffff57';ctx.beginPath();ctx.arc((j*137+tick*.09)%672,(j*81+480-tick*.13%480)%480,.6+j%3*.35,0,7);ctx.fill()
+  }
   // 地圖牆壁與豆子
   for (let r = 0; r < ROWS; r++) {
     for (let c = 0; c < COLS; c++) {
@@ -996,62 +1146,20 @@ function renderGame() {
       const x = c * TILE_SIZE;
       const y = r * TILE_SIZE;
 
-      if (type === 1) {
-        ctx.fillStyle = tones[2]; ctx.fillRect(x,y,32,32);
-        ctx.fillStyle = tones[3]; ctx.fillRect(x+2,y+2,28,28);
-        ctx.strokeStyle=tones[4]; ctx.lineWidth=1.5;
-        ctx.beginPath();
-        if(r===0 || MAP_TILES[r-1][c]!==1){ctx.moveTo(x+1,y+1);ctx.lineTo(x+31,y+1);}
-        if(r===ROWS-1 || MAP_TILES[r+1][c]!==1){ctx.moveTo(x+1,y+31);ctx.lineTo(x+31,y+31);}
-        if(c===0 || MAP_TILES[r][c-1]!==1){ctx.moveTo(x+1,y+1);ctx.lineTo(x+1,y+31);}
-        if(c===COLS-1 || MAP_TILES[r][c+1]!==1){ctx.moveTo(x+31,y+1);ctx.lineTo(x+31,y+31);}
-        ctx.stroke();
-      } else if (type === 0) {
-        ctx.fillStyle='rgba(253,230,138,.10)';ctx.beginPath();ctx.arc(x+16,y+16,7,0,Math.PI*2);ctx.fill();
-        ctx.fillStyle = '#fef08a';
-        ctx.beginPath();
-        ctx.arc(x + 16, y + 16, 3, 0, Math.PI * 2);
-        ctx.fill();
-      } else if (type === 3) {
-        ctx.fillStyle = '#ff5555';
-        ctx.beginPath();
-        ctx.ellipse(x + 16, y + 16, 10, 6, Math.PI / 4, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = '#fca5a5';
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.moveTo(x + 10, y + 14); ctx.lineTo(x + 22, y + 18);
-        ctx.stroke();
-      } else if (type === 4) {
-        ctx.fillStyle = '#22c55e';
-        ctx.beginPath();
-        ctx.arc(x + 16, y + 16, 9, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#15803d';
-        ctx.fillRect(x + 12, y + 13, 8, 3);
-        ctx.fillRect(x + 12, y + 17, 8, 3);
-      } else if (type === 5) {
-        ctx.fillStyle='rgba(45,212,191,.13)';ctx.fillRect(x+3,y+3,26,26);
-        ctx.strokeStyle = '#5eead4';ctx.lineWidth = 1.5;
-        ctx.strokeRect(x+5,y+5,22,22);
-        ctx.beginPath();ctx.moveTo(x+11,y+16);ctx.lineTo(x+21,y+16);ctx.moveTo(x+16,y+11);ctx.lineTo(x+16,y+21);ctx.stroke();
+      if(type===0){
+        const i=x+16,j=y+16;
+        ctx.fillStyle='#ffaf2428';ctx.beginPath();ctx.arc(i,j,6,0,7);ctx.fill();
+        ctx.fillStyle='#ffbc36';ctx.beginPath();ctx.arc(i,j,3.2,0,7);ctx.fill();
+        ctx.fillStyle='#fffac1';ctx.beginPath();ctx.arc(i-.5,j-.8,2.2,0,7);ctx.fill();
+      }else if(type>=3&&type<=5){
+        paintCell(String(type),x+16,y+16,32+1.5*Math.sin(tick*.06+c));
       }
     }
   }
 
   // B 淋巴球 Y 字型抗體砲塔
   towers.forEach(t => {
-    ctx.fillStyle = '#06b6d4';
-    ctx.beginPath();
-    ctx.arc(t.x, t.y, 8, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = '#67e8f9';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(t.x, t.y + 6); ctx.lineTo(t.x, t.y - 2);
-    ctx.lineTo(t.x - 5, t.y - 8);
-    ctx.moveTo(t.x, t.y - 2); ctx.lineTo(t.x + 5, t.y - 8);
-    ctx.stroke();
+    paintCell('tower',t.x,t.y,31);
     ctx.strokeStyle = 'rgba(6, 182, 212, 0.2)';
     ctx.lineWidth = 1;
     ctx.beginPath();
@@ -1061,79 +1169,25 @@ function renderGame() {
 
   // 抗體子彈
   bullets.forEach(b => {
-    ctx.fillStyle = '#38bdf8';
-    ctx.beginPath();
-    ctx.arc(b.x, b.y, 5, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.save();ctx.translate(b.x,b.y);ctx.strokeStyle='#afffff';ctx.lineWidth=2.4;ctx.lineCap='round';
+    ctx.beginPath();ctx.moveTo(-4,-4);ctx.lineTo(0,0);ctx.lineTo(4,-4);ctx.moveTo(0,0);ctx.lineTo(0,5);ctx.stroke();ctx.restore();
   });
 
   particles.forEach(p=>{ctx.globalAlpha=p.life/p.max;ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,2.4,0,Math.PI*2);ctx.fill();});ctx.globalAlpha=1;
+  drawFlares();
   // 巨噬細胞
   if (invulnerableTimer === 0 || Math.floor(invulnerableTimer / 8) % 2 === 0) {
     const px = player.x + 16, py = player.y + 16;
-    ctx.fillStyle=powerModeTimer>0?'rgba(250,204,21,.18)':'rgba(56,189,248,.17)';
-    ctx.beginPath();ctx.arc(px,py,18,0,Math.PI*2);ctx.fill();
-    ctx.fillStyle = powerModeTimer > 0 ? '#facc15' : '#7dd3fc';
-    
-    ctx.beginPath();
-    for (let i = 0; i < 8; i++) {
-      const phase = reducedMotion ? 0 : animFrame;
-      const angle = (i * Math.PI / 4) + (phase * 0.05);
-      const dist = 12 + Math.sin(phase * 0.1 + i) * 2.5;
-      const tx = px + Math.cos(angle) * dist;
-      const ty = py + Math.sin(angle) * dist;
-      if (i === 0) ctx.moveTo(tx, ty);
-      else ctx.lineTo(tx, ty);
-    }
-    ctx.closePath();
-    ctx.fill();
-
-    ctx.fillStyle = powerModeTimer > 0 ? '#b45309' : '#1e3a8a';
-    ctx.beginPath();
-    ctx.arc(px - 2, py - 2, 4, 0, Math.PI * 2);
-    ctx.fill();
+    const wave=reducedMotion?0:Math.sin(animFrame*.085);
+    ctx.save();
+    ctx.shadowColor=powerModeTimer>0?'#ffb523':'#30ffff';ctx.shadowBlur=9;
+    paintCell(powerModeTimer>0?'gold':'hero',px,py,40+wave*1.6);ctx.restore();
   }
 
   // 病原體鬼魂
   ghosts.forEach(g => {
     const gx = g.x + 16, gy = g.y + 16;
-    ctx.fillStyle='rgba(0,0,0,.25)';ctx.beginPath();ctx.ellipse(gx,gy+11,12,5,0,0,Math.PI*2);ctx.fill();
-    ctx.fillStyle = powerModeTimer > 0 ? '#3b82f6' : g.color;
-
-    if (g.type === 'influenza') {
-      ctx.beginPath();
-      ctx.arc(gx, gy, 10, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = powerModeTimer > 0 ? '#93c5fd' : '#fca5a5';
-      ctx.lineWidth = 2;
-      for (let i = 0; i < 8; i++) {
-        const ang = i * Math.PI / 4;
-        ctx.beginPath();
-        ctx.moveTo(gx + Math.cos(ang) * 9, gy + Math.sin(ang) * 9);
-        ctx.lineTo(gx + Math.cos(ang) * 14, gy + Math.sin(ang) * 14);
-        ctx.stroke();
-      }
-    } else if (g.type === 'strep') {
-      ctx.beginPath();
-      ctx.arc(gx - 4, gy, 7, 0, Math.PI * 2);
-      ctx.arc(gx + 4, gy, 7, 0, Math.PI * 2);
-      ctx.fill();
-    } else {
-      ctx.beginPath();
-      ctx.arc(gx, gy, 11, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath();
-    ctx.arc(gx - 3, gy - 2, 3, 0, Math.PI * 2);
-    ctx.arc(gx + 3, gy - 2, 3, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#000000';
-    ctx.beginPath();
-    ctx.arc(gx - 3, gy - 2, 1.5, 0, Math.PI * 2);
-    ctx.arc(gx + 3, gy - 2, 1.5, 0, Math.PI * 2);
-    ctx.fill();
+    paintCell(powerModeTimer>0?'scared':g.type,gx,gy+Math.sin(tick*.07+gx/50)*1.2,g.type==='boss'?40:34,g.color);
   });
 
   ctx.textAlign = 'left';
@@ -1142,7 +1196,9 @@ function renderGame() {
     ctx.fillStyle = ft.color;
     ctx.font = 'bold 13px sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(ft.text, ft.x, ft.y);
+    const half=Math.min(330,ctx.measureText(ft.text).width/2+4);
+    const sx=Math.min(672-half,Math.max(half,ft.x)),sy=Math.max(16,ft.y);
+    ctx.lineWidth=3;ctx.strokeStyle='#041027';ctx.strokeText(ft.text,sx,sy,660);ctx.fillText(ft.text,sx,sy,660);
   });
 }
 

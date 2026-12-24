@@ -6,15 +6,15 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <title>生物小精靈塔防：微觀免疫大作戰 V6.0 (Bio-Pacman Defense Grid)</title>
-  <link rel="stylesheet" href="style.css?v=6.0">
+  <title>生物小精靈塔防：微觀免疫大作戰 V7.0 (Bio-Pacman Defense Grid)</title>
+  <link rel="stylesheet" href="style.css?v=7.0">
 </head>
 <body>
   <div id="game-app">
     <!-- 頂部現代品牌標頭 (Masthead) -->
     <div class="masthead">
       <div class="brand">
-        <span class="brand-symbol" aria-hidden="true">✦</span>
+        <span class="brand-symbol" aria-hidden="true"><canvas width="96" height="96" data-cell="hero"></canvas></span>
         <div>
           <p class="eyebrow">BIO PACMAN · IMMUNE DEFENSE GRID</p>
           <h1>微觀免疫<span class="title-accent">防衛隊</span></h1>
@@ -93,13 +93,13 @@
     </section>
 
     <section class="mission-strip" aria-label="本關任務">
-      <div><span class="section-kicker">MISSION <span id="mission-number">01</span> / 03</span><h2 id="mission-title">細胞防線巡航</h2><p>收集 ATP・回答生物問題・建立抗體哨站</p></div>
+      <div><span class="section-kicker">MISSION <span id="mission-number">01</span> / 03</span><h2 id="mission-title">細胞防線巡航</h2><p>吃光金色能量點就能過關！每 45 點挑戰加能題</p></div>
       <div class="mission-progress"><div><span>本關能量收集</span><strong id="collect-label">0%</strong></div><progress id="collect-progress" max="100" value="0" aria-label="本關能量收集進度"></progress><small id="collect-detail">收集所有能量點，前進下一道防線</small></div>
     </section>
     <!-- 主遊戲畫布與操控區 -->
     <main id="game-container">
       <div class="canvas-wrapper">
-        <div class="arena-label"><span><i></i> LIVE FIELD</span><span id="field-status" role="status" aria-live="polite">等待防衛隊員就緒</span></div>
+        <div class="arena-label"><span><i></i> 免疫戰場</span><span id="field-status" role="status" aria-live="polite">等待防衛隊員就緒</span></div>
         <canvas id="gameCanvas" width="672" height="480" aria-label="免疫防線迷宮，使用方向鍵、WASD、下方方向按鈕或在畫布滑動操作"></canvas>
         <div id="countdown-overlay" class="hidden">
           <span id="countdown-num">3</span>
@@ -111,19 +111,19 @@
       <!-- 胞器與機制圖例說明 (對齊國中生物正確防禦觀念) -->
       <div id="organelle-legend">
         <div class="legend-chip legend-mito">
-          <span class="legend-dot"></span>
-          <span class="legend-title">⚡ 粒線體</span>
-          <span class="legend-desc">呼吸作用釋能 (強效吞噬)</span>
+          <canvas aria-hidden="true" width="80" height="80" data-cell="3"></canvas>
+          <span class="legend-title">粒線體</span>
+          <span class="legend-desc">答對後啟動強效吞噬</span>
         </div>
         <div class="legend-chip legend-chlo">
-          <span class="legend-dot"></span>
-          <span class="legend-title">🌿 葉綠體</span>
-          <span class="legend-desc">光合作用產糖 (全場緩速)</span>
+          <canvas aria-hidden="true" width="80" height="80" data-cell="4"></canvas>
+          <span class="legend-title">葉綠體</span>
+          <span class="legend-desc">全場緩速・獲得 30 ATP</span>
         </div>
         <div class="legend-chip legend-bcell">
-          <span class="legend-dot"></span>
-          <span class="legend-title">🛡️ B 淋巴球哨站</span>
-          <span class="legend-desc">20 ATP 發射專一性抗體</span>
+          <canvas aria-hidden="true" width="80" height="80" data-cell="5"></canvas>
+          <span class="legend-title">B 淋巴球哨站</span>
+          <span class="legend-desc">花 20 ATP 建站發射抗體</span>
         </div>
       </div>
 
@@ -239,6 +239,6 @@
   </div>
 
   <script src="../score-submit-modal.js?v=20261220_v2"></script>
-  <script src="game.js?v=6.0"></script>
+  <script src="game.js?v=7.0"></script>
 </body>
 </html>
