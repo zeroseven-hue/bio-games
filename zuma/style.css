@@ -1262,3 +1262,22 @@ body.zuma-body {background:linear-gradient(#021f25a6,#032423ce),url(art/forest-o
 #magazine #next {width:23px;height:23px;border:1px solid #ffeeca}
 #magazine:not([hidden]) ~ #signal {display:none}
 @media(max-width:680px){#game-container #control-hint {flex-wrap:wrap} #magazine:not([hidden]) ~ #shot-feedback {flex-basis:100%;text-align:center}}
+
+#energy {font:700 13px system-ui; color:#fafff3; background:linear-gradient(90deg,#137052 var(--fill),#243d33 var(--fill));padding:3px 14px;border:1px solid #bca469;border-radius:18px;text-align:center;min-width:134px}
+#energy.burst {background:linear-gradient(90deg,#a7580d var(--fill),#54381a var(--fill));box-shadow:0 0 9px #ffca61}
+#skip,#swap,#continue-result {font:700 16px system-ui;border:1px solid #e4bf74;color:#fff5cd;background:linear-gradient(#20614b,#10382e);border-radius:12px;cursor:pointer;padding:8px 16px;min-height:44px;white-space:nowrap}
+#swap:active {background:#935f19}
+#game-container .opt-card.tried {background:#ecd5c6;border-color:#a65544;text-decoration:line-through}
+#note {background:#fff3d4;padding:6px 12px;border-radius:10px;color:#3a3422}
+#note summary,#study summary {cursor:pointer;font-weight:700}
+#study {margin:auto;width:min(92vw,610px);max-height:88dvh;overflow:auto;border:2px solid #d6ac61;border-radius:22px;background:#fff8e6;color:#153828;padding:clamp(18px,4vw,34px);line-height:1.6}
+#study::backdrop {background:#001b19c9}
+#study h2 {color:#174a39;font-size:1.65rem}
+#learning {background:#154939;color:#fff2bd;font-weight:800;padding:12px;border-radius:10px;margin:12px 0}
+#study details {padding:10px 0;border-bottom:1px solid #ceb788}
+#study details p {white-space:pre-line;padding:10px;background:#f3ebd4}
+#study h3 {margin-top:16px}
+#continue-result {margin-top:20px;width:100%;position:sticky;bottom:0}
+#game-container #control-hint:has(#swap:not([hidden])) {padding-block:3px}
+#game-container .question-header {flex-wrap:wrap;gap:6px}
+@media(max-width:850px) {#game-container #control-hint {flex-wrap:wrap;gap:6px} #swap {padding-inline:8px} #shot-feedback {flex-basis:100%;text-align:center}}

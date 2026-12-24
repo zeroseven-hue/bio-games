@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>生物能量祖瑪：光合呼吸大冒險 - Bio-Zuma Quest</title>
-    <link rel="stylesheet" href="style.css?v=chain6">
+    <link rel="stylesheet" href="style.css?v=quest4">
 </head>
 <body class="zuma-body">
     <div id="game-container">
@@ -36,11 +36,11 @@
                         </div>
                     </div>
                     <div class="stat-item score-item">
-                        <span class="stat-label">探險總分</span>
+                        <span class="stat-label">技巧分</span>
                         <span id="score-display" class="stat-value highlight-gold">0</span>
                     </div>
                     <div class="stat-item combo-item">
-                        <span class="stat-label">連擊 COMBO</span>
+                        <span class="stat-label">連續首答正確</span>
                         <span id="combo-display" class="stat-value highlight-cyan">0</span>
                     </div>
                 </div>
@@ -55,7 +55,7 @@
             <!-- 核心快問快答題幹區 (大字短文、秒讀秒答) -->
             <div id="trail" aria-hidden="true"></div><div id="question-banner" class="question-box">
                 <div class="question-header">
-                    <span class="q-tag">生物挑戰</span>
+                    <span class="q-tag" id="zone">生物挑戰</span><span id="energy">ATP 0 / 100</span>
                     <span id="question-source" class="speed-tip"></span>
                 </div>
                 <div id="question-text" class="question-title">
@@ -64,7 +64,7 @@
             </div>
 
             <!-- ABCD 四色選項卡片列 (絕不提前洩漏正確答案) -->
-            <div id="options-grid" class="options-container">
+            <details id="note" hidden><summary>查看解題提示</summary><p id="concept"></p></details><div id="options-grid" class="options-container">
                 <!-- 由 JS 動態生成四色選項卡片 -->
             </div>
         </header>
@@ -77,10 +77,15 @@
             
             <!-- 裝填、命中與答題回饋 -->
             <div id="control-hint" class="control-hint">
-                <span id="magazine" hidden>本發 <b id="loaded"></b><span id="upcoming"> 下發 <b id="next"></b></span></span><span id="ammo" hidden></span><span id="signal" aria-hidden="true">讀題</span><p id="shot-feedback" role="status">答對一題，獲得 5 發。</p>
+                <span id="magazine" hidden>本發 <b id="loaded"></b><span id="upcoming"> 下發 <b id="next"></b></span></span><button id="swap" hidden type="button">⇄ 換球</button><span id="ammo" hidden></span><span id="signal" aria-hidden="true">讀題</span><p id="shot-feedback" role="status">答對一題，獲得 5 發。</p><button type="button" id="skip" hidden>下一題 →</button>
             </div>
         </main>
 
+        <dialog id="study" aria-labelledby="result-title">
+            <h2 id="result-title"></h2><p id="learning"></p><p id="technique"></p>
+            <h3>錯題複習</h3><div id="mistakes"></div>
+            <button id="continue-result" type="button">繼續前往成績結算 →</button>
+        </dialog>
         <div id="rules-modal" class="overlay-modal" role="dialog" aria-modal="true" aria-labelledby="rules-title">
             <div class="modal-card rules-card field-guide">
                 <header class="field-guide-header">
@@ -122,7 +127,7 @@
                 </ol>
 
                 <details class="field-guide-extra">
-                    <summary>特殊晶球</summary>
+                    <summary>換球、連鎖獎勵與學習成績</summary><p>可交換本發與下發。二連鎖加 1 發，三連鎖以上加 2 發。首答正確得 20 ATP，訂正一次得 5，連鎖加 10。每連續 3 題首答正確，軌道出現冰凍球。</p><p>滿 100 ATP 爆發 5 秒，技巧分加倍並送 2 發。每題總共最多加 4 發。五顆以上引爆周圍晶球。最後一題挑戰消除金環球。</p><p>學習分＝300＋300 × 首次答對題數 ÷ 全部題數。技巧分另計。</p>
                     <p>射偏也會扣 1 發。雪花會讓球鏈暫停、倒帶會讓球鏈後退、炸彈會清掉附近的球。</p>
                 </details>
                 <footer class="field-guide-footer">
@@ -169,6 +174,6 @@
     <!-- 引用大廳一標準身分驗證與成績回傳外殼 -->
     <script src="../score-submit-modal.js?v=20261220_v2"></script>
     <!-- 祖瑪遊戲核心引擎 -->
-    <script src="game.js?v=chain6"></script>
+    <script src="game.js?v=quest4"></script>
 </body>
 </html>

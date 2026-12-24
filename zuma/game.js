@@ -288,10 +288,149 @@ let cascadeDepth = 0;
 const spacing = 29;
 const minHead = 15 * spacing;
 let answerArmed = false; // Includes time in flight after the last shot.
+const byId = id => document.getElementById(id);
+const rounds = () => Math.min(TOTAL_STAGES, questions.length);
+const finalRound = () => !isPractice && currentStage === rounds();
+const quest = {};
+function resetQuest() {
+    Object.assign(quest, {energy:0, burst:0, bonus:0, cleared:0, best:0, errors:[], attempts:0,
+        sealed:false, rescued:false, lastDanger:0, charged:false});
+    byId('study').close();
+    byId('note').hidden = true;
+}
+
+function updateQuest() {
+    const meter = byId('energy');
+    const burst = quest.burst > 0;
+    meter.textContent = burst ? 'ATP 爆發 ×2 · ' + Math.ceil(quest.burst) + ' 秒' : 'ATP  ' + quest.energy + ' / 100';
+    meter.style.setProperty('--fill', (burst ? quest.burst*20 : quest.energy)+'%');
+    meter.classList.toggle('burst',burst);
+    byId('skip').hidden = !roundAdvance || isPractice;
+    byId('skip').textContent = finalRound() ? '看結果' : '下一題 →';
+    byId('swap').hidden = !answerArmed || ammo < 2 || isPractice;
+    const names = ['森林甦醒','能量湧動','神殿警戒','能量失控','核心危機'];
+    byId('zone').textContent = isPractice ? '連鎖暖身' : finalRound() ?
+        (quest.sealed ? '封印解除' : '最終戰・消除金環球') : names[Math.floor((currentStage-1)/2)];
+}
+
+function awardShots(n) {
+    const extra = Math.min(n, 4-quest.bonus);
+    if (!extra) return 0;
+    if (!ammo) turret.currentBallColor = pickColor(true);
+    quest.bonus += extra;
+    ammo += extra;
+    return extra;
+}
+
+function charge(points) {
+    quest.energy += points;
+    if (quest.energy < 100) return;
+    quest.energy -= 100;
+    quest.burst = 5;
+    const extra = awardShots(2);
+    floatingTexts.push(new FloatingText(480,208,'ATP 爆發 ×2' + (extra ? '  +' + extra + ' 發' : ''),'#ffe276'));
+}
+function skill(points) {
+    score += points * (quest.burst > 0 ? 2 : 1);
+}
+
+function rewardMatch(group,center) {
+    quest.cleared += group.length;
+    quest.best = Math.max(quest.best,cascadeDepth);
+    skill(group.length*2 + (group.length-3)*4 + (cascadeDepth-1)*10);
+    if (cascadeDepth > 1) {
+        const extra = awardShots(cascadeDepth === 2 ? 1 : 2);
+        if (extra) floatingTexts.push(new FloatingText(center.x,center.y-58,'+'+extra+' 發','#a1ffd6'));
+        charge(10);
+    }
+    if (group.some(b=>b.seal)) breakSeal();
+    if (group.length >= 5) triggerBombExplosion(center.x,center.y);
+}
+
+function breakSeal() {
+    if (quest.sealed) return;
+    quest.sealed = true;
+    skill(50);
+    for (const b of balls) b.seal = false;
+    floatingTexts.push(new FloatingText(480,185,'封印解除！','#ffe994'));
+    for (const x of [370,480,590]) createExplosionParticles(x,200,'#ffe994');
+}
+
+function paintQuest() {
+    if (!isGameRunning || isPractice) return;
+    ctx.save();
+    const danger = (balls[0]?.distance || 0)/pathPoints.length;
+    if (danger >= .7) {
+        const end = pathPoints[pathPoints.length-1];
+        ctx.strokeStyle = ctx.fillStyle = danger >= .85 ? '#ff8771' : '#ffda78';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(end.x,end.y,25+(reducedMotion.matches ? 0 : 3*Math.sin(performance.now()/230)),0,Math.PI*2);
+        ctx.stroke();
+        ctx.font='bold 19px system-ui';
+        ctx.textAlign='center';
+        ctx.shadowColor='#10271e';
+        ctx.shadowBlur=4;
+        ctx.fillText(danger>=.95?'核心即將失守！':danger>=.85?'危險！':'接近終點',480,60);
+    }
+    if (quest.burst > 0) {
+        ctx.strokeStyle='#ffe37b';
+        ctx.lineWidth=4;
+        ctx.shadowColor='#ffc32e';
+        ctx.shadowBlur=14;
+        ctx.beginPath();
+        ctx.arc(480,270,54,0,Math.PI*2);
+        ctx.stroke();
+    }
+    for (const b of balls) if (b.seal && b.distance >= 0) {
+        ctx.strokeStyle='#ffdf61';
+        ctx.lineWidth=3;
+        ctx.beginPath();
+        ctx.arc(b.x,b.y,16,0,Math.PI*2);
+        ctx.stroke();
+        ctx.fillStyle='#ffdf61';
+        ctx.fillText('◆',b.x-5,b.y-19);
+    }
+    ctx.restore();
+}
+
+function showReview(finalScore,submit) {
+    const panel=byId('study');
+    byId('result-title').textContent = quest.sealed ? '神殿復甦・封印解除' : '探險紀錄';
+    byId('learning').textContent = '學習成績 '+finalScore+' 分　首次答對 '+firstAnswerCorrect+' / '+rounds()+' 題';
+    byId('technique').textContent = '技巧分 '+score+'　最高 '+quest.best+' 連鎖　消除 '+quest.cleared+' 顆　訂正 '+quest.errors.length+' 題';
+    const list=byId('mistakes');
+    list.replaceChildren();
+    for (const {q,wrong,num} of quest.errors) {
+        const detail=document.createElement('details');
+        const title=document.createElement('summary');
+        title.textContent='第 '+num+' 題　'+q.question;
+        const body=document.createElement('p');
+        body.textContent='第一次選擇：'+q.options[wrong]+'\n正解：'+q.options[q.answer]+(q.explanation?'\n'+q.explanation:'');
+        detail.append(title,body);
+        list.append(detail);
+    }
+    if (!quest.errors.length) list.textContent='所有已作答的題目都一次答對！';
+    panel.addEventListener('close',submit,{once:true});
+    panel.showModal();
+}
+byId('continue-result').onclick=()=>byId('study').close();
+byId('skip').onclick=()=>{
+    if (roundAdvance > 0 && isGameRunning) roundAdvance = 0.001;
+};
+byId('swap').onclick=()=>{
+    if (!answerArmed || ammo<2 || isPractice || !isGameRunning) return;
+    [turret.currentBallColor,nextColor]=[nextColor,turret.currentBallColor];
+    sfx.playSwap();
+    showAmmo();
+};
+resetQuest();
+
 function showAmmo() {
+    updateQuest();
     const meter = document.getElementById('ammo');
-    meter.hidden = !answerArmed && !roundAdvance;
-    meter.textContent = isPractice ? '試射 ' + ammo + ' / 1' : '剩餘 ' + ammo + ' / ' + VOLLEY + ' 發';
+    meter.hidden = !answerArmed;
+    meter.textContent = isPractice ? '試射 ' + ammo + ' / 1' : '剩餘 ' + ammo + ' / ' + (VOLLEY + quest.bonus) + ' 發';
     const preview = document.getElementById('magazine');
     preview.hidden = !ammo;
     for (const [key, color] of [['loaded', turret.currentBallColor], ['next', nextColor]]) {
@@ -300,7 +439,7 @@ function showAmmo() {
         gem.style.backgroundColor = COLOR_CONFIG[color].gradientEnd;
     }
     document.getElementById('upcoming').hidden = ammo < 2;
-    meter.style.setProperty('--charge', (ammo / (isPractice ? 1 : VOLLEY) * 100) + '%');
+    meter.style.setProperty('--charge', (ammo / (isPractice ? 1 : VOLLEY + quest.bonus) * 100) + '%');
 }
 let roundAdvance = 0;
 let isPractice = false;
@@ -715,6 +854,9 @@ function renderQuestionHUD() {
     if (!questions || questions.length === 0) return;
     const q = currentQuestion();
 
+    quest.attempts = quest.bonus = quest.burst = 0;
+    byId('note').hidden = true;
+    byId('note').open = false;
     const trail = document.getElementById('trail');
     trail.replaceChildren();
     if (!isPractice) {
@@ -773,7 +915,7 @@ function updateHUDStats() {
         const card = document.getElementById('opt-card-' + i);
         if (!card) continue;
         const selected = answerArmed && i === currentQuestion().answer;
-        card.disabled = answerArmed || roundAdvance > 0;
+        card.disabled = answerArmed || roundAdvance > 0 || card.classList.contains('tried');
         card.classList.toggle('currently-loaded', selected);
         card.setAttribute('aria-pressed', String(selected));
     }
@@ -790,14 +932,27 @@ function armAnswer(color) {
     sfx.playSwap();
     const q = currentQuestion();
     const correct = color === q.answer;
+    if (!isPractice) quest.attempts++;
     if (!isPractice && !answeredThisQuestion) {
+        if (!correct) quest.errors.push({q,wrong:color,num:currentStage});
         firstAnswerCorrect += Number(correct);
         answeredThisQuestion = true;
     }
     if (!correct) {
         comboCount = 0;
         updateHUDStats();
-        setFeedback('再想想，換個答案試試。球鏈已暫停。', 'retry');
+        const card = byId('opt-card-'+color);
+        card.classList.add('tried');
+        card.disabled = true;
+        byId('note').hidden = false;
+        byId('concept').textContent = /何者不|錯誤|不正確|不屬於|不符合/.test(q.question)
+            ? '這題要找例外。逐一檢查各選項，先排除符合條件的敘述。'
+            : /實驗|對照組|變因/.test(q.question)
+            ? '先找出實驗中改變的條件和觀察到的結果，再比對各選項。'
+            : '先用自己的話說出題目在問什麼，再比較其餘選項，找出符合全部條件的一項。';
+        byId('note').querySelector('summary').textContent = quest.attempts >= 2 ? '查看正解與解析' : '查看解題提示';
+        if (quest.attempts >= 2) byId('concept').textContent = '正解：'+q.options[q.answer]+' '+(q.explanation || '');
+        setFeedback('球鏈已暫停。可展開提示，再試一次。','retry');
         return;
     }
     turret.currentBallColor = isPractice ? 1 : pickColor(true);
@@ -805,9 +960,20 @@ function armAnswer(color) {
     answerArmed = true;
     ammo = isPractice ? 1 : VOLLEY;
     if (!isPractice) {
-        comboCount++;
+        byId('note').hidden = true;
+        if (quest.attempts === 1) comboCount++;
+        charge(quest.attempts === 1 ? 20 : quest.attempts === 2 ? 5 : 0);
+        if (comboCount && comboCount%3 === 0) {
+            const gem = balls.find(b=>b.color===turret.currentBallColor && b.specialType===SPECIAL_TYPES.NORMAL);
+            if (gem) gem.specialType = SPECIAL_TYPES.FREEZE;
+        }
+        if (finalRound()) {
+            const pair = balls.find((b,i)=>i && b.color===balls[i-1].color && b.distance>=0 && b.distance<1100) || balls[0];
+            pair.seal = true;
+            turret.currentBallColor = pair.color;
+        }
         maxComboAchieved = Math.max(maxComboAchieved, comboCount);
-        score += 35;
+        if (nextColor === turret.currentBallColor) nextColor = balls.find(b=>b.color!==turret.currentBallColor && b.distance>=0)?.color ?? nextColor;
     }
     setFeedback(isPractice ? '瞄準連在一起的兩顆藍色 B，讓紅球接上！' : '答對！獲得 5 發。射入同色球，連成 3 顆就消除！', 'aim');
     updateHUDStats();
@@ -852,7 +1018,7 @@ function placeChain(head) {
 
 function makeTargetsReachable() {
     const head = Math.max(minHead, balls[0]?.distance || 0);
-    refillChain(22);
+    refillChain(isPractice ? 22 : 22 + 2*Math.floor((currentStage-1)/2));
     placeChain(Math.max(head, (balls.length-1)*spacing));
 }
 
@@ -906,7 +1072,11 @@ function update(dt) {
         turret.recoil = Math.max(0, turret.recoil - dt * 25);
     }
 
-    let moveSpeed = 34;
+    if (answerArmed && quest.burst > 0 && !cascadeTimer) {
+        quest.burst = Math.max(0,quest.burst-dt);
+        updateQuest();
+    }
+    let moveSpeed = [38,42,50,55,63,70,78,88,100,112][currentStage-1];
     if (freezeTimer > 0) {
         moveSpeed = 0;
     } else if (reverseTimer > 0) {
@@ -928,11 +1098,13 @@ function update(dt) {
         head.distance = Math.max(minHead, head.distance + moveSpeed * dt);
         placeChain(head.distance);
 
+        const ratio = head.distance / pathPoints.length;
+        if (ratio >= .85 && quest.lastDanger < .85) sfx.playWarning();
+        quest.lastDanger = ratio;
         if (head.distance >= pathPoints.length - 1) {
             triggerBallInHole();
             return;
-        } else if (head.distance > pathPoints.length * 0.82) {
-            sfx.playWarning();
+
         }
     } else {
         spawnBallChain(15);
@@ -1008,9 +1180,9 @@ function resolveShot(shot, target) {
         return;
     }
     if (!isPractice && shot.getTravelDistance() > 220) {
-        score += 4;
+        skill(4);
         longShotsAchieved++;
-        floatingTexts.push(new FloatingText(hit.x,hit.y-26,'遠射 +4'));
+        floatingTexts.push(new FloatingText(hit.x,hit.y-26,quest.burst ? '遠射 +8' : '遠射 +4'));
     }
     cascadeDepth = 0;
     clearRun(run);
@@ -1021,6 +1193,14 @@ function clearRun({start,end}) {
     const cleared = balls.splice(start,end-start);
     const center = cleared[Math.floor(cleared.length/2)];
     cascadeDepth++;
+    if (!isPractice) {
+        rewardMatch(cleared,center);
+        if (head >= .95*pathPoints.length && !quest.rescued) {
+            quest.rescued = true;
+            skill(25);
+            floatingTexts.push(new FloatingText(480,120,'極限逆轉！'));
+        }
+    }
     for (const ball of cleared) {
         createExplosionParticles(ball.x,ball.y,COLOR_CONFIG[ball.color].hex);
         if (!isPractice) handleSpecialBall(ball);
@@ -1070,7 +1250,9 @@ function triggerBombExplosion(centerX, centerY) {
         if (b.distance >= 0 && dist < 90) {
             createExplosionParticles(b.x, b.y, COLOR_CONFIG[b.color].hex);
             balls.splice(i, 1);
-            score += 1;
+            if (b.seal) breakSeal();
+            quest.cleared++;
+            skill(1);
         }
     }
     updateHUDStats();
@@ -1080,7 +1262,8 @@ function triggerStageClearSuccess() {
     sfx.playStageClear();
     answerArmed = false;
     const q = currentQuestion();
-    roundAdvance = isPractice ? 0.8 : q.explanation ? 2.2 : 0.85;
+    quest.burst = 0;
+    roundAdvance = isPractice ? 0.8 : q.explanation ? 4 : 1.2;
     setFeedback(isPractice ? '試射成功！準備進入第一題。' :
         (q.explanation || '正解：' + q.options[q.answer]), 'success');
     screenShakeTimer = 0.18;
@@ -1100,9 +1283,9 @@ function advanceRound() {
         }
         currentStage++;
         currentQuestionIndex++;
-        balls.forEach(ball => { ball.distance -= 180; });
+        balls.forEach(ball => { ball.distance -= currentStage<=3 ? 85 : 20; });
         makeTargetsReachable();
-        safePeriodTimer = 3;
+        safePeriodTimer = currentStage <= 3 ? 1.5 : 0;
     }
     answeredThisQuestion = false;
     renderQuestionHUD();
@@ -1224,6 +1407,7 @@ function render() {
         balls[i].draw(ctx);
     }
 
+    paintQuest();
     // Highlight the first reachable target along the current aim.
     if (ammo) {
         const dx = Math.cos(turret.angle), dy = Math.sin(turret.angle);
@@ -1334,17 +1518,12 @@ function renderTotemTurret() {
 // =============================================================================
 function endGameAndShowResult(isVictory) {
     isGameRunning = false;
+    byId('skip').hidden = true;
 
-    const lifeBonus = lives * 25; // 剩餘心核加成 (最多 75 分)
-    const victoryBonus = isVictory ? 120 : 40; // 通關加成
-    // 結算總分嚴格調控於 300 ~ 600 分區間 (符合課堂評量標準)
-    const rawTotal = score + victoryBonus + lifeBonus;
-    const finalScore = Math.min(600, Math.max(300, 300 + Math.round(rawTotal * 0.6)));
-
-    const summaryText = isVictory
-        ? `🏆 完成 ${currentStage} 題！首次答對 ${firstAnswerCorrect} 題。最高連擊 Combo x${maxComboAchieved}，遠程神射 ${longShotsAchieved} 次！`
-        : `⚔️ 達成 ${currentStage - 1} 題挑戰，首次答對 ${firstAnswerCorrect} 題。最高連擊 Combo x${maxComboAchieved}！`;
-
+    const finalScore = 300 + Math.round(300 * firstAnswerCorrect / rounds());
+    const summaryText = (isVictory ? '完成挑戰' : '探險結束') + '・首次答對 ' + firstAnswerCorrect +
+        '/' + rounds() + ' 題・技巧分 ' + score + '・最高 ' + quest.best + ' 連鎖';
+    showReview(finalScore, () => {
     if (typeof window.showScoreSubmitModal === 'function') {
         window.showScoreSubmitModal({
             gameTitle: "生物能量祖瑪：光合呼吸大冒險",
@@ -1356,9 +1535,11 @@ function endGameAndShowResult(isVictory) {
         alert(`遊戲結束！\n${summaryText}\n獲得總分：${finalScore}`);
         location.reload();
     }
+    });
 }
 
 function restartGameStage() {
+    resetQuest();
     currentStage = 1;
     cascadeTimer = cascadeDepth = 0;
     ammo = 0;
