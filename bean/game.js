@@ -373,9 +373,9 @@ function hitBurst(hole, label, kind) {
 const cfg = {
   questionMs: 20000,
   readMs: 2000,
-  spawnMin: 900,
-  spawnMax: 1550,
-  visibleMs: 1300,
+  spawnMin: 500,
+  spawnMax: 900,
+  visibleMs: 1600,
   stunMs: 1200,
   wrongCooldown: 800,
   goldChance: 0.08,
