@@ -211,6 +211,7 @@
   let currentUnitTitle = '精選快問快答';
   let targetQCount = Number.isFinite(urlQCount) && urlQCount >= 3 && urlQCount <= 50 ? urlQCount : DEFAULT_Q_COUNT;
   let selectedSpeed = 'normal';
+  let lockedFrogTier = 0; // 0 = 預設隨連擊變身，2~5 = 固定出戰愛蛙
   const cachedUnitPools = new Map();
 
   const state = {
@@ -261,6 +262,7 @@
   }
 
   function getFrogTierFromCombo(combo) {
+    if (lockedFrogTier > 0) return combo >= 6 ? 5 : lockedFrogTier;
     if (combo >= 8) return 5;
     if (combo >= 6) return 4;
     if (combo >= 4) return 3;
@@ -270,7 +272,7 @@
 
   function getTierMeta(tier) {
     const map = window.LILYPAD_FROG_TIERS || {};
-    return map[tier] || { name: '呆萌青蘋蛙', icon: '🍏' };
+    return map[tier] || { name: '霸氣厚唇蛙哥', icon: '💚', img: 'art/frog-boss.webp?v=hop3' };
   }
 
   function getBiomeIdxForQuestion(idx, total) {
@@ -485,7 +487,9 @@
 
     const tier = getFrogTierFromCombo(state.combo);
     const tMeta = getTierMeta(tier);
-    el('frogTierBadge').textContent = state.bruised ? '💜 紫眼大腫包蛙' : `${tMeta.icon} ${tMeta.name}`;
+    const miniImg = state.bruised ? 'art/frog-bruised.webp?v=hop3' : (tMeta.img || 'art/frog-boss.webp?v=hop3');
+    const miniName = state.bruised ? '紫眼大腫包蛙' : tMeta.name;
+    el('frogTierBadge').innerHTML = `<img src="${miniImg}" alt="" class="pill-mini-frog" /> ${miniName}`;
 
     const heartsStr = '💚'.repeat(Math.max(0, state.hearts)) + (state.shieldCharges > 0 ? '🛡️'.repeat(state.shieldCharges) : '');
     el('heartsDisplay').textContent = heartsStr || '💧';
@@ -564,7 +568,7 @@
 
     el('feverOverlayBar').classList.add('hidden');
     renderer.setPaused(false);
-    renderer.setFrogState({ tier: 1, bruised: false, shield: false });
+    renderer.setFrogState({ tier: getFrogTierFromCombo(0), bruised: false, shield: false });
     updateHUD();
     enterQuestion();
   }
@@ -1017,6 +1021,17 @@
   }
 
   function bindEvents() {
+    document.querySelectorAll('#frogSquadPicker .evo-pick').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#frogSquadPicker .evo-pick').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        lockedFrogTier = parseInt(btn.dataset.tier || '0', 10) || 0;
+        const t = getFrogTierFromCombo(state.combo);
+        renderer?.setFrogState({ tier: t, bruised: false, evoFlash: true });
+        updateHUD();
+      });
+    });
+
     document.querySelectorAll('#speedGroup .seg-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('#speedGroup .seg-btn').forEach((b) => b.classList.remove('active'));
