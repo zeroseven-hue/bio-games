@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>荷葉跳跳樂：厚唇蛙過河大冒險</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🐸</text></svg>" />
+  <link rel="stylesheet" href="style.css?v=hop2" />
+  <script>window.BGS_THEME = 'nature';</script>
+</head>
+<body class="pond-body">
+  <div id="appShell" class="app-shell">
+    <!-- 頂部兩列緊湊明亮防眩光 HUD -->
+    <header class="hud-header" id="hudHeader">
+      <div class="hud-row hud-row-top">
+        <div class="hud-identity">
+          <div class="brand-chip">
+            <img src="art/frog-emblem.webp?v=hop1" alt="厚唇蛙王徽章" class="brand-avatar" width="38" height="38" />
+            <div class="brand-text">
+              <div class="brand-title">荷葉跳跳樂：厚唇蛙過河大冒險</div>
+              <div class="brand-sub" id="studentBadge">準備登上青苔浮木…</div>
+            </div>
+          </div>
+
+          <div class="progress-pills">
+            <span class="pill pill-progress" id="qProgressBadge">🪷 第 1 / 10 題</span>
+            <span class="pill pill-biome" id="biomeBadge">☀️ 暖陽荷花池</span>
+            <span class="pill pill-tier" id="frogTierBadge">🍏 呆萌青蘋蛙</span>
+          </div>
+        </div>
+
+        <!-- 共用題庫與題數控制區（教師預覽 / 未鎖定模式可切換；派卷學生模式自動鎖定） -->
+        <div class="hud-bank-controls" id="bankControls">
+          <div class="unlocked-controls" id="unlockedControls">
+            <label class="ctrl-group" for="unitSelect">
+              <span class="ctrl-label">📚 題庫</span>
+              <select id="unitSelect" class="ctrl-select" title="選擇共用生物題庫單元">
+                <option value="FAST_DEFAULT">🎯 精選快問快答 (25 題)</option>
+              </select>
+            </label>
+            <label class="ctrl-group" for="qCountSelect">
+              <span class="ctrl-label">📝 題數</span>
+              <select id="qCountSelect" class="ctrl-select ctrl-select-sm" title="選擇本局出題數量">
+                <option value="5">5 題</option>
+                <option value="8">8 題</option>
+                <option value="10" selected>10 題</option>
+                <option value="12">12 題</option>
+                <option value="15">15 題</option>
+                <option value="20">20 題</option>
+                <option value="25">25 題</option>
+                <option value="custom">自訂…</option>
+              </select>
+              <input id="customQCountInput" class="ctrl-input-sm hidden" type="number" min="3" max="50" value="10" aria-label="自訂題數" />
+            </label>
+          </div>
+          <div class="locked-badges hidden" id="lockedBankBadges">
+            <span class="pill pill-locked" id="lockedUnitBadge">🎯 課堂指定單元</span>
+            <span class="pill pill-locked-count" id="lockedCountBadge">📝 共 10 題</span>
+          </div>
+        </div>
+
+        <div class="hud-actions">
+          <button type="button" id="btnHelp" class="icon-btn" title="查看玩法說明" aria-label="玩法說明">📖</button>
+          <button type="button" id="btnReport" class="icon-btn" title="查看過河戰報與錯題覆盤" aria-label="戰報與錯題覆盤">📊</button>
+          <button type="button" id="btnPause" class="icon-btn" title="老師講解暫停 (空白鍵)" aria-label="暫停">⏸️</button>
+          <button type="button" id="btnSound" class="icon-btn" title="切換音效" aria-label="切換音效">🔊</button>
+          <a href="../index.html" id="btnBackLobby" class="icon-btn icon-btn-exit" title="返回大廳一" aria-label="返回大廳一">🚪</a>
+        </div>
+      </div>
+
+      <!-- 第二列：核心狀態晶片 ＋ 已覺醒兩棲秘技列 -->
+      <div class="hud-row hud-row-stats">
+        <div class="stat-cards">
+          <div class="stat-chip stat-hearts" aria-label="荷葉浮力護盾與愛心">
+            <span class="stat-k">生命</span>
+            <span class="stat-v" id="heartsDisplay">💚💚💚</span>
+          </div>
+          <div class="stat-chip stat-combo" aria-label="答題連擊">
+            <span class="stat-k">🔥 連擊</span>
+            <span class="stat-v" id="comboDisplay">×0</span>
+          </div>
+          <div class="stat-chip stat-dragonfly" aria-label="捕獲蜻蜓數">
+            <span class="stat-k">✨ 蜻蜓</span>
+            <span class="stat-v" id="dragonflyDisplay">0</span>
+          </div>
+          <div class="stat-chip stat-score" aria-label="過河積分">
+            <span class="stat-k">🏆 積分</span>
+            <span class="stat-v" id="scoreDisplay">0</span>
+          </div>
+        </div>
+
+        <div class="arsenal-bar" aria-label="已覺醒的兩棲演化秘技">
+          <span class="arsenal-label">🐸 兩棲秘技：</span>
+          <div class="arsenal-slots" id="arsenalSlots">
+            <span class="arsenal-empty">連對 3 題觸發螢火蟲狂熱捕食潮，並解鎖兩棲秘技三選一！</span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- 主互動舞台：上方題幹列 ＋ 中央 2.5D 動態溪流荷葉畫布 ＋ 下方四色完整選項底座 -->
+    <main class="main-stage">
+      <!-- 題幹與凝神條 -->
+      <section class="question-deck" id="questionDeck" aria-label="當前生物試題">
+        <div class="quiz-meta-row">
+          <div class="question-meta">
+            <span class="q-badge" id="qNumberBadge">第 1 / 10 題</span>
+            <span class="q-diff" id="qDiffBadge">基礎</span>
+            <span class="q-hint" id="qActionHint">點下方荷葉卡或直接點河面荷葉起跳！飛過金蜻蜓可點牠吐舌加分</span>
+          </div>
+
+          <div class="quiz-meta-right">
+            <button type="button" id="btnFocusSlow" class="cryo-btn" title="啟動兩棲凝神慢動作 (快捷鍵 Shift / F)" disabled>
+              ⏳ 兩棲凝神 <span id="focusCountText">1</span>
+            </button>
+            <div class="timer-pill" id="timerWrap">
+              <span class="timer-icon">⏱️</span>
+              <span id="timerText">28s</span>
+              <div class="timer-bar-bg">
+                <div class="timer-bar-fill" id="timerBarFill"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <h1 class="question-text" id="questionText">正在載入共用生物題庫，請稍候…</h1>
+      </section>
+
+      <!-- 2.5D 動態溪流荷葉互動舞台 -->
+      <section class="arena-card" aria-label="厚唇蛙過河動態溪流舞台">
+        <div class="arena-frame" id="arenaFrame">
+          <canvas id="pondCanvas" width="960" height="330" aria-label="動態荷葉與厚唇蛙過河畫布"></canvas>
+
+          <!-- 生態帶切換橫幅（非阻塞） -->
+          <div class="wave-banner" id="waveBanner" aria-live="polite"></div>
+
+          <!-- 螢火蟲狂熱捕食潮倒數列 -->
+          <div class="fever-overlay-bar hidden" id="feverOverlayBar" aria-live="polite">
+            <div class="fever-info">
+              <span class="fever-tag" id="feverBarTag">✨ 螢火蟲狂熱捕食潮</span>
+              <span class="fever-sub" id="feverBarSub">快點或滑過金蜻蜓與螢火蟲，讓厚唇蛙極速吐舌狂吃！</span>
+            </div>
+            <div class="fever-right">
+              <div class="fever-progress-wrap">
+                <div class="fever-progress-fill" id="feverProgressFill"></div>
+              </div>
+              <span class="fever-sec" id="feverSecText">4.5s</span>
+              <button type="button" id="btnSkipFever" class="btn-skip-fever">下一題 →</button>
+            </div>
+          </div>
+
+          <!-- 底部輕巧操作提示 -->
+          <div class="stage-hint-tag" id="stageHintTag">
+            👆 移到選項會斜眼瞄準 · 點荷葉直接起跳 · 點飛舞金蜻蜓吐舌捕獲
+          </div>
+        </div>
+      </section>
+
+      <!-- 下方四色荷葉完整選項卡（絕不截斷長選項） -->
+      <section class="options-dock" id="optionsDock" aria-label="四色荷葉完整選項">
+        <div class="options-grid" id="optionsGrid">
+          <!-- 由 game.js 動態渲染 A / B / C / D 選項卡 -->
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- 1. 開局任務簡報彈窗（預設無 active，絕不提前閃屏） -->
+  <div id="briefingModal" class="pond-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="briefingTitle">
+    <div class="pond-modal-card briefing-card">
+      <div class="briefing-hero">
+        <img src="art/frog-emblem.webp?v=hop1" alt="厚唇蛙王徽章" class="briefing-emblem" width="92" height="92" />
+        <div>
+          <div class="modal-eyebrow">BIO POND  /  01  •  LILYPAD HOP ARENA</div>
+          <h2 id="briefingTitle" class="modal-title">荷葉跳跳樂：<span>厚唇蛙過河大冒險</span></h2>
+          <p class="modal-sub">3D 軟膠厚唇蛙族登場！跳對荷葉連擊進化成黃金冠蛙王，跳錯可是會頂著「紫眼大腫包」落水喔～</p>
+        </div>
+      </div>
+
+      <div class="evo-strip" aria-label="厚唇蛙五段連擊進化">
+        <div class="evo-pill"><span class="evo-dot dot-t1"></span><strong>呆萌青蘋蛙</strong><small>0–1 連擊</small></div>
+        <div class="evo-pill"><span class="evo-dot dot-t2"></span><strong>傲嬌斜眼橘</strong><small>2–3 連擊</small></div>
+        <div class="evo-pill"><span class="evo-dot dot-t3"></span><strong>闇影厚唇酷</strong><small>4–5 連擊</small></div>
+        <div class="evo-pill"><span class="evo-dot dot-t4"></span><strong>霸氣厚唇哥</strong><small>6–7 連擊</small></div>
+        <div class="evo-pill evo-gold"><span class="evo-dot dot-t5"></span><strong>黃金冠蛙王</strong><small>8+ 連擊</small></div>
+      </div>
+
+      <div class="guide-steps">
+        <div class="guide-step">
+          <div class="step-num">1</div>
+          <h3>看準荷葉再起跳</h3>
+          <p>移過選項或荷葉時，厚唇蛙會轉頭斜眼瞄準並畫出拋物線弧，點一下立刻躍出！</p>
+        </div>
+        <div class="guide-step">
+          <div class="step-num">2</div>
+          <h3>吐舌瞬捕金蜻蜓</h3>
+          <p>河面不時飛過黃金蜻蜓，點擊牠就能「咻—啪」彈射長舌捲入口中加分。</p>
+        </div>
+        <div class="guide-step">
+          <div class="step-num">3</div>
+          <h3>狂熱潮與兩棲秘技</h3>
+          <p>連對 3 題開啟螢火蟲狂熱捕食潮並解鎖秘技三選一；前 8 秒答對另享疾風閃跳加分！</p>
+        </div>
+      </div>
+
+      <!-- 教師預覽 / 未鎖定模式：直接在簡報頁設定單元、題數與節奏 -->
+      <div class="briefing-setup hidden" id="briefingSetupBox">
+        <div class="setup-title">🌿 生態溪流挑戰設定</div>
+        <div class="setup-grid">
+          <label class="setup-field">
+            <span>生物題庫單元</span>
+            <select id="briefingUnitSelect" class="pond-select"></select>
+          </label>
+          <label class="setup-field">
+            <span>過河距離（題數）</span>
+            <div class="setup-count-row">
+              <select id="briefingQCountSelect" class="pond-select">
+                <option value="5">5 題（快閃暖身約 2 分鐘）</option>
+                <option value="8">8 題（輕量搶答約 3 分鐘）</option>
+                <option value="10" selected>10 題（標準挑戰約 4 分鐘）</option>
+                <option value="12">12 題（進階衝鋒約 5 分鐘）</option>
+                <option value="15">15 題（完整複習約 6 分鐘）</option>
+                <option value="20">20 題（大師試煉約 8 分鐘）</option>
+                <option value="25">25 題（全能制霸約 10 分鐘）</option>
+                <option value="custom">自訂題數…</option>
+              </select>
+              <input id="briefingCustomQCount" class="pond-input-sm hidden" type="number" min="3" max="50" value="10" aria-label="自訂挑戰題數" />
+            </div>
+          </label>
+        </div>
+      </div>
+
+      <!-- 學生派卷鎖定提示 -->
+      <div class="briefing-locked hidden" id="briefingLockedNote">
+        <span id="briefingLockedText">🎯 本局指定單元與題數已鎖定</span>
+      </div>
+
+      <!-- 節奏切換 -->
+      <div class="speed-row">
+        <span class="speed-label">⏱️ 答題節奏：</span>
+        <div class="speed-group" id="speedGroup">
+          <button type="button" class="seg-btn active" data-speed="normal">標準流暢（28 秒）</button>
+          <button type="button" class="seg-btn" data-speed="slow">悠閒友善（38 秒）</button>
+        </div>
+      </div>
+
+      <div class="modal-actions-row">
+        <button type="button" id="btnCloseBriefing" class="btn-pond btn-pond-ghost hidden">返回河道</button>
+        <button type="button" id="btnLaunchGame" class="btn-pond btn-pond-primary">🐸 起跳！開始過河大冒險</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. 落水腫包觀念解析鷹架彈窗 -->
+  <div id="explanationModal" class="pond-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="expTitle">
+    <div class="pond-modal-card exp-card">
+      <div class="exp-badge" id="expBadge">💦 噗通！荷葉沉下去啦</div>
+      <div class="exp-head-row">
+        <div class="bruised-avatar" aria-hidden="true">
+          <svg viewBox="0 0 88 88" width="68" height="68">
+            <defs>
+              <radialGradient id="bfSkin" cx="38%" cy="32%" r="65%">
+                <stop offset="0%" stop-color="#c6eeac"/>
+                <stop offset="55%" stop-color="#7cbd69"/>
+                <stop offset="100%" stop-color="#3f7342"/>
+              </radialGradient>
+              <radialGradient id="bfBruise" cx="42%" cy="35%" r="60%">
+                <stop offset="0%" stop-color="#d57ae8"/>
+                <stop offset="55%" stop-color="#7c2f96"/>
+                <stop offset="100%" stop-color="#481859"/>
+              </radialGradient>
+            </defs>
+            <ellipse cx="44" cy="79" rx="28" ry="6" fill="rgba(20,83,45,0.22)"/>
+            <path d="M18 58 Q14 34 30 22 Q44 12 58 22 Q74 34 70 58 Q66 76 44 76 Q22 76 18 58Z" fill="url(#bfSkin)" stroke="#2f5631" stroke-width="2"/>
+            <ellipse cx="44" cy="60" rx="18" ry="13" fill="#f7f7e6" opacity="0.92"/>
+            <!-- 腫大紫包右眼 -->
+            <ellipse cx="29" cy="30" rx="13" ry="11.5" fill="url(#bfBruise)" stroke="#3e144d" stroke-width="1.5"/>
+            <path d="M21 31 Q29 27 37 32" stroke="#360e45" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+            <!-- 無辜大眼 -->
+            <circle cx="57" cy="30" r="10.5" fill="#fffdf6" stroke="#2f5631" stroke-width="1.6"/>
+            <circle cx="56" cy="31" r="6" fill="#3a2315"/>
+            <circle cx="54" cy="28" r="2.2" fill="#fff"/>
+            <!-- 委屈撇嘴 -->
+            <path d="M35 48 Q44 43 53 48" stroke="#6b2e3b" stroke-width="3" stroke-linecap="round" fill="none"/>
+            <circle cx="67" cy="40" r="3" fill="#7dd3fc" opacity="0.9"/>
+          </svg>
+        </div>
+        <div>
+          <h2 class="exp-title" id="expTitle">哎呀～右眼撞出紫眼大腫包了！</h2>
+          <p class="exp-subnote">別灰心，下一題跳對就能立刻消腫恢復帥氣喔！</p>
+        </div>
+      </div>
+      <div class="exp-correct-box">
+        <span class="exp-correct-label">✅ 正確荷葉</span>
+        <div class="exp-correct-text" id="expCorrectText"></div>
+      </div>
+      <div class="exp-body" id="expBodyText"></div>
+      <button type="button" id="btnAckExplanation" class="btn-pond btn-pond-primary">爬上浮木，繼續挑戰下一關 →</button>
+    </div>
+  </div>
+
+  <!-- 3. 兩棲演化秘技三選一彈窗 -->
+  <div id="draftModal" class="pond-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="draftTitle">
+    <div class="pond-modal-card draft-card">
+      <div class="modal-eyebrow">AMPHIBIAN EVOLUTION  •  SKILL DRAFT</div>
+      <h2 id="draftTitle" class="modal-title">✨ 選擇一項<span>兩棲演化秘技</span></h2>
+      <p class="modal-sub">強化厚唇蛙的浮力、長舌與凝神能力，直衝黃金冠蛙王！</p>
+      <div class="draft-cards-grid" id="draftCardsGrid"></div>
+    </div>
+  </div>
+
+  <!-- 4. 完賽錯題重跳覆盤 ＋ 雙成就勳章戰報 -->
+  <div id="missionEnd" class="pond-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="endTitle">
+    <div class="pond-modal-card end-card">
+      <div class="modal-eyebrow" id="endLabel">BIO POND  /  落水錯題重跳覆盤</div>
+      <h2 id="endTitle" class="end-title" tabindex="-1">準備重跳覆盤錯題</h2>
+      <div class="options-grid retry-grid" id="retryOptions"></div>
+      <div class="end-feedback" id="endFeedback"></div>
+      <button type="button" id="endNext" class="btn-pond btn-pond-primary hidden">下一題 →</button>
+    </div>
+  </div>
+
+  <!-- 5. Top 3 錯題戰報檢視彈窗（可隨時由 📊 開啟） -->
+  <div id="reportModal" class="pond-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="reportTitle">
+    <div class="pond-modal-card report-card">
+      <div class="report-head">
+        <div>
+          <div class="modal-eyebrow">POND TELEMETRY</div>
+          <h2 id="reportTitle" class="modal-title">📊 荷葉跳跳樂<span>戰報與錯題</span></h2>
+        </div>
+        <button type="button" id="btnCloseReport" class="icon-btn" aria-label="關閉戰報">✖</button>
+      </div>
+      <div class="report-stats-grid" id="reportStatsGrid"></div>
+      <div class="report-mistakes-wrap">
+        <h3>🔍 Top 3 落水錯題觀念解析</h3>
+        <div id="reportMistakesList" class="report-mistakes-list"></div>
+      </div>
+      <div class="modal-actions-row">
+        <button type="button" id="btnReplayFromReport" class="btn-pond btn-pond-primary hidden">🔄 再跳一次</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6. 教師空白鍵緊急暫停 -->
+  <div id="teacherPauseModal" class="pond-modal-overlay pause-overlay" role="dialog" aria-modal="true" aria-label="老師講解中">
+    <div class="pond-modal-card pause-card">
+      <div class="pause-emoji">👨‍🏫</div>
+      <h2>老師講解中，請看黑板</h2>
+      <p>溪流與計時已全數凍結，準備好後再繼續過河挑戰！</p>
+      <button type="button" id="btnResumeGame" class="btn-pond btn-pond-primary">▶️ 繼續跳躍挑戰</button>
+    </div>
+  </div>
+
+  <!-- 大廳一標準身分登入 / 教師預覽 / 三階段結算中介外殼 -->
+  <script src="../score-submit-modal.js?v=20261225_v2"></script>
+  <!-- 60fps 2.5D 動態溪流與 3D 軟膠厚唇蛙骨架渲染引擎 -->
+  <script src="renderer.js?v=hop2"></script>
+  <!-- 共用題庫與遊戲主流程引擎 -->
+  <script src="game.js?v=hop2"></script>
+</body>
+</html>

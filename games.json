@@ -117,5 +117,22 @@
     "btnText": "🚀 進入光刃戰場",
     "btnColor": "#ea580c",
     "url": "cell-slice/index.html"
+  },
+  {
+    "id": "lilypad_hop",
+    "title": "荷葉跳跳樂：厚唇蛙過河大冒險",
+    "category": "shared",
+    "badgeText": "V1.0 全新登場",
+    "badgeColor": "#16a34a",
+    "icon": "🐸",
+    "description": "3D 軟膠厚唇蛙族暖陽溪流闖關！移過選項斜眼預瞄、跳錯長紫眼大腫包、連擊五段進化黃金冠蛙王，點飛舞金蜻蜓吐舌瞬捕與螢火蟲狂熱捕食潮！",
+    "tags": [
+      "🐸 五段厚唇蛙進化",
+      "💜 落水紫眼大腫包",
+      "✨ 蜻蜓吐舌狂熱潮"
+    ],
+    "btnText": "🚀 進入溪流挑戰",
+    "btnColor": "#16a34a",
+    "url": "lilypad/index.html"
   }
 ]

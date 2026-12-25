@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>國中生物網頁遊戲平台 - bio-games</title>
-  <link rel="stylesheet" href="lobby.css?v=20261225_v1">
+  <link rel="stylesheet" href="lobby.css?v=20261225_v2">
   <!-- QRCode.js (Local first for school networks/TANet with CDN fallback) -->
   <script src="qrcode.min.js?v=1.0"></script>
   <script>
@@ -90,13 +90,13 @@
           <div class="category-tabs-wrapper">
             <div class="category-tabs-bar" id="categoryTabs" role="tablist">
               <button type="button" class="cat-tab active" data-cat="all" role="tab" aria-selected="true">
-                🌟 全部遊戲 <span class="cat-badge">20</span>
+                🌟 全部遊戲 <span class="cat-badge">21</span>
               </button>
               <button type="button" class="cat-tab" data-cat="escape" role="tab" aria-selected="false">
                 🏰 密室解謎系列 <span class="cat-badge">5</span>
               </button>
               <button type="button" class="cat-tab" data-cat="arcade" role="tab" aria-selected="false">
-                🕹️ 經典街機系列 <span class="cat-badge">10</span>
+                🕹️ 經典街機系列 <span class="cat-badge">11</span>
               </button>
               <button type="button" class="cat-tab" data-cat="board" role="tab" aria-selected="false">
                 🎲 角色桌遊系列 <span class="cat-badge">5</span>
@@ -227,7 +227,7 @@
             <div class="group-title-wrap">
               <span class="group-icon">🕹️</span>
               <h3 class="group-title">經典街機與動作防衛系列</h3>
-              <span class="group-badge">10 款高能挑戰</span>
+              <span class="group-badge">11 款高能挑戰</span>
             </div>
             <div class="group-toggle-indicator">
               <span class="toggle-text">收合</span>
@@ -236,6 +236,23 @@
           </div>
           <div class="category-group-content" id="content-arcade">
             <div class="game-cards-grid">
+
+              <!-- 遊戲 21: 荷葉跳跳樂：厚唇蛙過河大冒險 -->
+              <div class="game-card card-lilypad">
+                <div class="card-badge bg-green">V1.0 全新登場</div>
+                <div class="card-icon">🐸</div>
+                <h3>荷葉跳跳樂：厚唇蛙過河大冒險</h3>
+                <p class="card-desc">3D 軟膠厚唇蛙族暖陽溪流闖關！移過選項斜眼預瞄、跳錯長紫眼大腫包、連擊五段進化黃金冠蛙王，點飛舞金蜻蜓吐舌瞬捕與螢火蟲狂熱捕食潮！</p>
+                <div class="card-tags">
+                  <span>🐸 五段厚唇蛙進化</span>
+                  <span>💜 落水紫眼大腫包</span>
+                  <span>✨ 蜻蜓吐舌狂熱潮</span>
+                </div>
+                <div class="card-actions">
+                  <a href="lilypad/index.html?preview=teacher&amp;v=hop2" target="_blank" rel="noopener" class="btn-play btn-green">🚀 直接進入遊戲</a>
+                  <button type="button" class="btn-card-qr" data-game="lilypad/index.html" data-title="🐸 荷葉跳跳樂：厚唇蛙過河大冒險">📱 派發 QR Code</button>
+                </div>
+              </div>
 
               <!-- 遊戲 20: 細胞流光斬：微觀酵素狂熱 -->
               <div class="game-card card-cell-slice">
@@ -542,6 +559,7 @@
                   <option value="zuma/index.html">🧬 生物能量祖瑪：光合呼吸大冒險 (Bio-Zuma)</option>
                   <option value="breaker/index.html">💠 生物晶核破壁戰：無限分裂球海 (Bio-Prism Breaker)</option>
                   <option value="cell-slice/index.html">⚔️ 細胞流光斬：微觀酵素狂熱 (Bio-Blade)</option>
+                  <option value="lilypad/index.html">🐸 荷葉跳跳樂：厚唇蛙過河大冒險 (Bio-Lilypad Hop)</option>
                   <option value="capybara/index.html">🦫 卡皮巴拉 Go：生物戰力遠征隊 (Capybara Go)</option>
                   <option value="timer/index.html">⏱️ 課堂專注計時器 (Timer)</option>
                 
@@ -711,7 +729,7 @@
     </div>
   </div>
 
-  <script src="lobby.js?v=20261225_v1"></script>
+  <script src="lobby.js?v=20261225_v2"></script>
 
 
 
