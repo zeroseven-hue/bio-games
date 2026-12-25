@@ -12,11 +12,148 @@
 
   const GAME_TITLE = '⚔️ 細胞流光斬：微觀酵素狂熱';
   const GAME_ID = 'cell-slice';
-  const QUESTION_TIME_SEC = 20;
+  const QUESTION_TIME_NORMAL = 28;
+  const QUESTION_TIME_SLOW = 38;
+  const QUICK_DRAW_SEC = 8;
   const FEVER_DURATION_SEC = 4.5;
   const BOSS_DURATION_SEC = 7.5;
   const DEFAULT_Q_COUNT = 10;
   const LABELS = ['A', 'B', 'C', 'D'];
+
+  function getQuestionDuration() {
+    return selectedSpeed === 'slow' ? QUESTION_TIME_SLOW : QUESTION_TIME_NORMAL;
+  }
+
+  /**
+   * 純本機 0 延遲「四選項差異關鍵字自動濃縮」(< 0.2ms / 題，零額外網路請求)
+   * 規則：短詞保留原文、倍率數字濃縮(10×＋40×)、保留人名與「」概念詞、
+   *      剝除四選項共用前後綴並優先保留否定詞與數字，最後保證四顆飛球不撞字。
+   */
+  function extractOptionKeywords(options) {
+    if (!Array.isArray(options) || options.length === 0) return [];
+    const cleaned = options.map((o) => String(o || '').replace(/\s+/g, '').trim());
+    const MAX_LEN = 10;
+
+    // 1. 偵測倍率/雙數值配對（例：目鏡：10×；物鏡40× -> 10×＋40×）
+    const pairRegex = /[\d.]+\s*[×xX%℃°]/g;
+    const pairs = cleaned.map((s) => (s.match(pairRegex) || []));
+    if (pairs.every((m) => m.length >= 2)) {
+      const joined = pairs.map((m) => m.slice(0, 2).join('＋'));
+      if (new Set(joined).size === joined.length) return joined;
+    }
+
+    // 2. 計算全體共用前綴與後綴（若 >= 2 字）
+    let sharedPre = '';
+    for (let i = 0; i < cleaned[0].length; i++) {
+      const ch = cleaned[0][i];
+      if (cleaned.every((s) => s[i] === ch)) sharedPre += ch;
+      else break;
+    }
+    let sharedSuf = '';
+    for (let i = 1; i <= cleaned[0].length; i++) {
+      const ch = cleaned[0][cleaned[0].length - i];
+      if (cleaned.every((s) => s.length >= i && s[s.length - i] === ch)) sharedSuf = ch + sharedSuf;
+      else break;
+    }
+
+    const negRe = /(不|無|未|非|缺乏|沒有|永遠|絕對|唯一|僅|只|減半|增加|減少|擴張|收縮)/;
+    const numRe = /(\d+[×xX%℃°nN/]*|ATP|DNA|RNA|CO2|O2|pH|AA|Aa|aa)/;
+
+    const smartTrim = (str, maxLen = MAX_LEN) => {
+      const s = String(str || '').replace(/^[，。、；：,.;:]+|[，。、；：,.;:]+$/g, '');
+      if (s.length <= maxLen) return s;
+      return s.slice(0, maxLen - 1) + '…';
+    };
+
+    const labels = cleaned.map((raw, idx) => {
+      if (raw.length <= MAX_LEN) return raw;
+
+      // 優先抓唯一引號概念詞（如「設計並進行實驗」）
+      const quoteMatch = raw.match(/[「『]([^」』]{2,9})[」』]/);
+      if (quoteMatch && !cleaned.every((o) => o.includes(quoteMatch[0]))) {
+        return quoteMatch[1];
+      }
+
+      // 保留對話人名前綴（如 阿虎：…）
+      const speakerMatch = raw.match(/^([\u4e00-\u9fa5]{1,3})[：:](.+)$/);
+      let speaker = '';
+      let body = raw;
+      if (speakerMatch) {
+        speaker = speakerMatch[1] + '：';
+        body = speakerMatch[2];
+      }
+
+      // 剝除共用前綴／後綴（保護否定與數字）
+      let core = body;
+      if (!speaker && sharedPre.length >= 3 && !negRe.test(sharedPre.slice(-2))) {
+        core = core.slice(sharedPre.length);
+      }
+      if (sharedSuf.length >= 3 && core.length - sharedSuf.length >= 3) {
+        core = core.slice(0, core.length - sharedSuf.length);
+      }
+      if (core.length < 2) core = body;
+
+      // 剝除同組中與任一兄弟選項重複的長開頭（例：在相同的環境條件下…）
+      if (!speaker && core.length > MAX_LEN) {
+        let maxCommon = 0;
+        for (let j = 0; j < cleaned.length; j++) {
+          if (j === idx) continue;
+          let k = 0;
+          while (k < core.length && k < cleaned[j].length && core[k] === cleaned[j][k]) k++;
+          if (k >= 5 && k > maxCommon && k < core.length - 3) maxCommon = k;
+        }
+        if (maxCommon >= 5) core = core.slice(maxCommon);
+      }
+
+      // 按子句切分並評分（否定詞、數字、差異度）
+      const clauses = core.split(/[，。；、！？,.;!?]/).map((c) => c.trim()).filter((c) => c.length >= 2);
+      if (clauses.length > 1) {
+        let best = clauses[0];
+        let bestScore = -1;
+        for (const cl of clauses) {
+          let sc = 0;
+          if (negRe.test(cl)) sc += 5;
+          if (numRe.test(cl)) sc += 4;
+          // 獨特子句加分
+          const dupCount = cleaned.filter((o, j) => j !== idx && o.includes(cl)).length;
+          sc += (3 - dupCount) * 3;
+          if (cl.length >= 3 && cl.length <= MAX_LEN) sc += 2;
+          if (sc > bestScore) { bestScore = sc; best = cl; }
+        }
+        core = best;
+      }
+
+      if (speaker) {
+        const remain = Math.max(4, MAX_LEN - speaker.length);
+        return speaker + smartTrim(core, remain);
+      }
+      return smartTrim(core, MAX_LEN);
+    });
+
+    // 3. 防撞字保底：若仍有重複標籤，取各自第一個分岔差異段
+    const seenMap = new Map();
+    labels.forEach((lbl, idx) => {
+      if (!seenMap.has(lbl)) seenMap.set(lbl, []);
+      seenMap.get(lbl).push(idx);
+    });
+    for (const [, idxs] of seenMap.entries()) {
+      if (idxs.length <= 1) continue;
+      for (const i of idxs) {
+        let firstDiff = 0;
+        for (const j of idxs) {
+          if (i === j) continue;
+          let k = 0;
+          while (k < cleaned[i].length && k < cleaned[j].length && cleaned[i][k] === cleaned[j][k]) k++;
+          firstDiff = Math.max(firstDiff, k);
+        }
+        const start = Math.max(0, firstDiff - 2);
+        const diffChunk = cleaned[i].slice(start, start + MAX_LEN - 1);
+        labels[i] = diffChunk.length >= 2 ? (start > 0 ? '…' + diffChunk : smartTrim(diffChunk, MAX_LEN)) : labels[i];
+      }
+    }
+
+    return labels;
+  }
 
   // 25 題精選國中生物核心試題（FAST_DEFAULT / 離線備援）
   const FAST_BIOLOGY_QUESTIONS = [
@@ -173,8 +310,9 @@
     pausedAccumMs: 0,
     pauseStartMs: 0,
     endMs: 0,
-    qTimerLeft: QUESTION_TIME_SEC,
+    qTimerLeft: QUESTION_TIME_NORMAL,
     qTimerInterval: null,
+    quickDraws: 0,
     subModeLeft: 0,
     subModeTotal: 0,
     subModeInterval: null,
@@ -439,6 +577,7 @@
     state.bladeTier = isBonus ? 2 : 1;
     state.score = 0;
     state.firstTryCorrect = 0;
+    state.quickDraws = 0;
     state.correctSinceSpecial = 0;
     state.bossKills = 0;
     state.skills = {};
@@ -511,6 +650,7 @@
     });
 
     const pattern = renderer.spawnQuestionWave(q.options, q.answer, {
+      pillLabels: extractOptionKeywords(q.options),
       includeExtraBomb: state.qIndex >= 3 && Math.random() < 0.45,
       spawnAtp: (state.hearts < 3 && Math.random() < 0.42) || (state.skills.atp > 0 && Math.random() < 0.4)
     });
@@ -522,7 +662,7 @@
 
   function startQuestionTimer() {
     if (timerOff || state.finished) return;
-    state.qTimerLeft = QUESTION_TIME_SEC;
+    state.qTimerLeft = getQuestionDuration();
     renderQTimer();
     state.qTimerInterval = setInterval(() => {
       if (state.paused || state.phase !== 'wave' || state.finished) return;
@@ -540,10 +680,14 @@
     const wrap = el('timerWrap');
     const txt = el('timerText');
     const bar = el('timerBarFill');
+    const total = getQuestionDuration();
+    const elapsed = total - state.qTimerLeft;
     const ceil = Math.ceil(state.qTimerLeft);
-    txt.textContent = `${ceil}s`;
-    bar.style.width = `${(state.qTimerLeft / QUESTION_TIME_SEC) * 100}%`;
-    wrap.classList.toggle('urgent', ceil <= 5);
+    const inSpeedZone = elapsed <= QUICK_DRAW_SEC && state.qTimerLeft > 0;
+    txt.textContent = inSpeedZone ? `⚡ ${ceil}s` : `${ceil}s`;
+    bar.style.width = `${(state.qTimerLeft / total) * 100}%`;
+    wrap.classList.toggle('speed-zone', inSpeedZone);
+    wrap.classList.toggle('urgent', ceil <= 6);
   }
 
   function lockSpecimenButtons(correctIdx, pickedIdx) {
@@ -569,8 +713,12 @@
       state.maxSlashBurst = Math.max(state.maxSlashBurst, state.slashStreak);
       state.correctSinceSpecial += 1;
 
+      const elapsedSec = timerOff ? 99 : (getQuestionDuration() - state.qTimerLeft);
+      const isQuickDraw = !timerOff && elapsedSec <= QUICK_DRAW_SEC;
+      if (isQuickDraw) state.quickDraws += 1;
+      const basePts = isQuickDraw ? 150 : 100;
       const mult = 1 + (state.skills.atp || 0) * 0.25 + (state.combo >= 3 ? 0.5 : 0);
-      const pts = Math.round(100 * mult);
+      const pts = Math.round(basePts * mult);
       state.score += pts;
 
       const newTier = computeBladeTier(state.combo, state.firstTryCorrect);
@@ -579,6 +727,8 @@
         renderer.setBladeTier(newTier);
         const bm = getBladeMeta(newTier);
         showWaveBanner(`⬆️ 光刃進化！${bm.icon} ${bm.name}`);
+      } else if (isQuickDraw) {
+        showWaveBanner(`⚡ 疾風一閃！+${pts} 技巧分`);
       }
 
       sfx.playCorrect(state.combo);
@@ -883,7 +1033,7 @@
 
     if (typeof window.showScoreSubmitModal === 'function') {
       window.showScoreSubmitModal({
-        theme: 'scifi',
+        theme: 'warm',
         gameTitle: GAME_TITLE,
         gameId: GAME_ID,
         score: accuracyPct,
@@ -1129,7 +1279,7 @@
       onWaveMissed: () => {
         if (state.phase === 'wave' && !state.paused) {
           const q = state.questions[state.qIndex];
-          if (q) renderer.spawnQuestionWave(q.options, q.answer, { spawnAtp: false });
+          if (q) renderer.spawnQuestionWave(q.options, q.answer, { pillLabels: extractOptionKeywords(q.options), spawnAtp: false });
         }
       }
     });

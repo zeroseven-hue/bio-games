@@ -1,68 +1,79 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 370" width="960" height="370" preserveAspectRatio="xMidYMid slice">
   <defs>
-    <radialGradient id="lensBase" cx="50%" cy="44%" r="64%">
-      <stop offset="0%" stop-color="#0f4c75" />
-      <stop offset="52%" stop-color="#0a2e4d" />
-      <stop offset="100%" stop-color="#051829" />
+    <!-- 溫潤檜木砂岩實驗桌底材 -->
+    <linearGradient id="benchBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f3e5ce" />
+      <stop offset="52%" stop-color="#ead7b7" />
+      <stop offset="100%" stop-color="#e0c8a0" />
+    </linearGradient>
+    <!-- 明視野透光玻璃培養皿中心光場 -->
+    <radialGradient id="petriGlass" cx="50%" cy="46%" r="58%">
+      <stop offset="0%" stop-color="#fffdf8" />
+      <stop offset="56%" stop-color="#f7f9f2" />
+      <stop offset="86%" stop-color="#e8efe8" />
+      <stop offset="100%" stop-color="#d7e3db" />
     </radialGradient>
-    <radialGradient id="causticLeft" cx="22%" cy="18%" r="48%">
-      <stop offset="0%" stop-color="#22d3ee" stop-opacity="0.22" />
-      <stop offset="100%" stop-color="#22d3ee" stop-opacity="0" />
-    </radialGradient>
-    <radialGradient id="causticRight" cx="82%" cy="76%" r="52%">
-      <stop offset="0%" stop-color="#34d399" stop-opacity="0.18" />
-      <stop offset="100%" stop-color="#34d399" stop-opacity="0" />
-    </radialGradient>
-    <pattern id="hexGrid" width="56" height="48.5" patternUnits="userSpaceOnUse">
-      <path d="M 28 0 L 56 14 L 56 34.5 L 28 48.5 L 0 34.5 L 0 14 Z" fill="none" stroke="rgba(125,211,252,0.06)" stroke-width="1" />
+    <!-- 暖陽斜射光束 -->
+    <linearGradient id="sunBeam1" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fff7ed" stop-opacity="0.58" />
+      <stop offset="100%" stop-color="#fef3c7" stop-opacity="0" />
+    </linearGradient>
+    <linearGradient id="sunBeam2" x1="100%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ecfdf5" stop-opacity="0.38" />
+      <stop offset="100%" stop-color="#ecfdf5" stop-opacity="0" />
+    </linearGradient>
+    <pattern id="microGrid" width="44" height="44" patternUnits="userSpaceOnUse">
+      <path d="M 44 0 L 0 0 0 44" fill="none" stroke="rgba(180,83,9,0.065)" stroke-width="1" />
     </pattern>
-    <linearGradient id="beam1" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.14" />
-      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0" />
-    </linearGradient>
-    <linearGradient id="beam2" x1="100%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#2dd4bf" stop-opacity="0.11" />
-      <stop offset="100%" stop-color="#2dd4bf" stop-opacity="0" />
-    </linearGradient>
+    <filter id="dishShadow" x="-10%" y="-10%" width="120%" height="125%">
+      <feDropShadow dx="0" dy="6" stdDeviation="10" flood-color="#92400e" flood-opacity="0.16" />
+    </filter>
   </defs>
 
-  <!-- 光學顯微鏡藍寶石載玻片底層 -->
-  <rect width="960" height="370" fill="url(#lensBase)" />
-  <rect width="960" height="370" fill="url(#hexGrid)" />
-  <rect width="960" height="370" fill="url(#causticLeft)" />
-  <rect width="960" height="370" fill="url(#causticRight)" />
+  <!-- 實驗室暖陽工作台 -->
+  <rect width="960" height="370" fill="url(#benchBg)" />
+  <rect width="960" height="370" fill="url(#microGrid)" />
 
-  <!-- 斜射實驗室光束 -->
-  <polygon points="80,0 260,0 440,370 190,370" fill="url(#beam1)" />
-  <polygon points="700,0 870,0 640,370 500,370" fill="url(#beam2)" />
-
-  <!-- 同心顯微鏡對焦環與精密游標刻度 -->
-  <g stroke="rgba(125,211,252,0.14)" fill="none">
-    <circle cx="480" cy="185" r="158" stroke-width="1.2" />
-    <circle cx="480" cy="185" r="118" stroke-width="1" stroke-dasharray="6 8" />
-    <circle cx="480" cy="185" r="215" stroke-width="0.9" stroke-dasharray="2 12" />
-    <line x1="480" y1="18" x2="480" y2="54" stroke-width="1.2" />
-    <line x1="480" y1="316" x2="480" y2="352" stroke-width="1.2" />
-    <line x1="292" y1="185" x2="332" y2="185" stroke-width="1.2" />
-    <line x1="628" y1="185" x2="668" y2="185" stroke-width="1.2" />
-    <line x1="464" y1="185" x2="496" y2="185" stroke-width="1" opacity="0.7" />
-    <line x1="480" y1="169" x2="480" y2="201" stroke-width="1" opacity="0.7" />
-  </g>
-
-  <!-- 四角光學鏡頭框標記 -->
-  <g stroke="rgba(56,189,248,0.34)" stroke-width="2" fill="none" stroke-linecap="round">
+  <!-- 四角黃銅標本夾具標記 -->
+  <g stroke="rgba(180,83,9,0.34)" stroke-width="2.2" fill="none" stroke-linecap="round">
     <path d="M 18 42 L 18 18 L 42 18" />
     <path d="M 918 18 L 942 18 L 942 42" />
     <path d="M 18 328 L 18 352 L 42 352" />
     <path d="M 918 352 L 942 352 L 942 328" />
   </g>
 
-  <!-- 景深微光氣泡 -->
-  <circle cx="116" cy="94" r="22" fill="rgba(56,189,248,0.08)" stroke="rgba(186,230,253,0.14)" stroke-width="1" />
-  <circle cx="176" cy="284" r="14" fill="rgba(52,211,153,0.08)" stroke="rgba(167,243,208,0.14)" stroke-width="1" />
-  <circle cx="842" cy="86" r="26" fill="rgba(45,212,191,0.08)" stroke="rgba(153,246,228,0.12)" stroke-width="1" />
-  <circle cx="798" cy="262" r="18" fill="rgba(192,132,252,0.08)" stroke="rgba(233,213,255,0.12)" stroke-width="1" />
+  <!-- 中央大型明視野圓角玻璃培養皿載台 -->
+  <g filter="url(#dishShadow)">
+    <rect x="28" y="16" width="904" height="338" rx="46" fill="url(#petriGlass)" stroke="#d4c3a8" stroke-width="3" />
+    <rect x="34" y="22" width="892" height="326" rx="41" fill="none" stroke="#ffffff" stroke-width="2.5" opacity="0.92" />
+  </g>
 
-  <!-- 底部溫和光學暈影 -->
-  <rect y="315" width="960" height="55" fill="rgba(4,16,30,0.28)" />
+  <!-- 暖陽斜光折射 -->
+  <polygon points="90,22 280,22 430,348 185,348" fill="url(#sunBeam1)" />
+  <polygon points="690,22 860,22 650,348 515,348" fill="url(#sunBeam2)" />
+
+  <!-- 銅琥珀色顯微鏡游標刻度環 -->
+  <g stroke="rgba(180,83,9,0.16)" fill="none">
+    <circle cx="480" cy="185" r="146" stroke-width="1.3" />
+    <circle cx="480" cy="185" r="108" stroke-width="1" stroke-dasharray="5 8" />
+    <circle cx="480" cy="185" r="205" stroke-width="0.9" stroke-dasharray="2 12" />
+    <line x1="480" y1="28" x2="480" y2="58" stroke-width="1.3" />
+    <line x1="480" y1="312" x2="480" y2="342" stroke-width="1.3" />
+    <line x1="305" y1="185" x2="342" y2="185" stroke-width="1.3" />
+    <line x1="618" y1="185" x2="655" y2="185" stroke-width="1.3" />
+    <line x1="466" y1="185" x2="494" y2="185" stroke-width="1" opacity="0.7" />
+    <line x1="480" y1="171" x2="480" y2="199" stroke-width="1" opacity="0.7" />
+  </g>
+
+  <!-- 玻璃皿緣溫潤反光 -->
+  <circle cx="122" cy="96" r="24" fill="rgba(251,191,36,0.12)" stroke="rgba(217,119,6,0.14)" stroke-width="1" />
+  <circle cx="182" cy="286" r="14" fill="rgba(16,185,129,0.1)" stroke="rgba(5,150,105,0.14)" stroke-width="1" />
+  <circle cx="838" cy="88" r="26" fill="rgba(234,88,12,0.09)" stroke="rgba(194,65,12,0.14)" stroke-width="1" />
+  <circle cx="792" cy="268" r="18" fill="rgba(124,58,237,0.08)" stroke="rgba(109,40,217,0.13)" stroke-width="1" />
+
+  <!-- 載玻片微小刻度字樣（裝飾氛圍） -->
+  <g fill="rgba(146,64,14,0.34)" font-family="system-ui, sans-serif" font-weight="800" font-size="10" letter-spacing="1.2">
+    <text x="58" y="42">BRIGHTFIELD · 400×</text>
+    <text x="802" y="334">PETRI LAB 01</text>
+  </g>
 </svg>
