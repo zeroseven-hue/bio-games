@@ -119,7 +119,7 @@
       this.lastTime = 0;
       this.elapsed = 0;
       this.paused = true;
-      this.mode = 'idle'; // idle | play | fever
+      this.mode = 'idle'; // idle | play | fever | sprint
       this.biomeIdx = 0;
       this.scrollOffset = 0;
       this.scrollVel = 0;
@@ -127,6 +127,32 @@
       this.slowTimer = 0;
       this.shakeTimer = 0;
       this.shakePower = 0;
+
+      // 豐富水域機關狀態 (hop4)
+      this.dewdropPadIdx = -1;
+      this.wobblePadIdx = -1;
+      this.sonarRings = [];
+      this.lotusBuds = [];
+      this.lotusTimer = 4.2;
+      this.lanterns = [
+        { x: 0.08, y: 0.34, phase: 0.2 },
+        { x: 0.92, y: 0.34, phase: 2.1 },
+        { x: 0.50, y: 0.29, phase: 4.0 }
+      ];
+      this.boss = {
+        active: false,
+        x: -0.15,
+        y: 0.64,
+        dir: 1,
+        hpFlash: 0,
+        knockout: 0, // >0 means flying off!
+        kx: 0, ky: 0, kvx: 0, kvy: 0, krot: 0
+      };
+      this.sprint = {
+        step: 0,
+        total: 8,
+        chestOpened: false
+      };
 
       // 青蛙狀態
       this.frog = {
@@ -246,7 +272,14 @@
         if (this.paused) return;
         const p = getPos(e);
 
+        if (this.mode === 'sprint') {
+          this.sprintStep();
+          return;
+        }
+
         if (this.checkBugHit(p.x, p.y, this.mode === 'fever' ? 56 : 46)) return;
+        if (this.checkLotusHit(p.x, p.y, 38)) return;
+        if (this.checkBossTap(p.x, p.y)) return;
 
         if (this.mode === 'play' && !this.frog.jumping) {
           const padIdx = this.hitTestPad(p.x, p.y);
@@ -284,7 +317,15 @@
       const w = clamp(this.W * (compact ? 0.23 : 0.205), 112, 224) * pad.scale;
       const h = w * 0.56;
       const bob = Math.sin(this.elapsed * 2.0 + pad.bobPhase) * 3.5;
-      const x = pad.nx * this.W;
+      // 第二幕起（急流溪谷以上）荷葉柔和順流微擺漂移
+      const driftAmp = this.biomeIdx >= 1 && this.mode === 'play' && pad.state === 'normal'
+        ? (this.biomeIdx === 1 ? 10 : 6)
+        : 0;
+      const driftX = driftAmp ? Math.sin(this.elapsed * 1.15 + pad.bobPhase) * driftAmp : 0;
+      const wobbleX = (this.wobblePadIdx === pad.idx && pad.state === 'normal')
+        ? Math.sin(this.elapsed * 20) * 3.8
+        : 0;
+      const x = pad.nx * this.W + driftX + wobbleX;
       const y = pad.ny * this.H + bob + pad.sink * 22;
       return { x, y, w, h, rx: w * 0.48, ry: h * 0.44 };
     }
@@ -292,7 +333,7 @@
     hitTestPad(px, py) {
       for (let i = 0; i < this.pads.length; i++) {
         const pad = this.pads[i];
-        if (pad.alpha < 0.3) continue;
+        if (pad.alpha < 0.3 || pad.state === 'eliminated') continue;
         const r = this.getPadRect(pad);
         const dx = (px - r.x) / (r.rx * 1.12);
         const dy = (py - (r.y - 6)) / (r.ry * 1.38);
@@ -316,9 +357,136 @@
         for (let i = 0; i < 6; i++) {
           this.spawnBug(true, i * 0.14 + 0.1);
         }
+      } else if (mode === 'sprint') {
+        this.frog.aimIdx = -1;
+        this.frog.jumping = false;
+        this.frog.x = 0.1;
+        this.frog.y = 0.72;
+        this.sprint.step = 0;
+        this.sprint.chestOpened = false;
+        this.bugs = [];
+        this.lotusBuds = [];
       } else if (mode === 'play') {
         this.bugs = this.bugs.filter((b) => !b.isFever);
       }
+    }
+
+    setBossActive(flag) {
+      this.boss.active = !!flag;
+      this.boss.knockout = 0;
+      this.boss.x = 0.2;
+      this.boss.dir = 1;
+      this.boss.hpFlash = 0;
+    }
+
+    triggerBossKnockout() {
+      if (!this.boss.active) return;
+      this.boss.knockout = 1.1;
+      this.boss.kx = this.boss.x * this.W;
+      this.boss.ky = this.boss.y * this.H;
+      this.boss.kvx = (this.boss.x < 0.5 ? -1 : 1) * 360;
+      this.boss.kvy = -340;
+      this.boss.krot = 0;
+      this.spawnBurst(this.boss.kx, this.boss.ky, '#fde047', 26);
+      this.spawnBurst(this.boss.kx, this.boss.ky, '#bae6fd', 20);
+      this.addRipple(this.boss.kx, this.boss.ky, 120, 'rgba(254, 240, 138, 0.92)');
+      this.addFloat(this.boss.kx, this.boss.ky - 40, '💥 巨鱷擊飛 +250！', '#78350f', '#fef08a');
+      this.shake(10, 0.36);
+    }
+
+    setDewdropPad(idx) {
+      this.dewdropPadIdx = typeof idx === 'number' ? idx : -1;
+    }
+
+    setWobblePad(idx) {
+      this.wobblePadIdx = typeof idx === 'number' ? idx : -1;
+    }
+
+    sinkDecoyPads(indices) {
+      const fx = this.frog.x * this.W;
+      const fy = this.frog.y * this.H - 36;
+      this.sonarRings.push({ x: fx, y: fy, r: 12, maxR: Math.max(this.W, this.H) * 0.72, life: 0.72, maxLife: 0.72 });
+      (indices || []).forEach((idx) => {
+        const pad = this.pads[idx];
+        if (!pad) return;
+        pad.state = 'eliminated';
+        const r = this.getPadRect(pad);
+        this.spawnBurst(r.x, r.y, '#bae6fd', 12);
+        this.addRipple(r.x, r.y, 64, 'rgba(253, 224, 71, 0.85)');
+      });
+      this.addFloat(fx, fy - 42, '🔍 聲納識破！震沉 2 片假荷葉', '#78350f', '#fef3c7');
+      this.shake(5, 0.2);
+    }
+
+    sprintStep() {
+      if (this.mode !== 'sprint' || this.sprint.chestOpened) return;
+      this.sprint.step = Math.min(this.sprint.total, this.sprint.step + 1);
+      const ratio = this.sprint.step / this.sprint.total;
+      const tx = 0.1 + ratio * 0.8;
+      const ty = 0.72 - Math.sin(ratio * Math.PI) * 0.22;
+      this.frog.x = tx;
+      this.frog.y = ty;
+      this.frog.scaleX = 1.24;
+      this.frog.scaleY = 0.78;
+      this.addRipple(tx * this.W, ty * this.H + 8, 52, 'rgba(254, 240, 138, 0.88)');
+      this.spawnBurst(tx * this.W, ty * this.H, '#fde047', 8);
+      if (typeof this.callbacks.onSprintStep === 'function') {
+        this.callbacks.onSprintStep(this.sprint.step, this.sprint.total);
+      }
+      if (this.sprint.step >= this.sprint.total) {
+        this.sprint.chestOpened = true;
+        this.spawnBurst(tx * this.W, ty * this.H - 28, '#fde047', 30);
+        this.spawnBurst(tx * this.W, ty * this.H - 20, '#fb923c', 18);
+        this.addFloat(tx * this.W, ty * this.H - 58, '🎁 黃金寶箱 +200！', '#78350f', '#fef08a');
+        if (typeof this.callbacks.onSprintComplete === 'function') {
+          this.callbacks.onSprintComplete();
+        }
+      }
+    }
+
+    spawnLotusBud() {
+      const fromLeft = Math.random() > 0.5;
+      this.lotusBuds.push({
+        id: Math.random().toString(36).slice(2),
+        x: fromLeft ? -0.04 : 1.04,
+        y: 0.62 + Math.random() * 0.14,
+        vx: (fromLeft ? 1 : -1) * (0.048 + Math.random() * 0.025),
+        phase: Math.random() * Math.PI * 2
+      });
+    }
+
+    checkLotusHit(px, py, radius) {
+      for (let i = this.lotusBuds.length - 1; i >= 0; i--) {
+        const l = this.lotusBuds[i];
+        const lx = l.x * this.W;
+        const ly = l.y * this.H;
+        if (Math.hypot(px - lx, py - ly) <= radius) {
+          this.lotusBuds.splice(i, 1);
+          this.spawnBurst(lx, ly, '#f9a8d4', 18);
+          this.spawnBurst(lx, ly, '#fde047', 10);
+          this.addRipple(lx, ly, 46, 'rgba(251, 207, 232, 0.85)');
+          this.addFloat(lx, ly - 18, '🌸 幸運蓮花！', '#831843', '#fce7f3');
+          if (typeof this.callbacks.onLotusCaught === 'function') this.callbacks.onLotusCaught();
+          return true;
+        }
+      }
+      return false;
+    }
+
+    checkBossTap(px, py) {
+      if (!this.boss.active || this.boss.knockout > 0) return false;
+      const bx = this.boss.x * this.W;
+      const by = this.boss.y * this.H;
+      if (Math.hypot(px - bx, py - by) <= 52) {
+        this.boss.hpFlash = 0.35;
+        this.boss.dir = -this.boss.dir;
+        this.spawnBurst(bx, by, '#e0f2fe', 14);
+        this.addRipple(bx, by, 58, 'rgba(253, 224, 71, 0.82)');
+        this.addFloat(bx, by - 22, '💢 驅趕 +25', '#78350f', '#fef3c7');
+        if (typeof this.callbacks.onBossTap === 'function') this.callbacks.onBossTap();
+        return true;
+      }
+      return false;
     }
 
     setBiome(idx) {
@@ -363,6 +531,9 @@
       this.frog.scaleX = 1;
       this.frog.scaleY = 1;
       this.frog.tilt = 0;
+      this.wobblePadIdx = -1;
+      this.dewdropPadIdx = -1;
+      this.lotusBuds = [];
       this.initPads(labels, correctIdx);
       this.scrollVel = 180;
       this.addRipple(this.W * 0.5, this.H * 0.85, 58, 'rgba(255,255,255,0.48)');
@@ -371,6 +542,7 @@
     triggerJump(padIdx, isCorrect, meta) {
       if (this.frog.jumping || padIdx < 0 || padIdx >= this.pads.length) return;
       const pad = this.pads[padIdx];
+      const r = this.getPadRect(pad);
       this.frog.jumping = true;
       this.frog.jumpProgress = 0;
       this.frog.jumpOutcome = isCorrect ? 'correct' : 'wrong';
@@ -378,7 +550,7 @@
       this.frog.jumpMeta = meta || {};
       this.frog.startX = this.frog.x;
       this.frog.startY = this.frog.y;
-      this.frog.targetX = pad.nx;
+      this.frog.targetX = r.x / Math.max(1, this.W);
       this.frog.targetY = pad.ny + 0.015;
       this.frog.aimIdx = padIdx;
       this.addRipple(this.frog.startX * this.W, this.frog.startY * this.H, 42, 'rgba(255,255,255,0.6)');
@@ -493,10 +665,52 @@
         if (pad.state === 'cracked') {
           pad.sink = lerp(pad.sink, 1.5, Math.min(1, rawDt * 5));
           pad.alpha = Math.max(0, pad.alpha - rawDt * 1.6);
+        } else if (pad.state === 'eliminated') {
+          pad.sink = lerp(pad.sink, 0.85, Math.min(1, rawDt * 5.5));
+          pad.alpha = lerp(pad.alpha, 0.34, Math.min(1, rawDt * 5.5));
         } else if (pad.state === 'correct') {
           pad.sink = lerp(pad.sink, 0.25, Math.min(1, rawDt * 7));
         } else {
           pad.sink = lerp(pad.sink, 0, Math.min(1, rawDt * 7));
+        }
+      }
+
+      // 聲納環擴散
+      for (let i = this.sonarRings.length - 1; i >= 0; i--) {
+        const s = this.sonarRings[i];
+        s.life -= rawDt;
+        if (s.life <= 0) { this.sonarRings.splice(i, 1); continue; }
+        s.r = lerp(12, s.maxR, easeOutCubic(1 - s.life / s.maxLife));
+      }
+
+      // 幸運蓮花苞（第二幕以上）
+      if (this.mode === 'play' && this.biomeIdx >= 1) {
+        this.lotusTimer -= rawDt;
+        if (this.lotusTimer <= 0 && this.lotusBuds.length < 1) {
+          this.spawnLotusBud();
+          this.lotusTimer = 7.5 + Math.random() * 4;
+        }
+      }
+      for (let i = this.lotusBuds.length - 1; i >= 0; i--) {
+        const l = this.lotusBuds[i];
+        l.x += l.vx * dt;
+        if (l.x > 1.12 || l.x < -0.12) this.lotusBuds.splice(i, 1);
+      }
+
+      // 潛水巨鱷巡弋 / 擊飛
+      if (this.boss.active) {
+        if (this.boss.hpFlash > 0) this.boss.hpFlash = Math.max(0, this.boss.hpFlash - rawDt);
+        if (this.boss.knockout > 0) {
+          this.boss.knockout = Math.max(0, this.boss.knockout - rawDt);
+          this.boss.kx += this.boss.kvx * rawDt;
+          this.boss.ky += this.boss.kvy * rawDt;
+          this.boss.kvy += 680 * rawDt;
+          this.boss.krot += 9 * rawDt;
+          if (this.boss.knockout <= 0) this.boss.active = false;
+        } else {
+          this.boss.x += this.boss.dir * 0.14 * dt;
+          if (this.boss.x > 0.86) this.boss.dir = -1;
+          if (this.boss.x < 0.14) this.boss.dir = 1;
         }
       }
 
@@ -728,12 +942,46 @@
         ctx.fillRect(0, 0, W, H);
       }
 
-      // 4. 四片 3D 微距露珠荷葉
-      if (this.mode !== 'fever') {
+      // 4. 水下潛水巨鱷守關黑影 & 夜蓮燈
+      if (this.biomeIdx === 3) {
+        for (const lt of this.lanterns) {
+          const lx = lt.x * W;
+          const ly = lt.y * H + Math.sin(this.elapsed * 1.6 + lt.phase) * 3;
+          const lg = ctx.createRadialGradient(lx, ly, 2, lx, ly, 36);
+          lg.addColorStop(0, 'rgba(254, 240, 138, 0.72)');
+          lg.addColorStop(0.4, 'rgba(249, 115, 22, 0.28)');
+          lg.addColorStop(1, 'rgba(249, 115, 22, 0)');
+          ctx.fillStyle = lg;
+          ctx.beginPath(); ctx.arc(lx, ly, 36, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#fde68a';
+          ctx.beginPath(); ctx.arc(lx, ly, 6, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+      if (this.boss.active) this.drawCrocBoss(ctx);
+
+      // 4b. 聲納波紋環
+      for (const s of this.sonarRings) {
+        ctx.save();
+        ctx.strokeStyle = '#fde047';
+        ctx.globalAlpha = clamp(s.life / s.maxLife, 0, 1) * 0.85;
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // 4c. 荷葉極速連環跳 OR 四片 3D 荷葉
+      if (this.mode === 'sprint') {
+        this.drawSprintTrack(ctx);
+      } else if (this.mode !== 'fever') {
         for (let i = 0; i < this.pads.length; i++) {
           this.drawLilypad3D(ctx, this.pads[i], i === this.frog.aimIdx);
         }
       }
+
+      // 幸運蓮花苞
+      for (const l of this.lotusBuds) this.drawLotusBud(ctx, l);
 
       // 5. 起跳前暖金拋物線預瞄弧
       if (this.mode === 'play' && !this.frog.jumping && this.frog.aimIdx >= 0 && this.pads[this.frog.aimIdx]) {
@@ -754,8 +1002,10 @@
         ctx.restore();
       }
 
-      // 6. 前景起跳 3D 荷葉底座
-      this.drawStartLilypad3D(ctx, W * 0.5, H * 0.865);
+      // 6. 前景起跳 3D 荷葉底座（連環跳模式改由踏板顯示）
+      if (this.mode !== 'sprint') {
+        this.drawStartLilypad3D(ctx, W * 0.5, H * 0.865);
+      }
 
       // 7. 吐舌光束
       const frogH = clamp(H * 0.45, 108, 152);
@@ -919,6 +1169,31 @@
       }
       ctx.restore();
 
+      // 黃金晨露閃爍光點（第一幕起加分葉）
+      if (this.dewdropPadIdx === pad.idx && pad.state === 'normal') {
+        const pulse = 0.72 + Math.sin(this.elapsed * 5) * 0.28;
+        ctx.save();
+        ctx.translate(r.rx * 0.56, -r.ry * 0.12);
+        ctx.fillStyle = `rgba(254, 240, 138, ${pulse * 0.65})`;
+        ctx.beginPath(); ctx.arc(0, 0, 15, 0, Math.PI * 2); ctx.fill();
+        ctx.font = '15px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('💧', 0, 0);
+        ctx.restore();
+      }
+
+      // 冒泡鬆動預警（第三幕或蛙王威壓）
+      if (this.wobblePadIdx === pad.idx && pad.state === 'normal') {
+        ctx.save();
+        for (let k = 0; k < 3; k++) {
+          const p = ((this.elapsed * 1.4 + k * 0.33) % 1);
+          const bx = (k - 1) * r.rx * 0.4;
+          const by = r.ry * 0.6 - p * 34;
+          ctx.fillStyle = `rgba(224, 242, 254, ${(1 - p) * 0.85})`;
+          ctx.beginPath(); ctx.arc(bx, by, 3.5 + p * 3, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+      }
+
       // 高對比 A/B/C/D 圓牌 + 差異關鍵字磨砂膠囊（懸於荷葉中央略上方，清晰零遮擋）
       const labelTxt = pad.text.length > 9 ? pad.text.slice(0, 8) + '…' : pad.text;
       ctx.font = '900 12.5px "Noto Sans TC", sans-serif';
@@ -1051,6 +1326,93 @@
         }
       }
       ctx.restore();
+    }
+
+    drawCrocBoss(ctx) {
+      const b = this.boss;
+      const bx = b.knockout > 0 ? b.kx : b.x * this.W;
+      const by = b.knockout > 0 ? b.ky : b.y * this.H + Math.sin(this.elapsed * 3.5) * 4;
+      ctx.save();
+      ctx.translate(bx, by);
+      if (b.knockout > 0) {
+        ctx.rotate(b.krot);
+        ctx.globalAlpha = clamp(b.knockout, 0, 1);
+      } else {
+        ctx.scale(b.dir, 1);
+      }
+      // 巨鱷潛水陰影身軀
+      ctx.fillStyle = b.hpFlash > 0 ? 'rgba(254, 240, 138, 0.78)' : 'rgba(10, 42, 28, 0.72)';
+      ctx.beginPath();
+      ctx.ellipse(0, 4, 52, 16, 0, 0, Math.PI * 2);
+      ctx.fill();
+      // 鋸齒背脊
+      ctx.fillStyle = b.hpFlash > 0 ? '#fde047' : '#14532d';
+      for (let i = -3; i <= 2; i++) {
+        ctx.beginPath();
+        ctx.moveTo(i * 12 - 5, -2);
+        ctx.lineTo(i * 12, -13);
+        ctx.lineTo(i * 12 + 5, -2);
+        ctx.closePath();
+        ctx.fill();
+      }
+      // 發光金眼
+      ctx.fillStyle = '#fde047';
+      ctx.shadowColor = '#f59e0b';
+      ctx.shadowBlur = 10;
+      ctx.beginPath();
+      ctx.arc(28, -5, 4.5, 0, Math.PI * 2);
+      ctx.arc(37, -4, 3.6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#451a03';
+      ctx.beginPath();
+      ctx.arc(29, -5, 1.8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    drawLotusBud(ctx, l) {
+      const lx = l.x * this.W;
+      const ly = l.y * this.H + Math.sin(this.elapsed * 3.2 + l.phase) * 4;
+      ctx.save();
+      ctx.translate(lx, ly);
+      const g = ctx.createRadialGradient(0, 0, 3, 0, 0, 26);
+      g.addColorStop(0, 'rgba(251, 207, 232, 0.92)');
+      g.addColorStop(0.55, 'rgba(244, 114, 182, 0.42)');
+      g.addColorStop(1, 'rgba(244, 114, 182, 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(0, 0, 26, 0, Math.PI * 2); ctx.fill();
+      ctx.font = '24px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('🌸', 0, 0);
+      ctx.restore();
+    }
+
+    drawSprintTrack(ctx) {
+      const lp = this.sprites.lilypad;
+      for (let i = 0; i <= this.sprint.total; i++) {
+        const r = i / this.sprint.total;
+        const px = (0.1 + r * 0.8) * this.W;
+        const py = (0.72 - Math.sin(r * Math.PI) * 0.22) * this.H;
+        const isCurrent = i === this.sprint.step;
+        const isGoal = i === this.sprint.total;
+        const w = isGoal ? 104 : 74;
+        const h = w * 0.52;
+        ctx.save();
+        ctx.translate(px, py);
+        if (isCurrent || isGoal) {
+          ctx.strokeStyle = '#fde047';
+          ctx.lineWidth = 3.5;
+          ctx.shadowColor = '#facc15';
+          ctx.shadowBlur = 12;
+          ctx.beginPath(); ctx.ellipse(0, 2, w * 0.5, h * 0.48, 0, 0, Math.PI * 2); ctx.stroke();
+        }
+        if (lp && lp.ready) ctx.drawImage(lp.img, -w / 2, -h * 0.48, w, h);
+        if (isGoal) {
+          ctx.font = this.sprint.chestOpened ? '28px sans-serif' : '26px sans-serif';
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText(this.sprint.chestOpened ? '💎' : '🎁', 0, -18);
+        }
+        ctx.restore();
+      }
     }
 
     drawAmbients(ctx, biome) {

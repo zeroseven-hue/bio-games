@@ -131,12 +131,14 @@
     { question: '生態系中能直接利用太陽能或化學能製造養分，提供其他生物能量來源的是？', options: ['生產者', '初級消費者', '次級消費者', '分解者'], answer: 0, difficulty: '易', explanation: '生產者（綠色植物、藻類）行光合作用將太陽能轉化為化學能，是食物鏈起點。' }
   ];
 
-  // 兩棲演化秘技清單
+  // 兩棲演化秘技清單（擴充為 6 大流派）
   const SKILL_CATALOG = [
-    { id: 'shield', icon: '🛡️', name: '荷葉浮力泡', tag: '防護流', desc: '立即獲得 1 層透明浮力泡，抵擋一次跳錯落水（不會長紫眼大腫包）！' },
-    { id: 'focus', icon: '⏳', name: '兩棲凝神', tag: '穩健流', desc: '立即補充 2 次慢動作凝神次數，從容鎖定正確荷葉！' },
-    { id: 'tongue', icon: '👅', name: '彈射長舌', tag: '捕食流', desc: '每題登場自動捲走飛過的金蜻蜓並提升連擊捕食積分！' },
-    { id: 'legs', icon: '⚡', name: '強健後肢', tag: '疾風流', desc: '疾風閃跳判定時間延長 3 秒，並額外提升速答獎勵積分！' }
+    { id: 'shield', icon: '🛡️', name: '荷葉浮力泡', tag: '防護流', desc: '立即獲得 1 層透明浮力泡，抵擋一次跳錯落水（不會長紫眼大腫包）並回復 1 💚！' },
+    { id: 'sonar', icon: '🔍', name: '鳴囊聲納波', tag: '洞察流', desc: '立即補充 2 次「聲納識破」，危急時發出聲納震沉 2 片錯誤假荷葉！' },
+    { id: 'focus', icon: '⏳', name: '兩棲凝神露', tag: '穩健流', desc: '立即補充 2 次慢動作凝神次數，從容鎖定正確荷葉！' },
+    { id: 'tongue', icon: '👅', name: '彈射長舌王', tag: '捕食流', desc: '每題登場自動捲走金蜻蜓／蓮花苞，且捕食積分再 +40%！' },
+    { id: 'legs', icon: '⚡', name: '強健彈簧腿', tag: '疾風流', desc: '疾風閃跳判定時間延長 3 秒，並額外提升速答獎勵 +35 分！' },
+    { id: 'aura', icon: '👑', name: '蛙王霸氣威壓', tag: '霸主流', desc: '讀題滿 3.5 秒後，霸氣震得 1 片錯誤假荷葉冒泡搖晃提示！' }
   ];
 
   // Web Audio 溪流木琴與蛙鳴音效
@@ -226,7 +228,14 @@
     hearts: 3,
     maxHearts: 4,
     shieldCharges: 0,
+    sonarCharges: 1,
     focusCharges: 1,
+    sonarUsedThisQ: false,
+    eliminatedIndices: [],
+    dewdropIdx: -1,
+    isBossWave: false,
+    feverCount: 0,
+    wobbleTimer: null,
     combo: 0,
     maxCombo: 0,
     correctSinceFever: 0,
@@ -261,13 +270,69 @@
     return QUICK_JUMP_SEC_BASE + (state.skills.legs || 0) * 3;
   }
 
+  function getCampaignConfig(totalQ) {
+    const n = clampCount(totalQ);
+    if (n <= 10) {
+      const bossList = n >= 6 ? [5, n] : [n];
+      return { name: '閃電渡河戰', icon: '⚡', kingCombo: 6, startSonar: 1, startFocus: 1, bossQs: bossList };
+    }
+    if (n <= 12) {
+      return { name: '四域標準戰', icon: '🌿', kingCombo: 7, startSonar: 1, startFocus: 1, bossQs: [6, n] };
+    }
+    if (n <= 15) {
+      return { name: '激流探險戰', icon: '🌊', kingCombo: 8, startSonar: 2, startFocus: 1, bossQs: [5, 10, n] };
+    }
+    if (n === 20) {
+      return { name: '史詩橫渡戰', icon: '👑', kingCombo: 8, startSonar: 2, startFocus: 2, bossQs: [5, 10, 15, 20] };
+    }
+    const step = Math.max(4, Math.round(n / 4));
+    const list = [];
+    for (let q = step; q < n; q += step) list.push(q);
+    list.push(n);
+    return { name: '長河遠征戰', icon: '👑', kingCombo: 8, startSonar: 2, startFocus: 2, bossQs: list };
+  }
+
+  function isBossQuestion(qIdx, totalQ) {
+    const cfg = getCampaignConfig(totalQ);
+    return cfg.bossQs.includes(qIdx + 1);
+  }
+
   function getFrogTierFromCombo(combo) {
-    if (lockedFrogTier > 0) return combo >= 6 ? 5 : lockedFrogTier;
-    if (combo >= 8) return 5;
-    if (combo >= 6) return 4;
-    if (combo >= 4) return 3;
+    const cfg = getCampaignConfig(state.totalQ || targetQCount);
+    if (lockedFrogTier > 0) return combo >= Math.max(5, cfg.kingCombo - 1) ? 5 : lockedFrogTier;
+    if (combo >= cfg.kingCombo) return 5;
+    if (combo >= Math.max(4, cfg.kingCombo - 2)) return 4;
+    if (combo >= Math.max(3, cfg.kingCombo - 4)) return 3;
     if (combo >= 2) return 2;
     return 1;
+  }
+
+  function updateCampaignPreviewUI() {
+    const cfg = getCampaignConfig(targetQCount);
+    const note = `🗺️ ${cfg.icon} ${cfg.name}：${cfg.kingCombo} 連擊登基蛙王 · ${cfg.bossQs.length} 場巨鱷守關（第 ${cfg.bossQs.join('、')} 題）· 開局配給 聲納×${cfg.startSonar} / 凝神×${cfg.startFocus}`;
+    const elNote = el('campaignPreviewNote');
+    if (elNote) elNote.textContent = note;
+    document.querySelectorAll('#campaignQuickPills .camp-pill').forEach((b) => {
+      b.classList.toggle('active', parseInt(b.dataset.count, 10) === targetQCount);
+    });
+  }
+
+  function renderRouteBar() {
+    const bar = el('riverRouteBar');
+    if (!bar) return;
+    const total = Math.max(1, state.totalQ || targetQCount);
+    const cfg = getCampaignConfig(total);
+    let nodesHtml = '';
+    for (let i = 1; i <= total; i++) {
+      const isBoss = cfg.bossQs.includes(i);
+      const isDone = i - 1 < state.qIndex;
+      const isNow = i - 1 === state.qIndex;
+      const cls = ['route-node', isBoss ? 'is-boss' : '', isDone ? 'is-done' : '', isNow ? 'is-now' : ''].filter(Boolean).join(' ');
+      nodesHtml += isBoss
+        ? `<span class="${cls}" title="第 ${i} 題 巨鱷守關戰">🐊</span>`
+        : `<span class="${cls}" title="第 ${i} 題"></span>`;
+    }
+    bar.innerHTML = `<span class="route-edge" title="草岸起點">🪵</span><div class="route-track">${nodesHtml}</div><span class="route-edge" title="蛙王神殿">👑</span>`;
   }
 
   function getTierMeta(tier) {
@@ -471,9 +536,11 @@
     clearInterval(state.qTimerInterval);
     clearInterval(state.feverInterval);
     clearTimeout(state.pendingTimer);
+    clearTimeout(state.wobbleTimer);
     state.qTimerInterval = null;
     state.feverInterval = null;
     state.pendingTimer = null;
+    state.wobbleTimer = null;
   }
 
   function updateHUD() {
@@ -499,6 +566,12 @@
 
     el('focusCountText').textContent = String(state.focusCharges);
     el('btnFocusSlow').disabled = state.phase !== 'play' || state.paused || state.focusCharges <= 0;
+    const sonarBtn = el('btnSonarHint');
+    if (sonarBtn) {
+      el('sonarCountText').textContent = String(state.sonarCharges);
+      sonarBtn.disabled = state.phase !== 'play' || state.paused || state.sonarCharges <= 0 || state.sonarUsedThisQ;
+    }
+    renderRouteBar();
 
     // 渲染已獲得秘技徽章
     const slots = el('arsenalSlots');
@@ -543,12 +616,17 @@
       selected = shuffle(pool).slice(0, Math.min(targetQCount, pool.length));
     }
 
+    const camp = getCampaignConfig(selected.length);
     state.questions = selected;
     state.totalQ = selected.length;
     state.qIndex = 0;
     state.hearts = 3;
     state.shieldCharges = 0;
-    state.focusCharges = 1;
+    state.sonarCharges = camp.startSonar;
+    state.focusCharges = camp.startFocus;
+    state.sonarUsedThisQ = false;
+    state.eliminatedIndices = [];
+    state.feverCount = 0;
     state.combo = 0;
     state.maxCombo = 0;
     state.correctSinceFever = 0;
@@ -567,7 +645,9 @@
     state.endMs = 0;
 
     el('feverOverlayBar').classList.add('hidden');
+    el('btnSprintTap')?.classList.add('hidden');
     renderer.setPaused(false);
+    renderer.setBossActive(false);
     renderer.setFrogState({ tier: getFrogTierFromCombo(0), bruised: false, shield: false });
     updateHUD();
     enterQuestion();
@@ -584,13 +664,20 @@
     const q = shuffleQuestionOptions(baseQ);
     state.currentQ = q;
     state.answeredThisQ = false;
+    state.sonarUsedThisQ = false;
+    state.eliminatedIndices = [];
     state.phase = 'play';
+    el('btnSprintTap')?.classList.add('hidden');
 
     const prevBiome = state.qIndex > 0 ? getBiomeIdxForQuestion(state.qIndex - 1, state.totalQ) : -1;
     const biomeIdx = getBiomeIdxForQuestion(state.qIndex, state.totalQ);
-    if (biomeIdx !== prevBiome && biomeIdx >= 0) {
+    state.isBossWave = isBossQuestion(state.qIndex, state.totalQ);
+    if (state.isBossWave) {
+      showBanner('🐊 水域守關懸賞：潛水巨鱷出沒！（答對震飛享雙倍補給）', 2600);
+    } else if (biomeIdx !== prevBiome && biomeIdx >= 0) {
       const b = (window.LILYPAD_BIOMES || [])[biomeIdx];
-      if (b) showBanner(`${b.icon} 進入新水域：${b.name}！`, 2100);
+      const tips = ['黃金晨露葉登場！', '荷葉微漂＋幸運蓮花苞！', '假荷葉冒泡預警！', '夜蓮燈 ×1.5 懸賞衝刺！'];
+      if (b) showBanner(`${b.icon} ${b.name}：${tips[biomeIdx] || ''}`, 2300);
     }
 
     el('questionText').textContent = q.question;
@@ -619,11 +706,30 @@
 
     const keywords = extractOptionKeywords(q.options);
     renderer.resetForQuestion(keywords, q.answer, biomeIdx);
+    renderer.setBossActive(state.isBossWave);
+    // 第一幕黃金晨露加分葉
+    state.dewdropIdx = biomeIdx === 0 ? Math.floor(Math.random() * 4) : -1;
+    renderer.setDewdropPad(state.dewdropIdx);
     renderer.setFrogState({
       tier: getFrogTierFromCombo(state.combo),
       bruised: state.bruised,
       shield: state.shieldCharges > 0
     });
+
+    // 第三幕冒泡鬆動假荷葉預警 OR 蛙王霸氣威壓秘技
+    const hasAura = (state.skills.aura || 0) > 0;
+    if (biomeIdx >= 2 || hasAura) {
+      const delayMs = hasAura ? 3500 : 6000;
+      state.wobbleTimer = setTimeout(() => {
+        if (state.phase === 'play' && !state.paused && !state.answeredThisQ) {
+          const wrongs = [0, 1, 2, 3].filter((idx) => idx !== q.answer && !state.eliminatedIndices.includes(idx));
+          if (wrongs.length > 0) {
+            const pick = wrongs[Math.floor(Math.random() * wrongs.length)];
+            renderer.setWobblePad(pick);
+          }
+        }
+      }, delayMs);
+    }
 
     // 若已獲得「彈射長舌」，有機率自動捕獲蜻蜓
     if ((state.skills.tongue || 0) > 0 && state.qIndex > 0 && Math.random() < 0.45) {
@@ -684,8 +790,19 @@
 
       const elapsed = getQuestionDuration() - state.qTimerLeft;
       const isQuick = !timerOff && elapsed <= getQuickThreshold();
-      const bonus = isQuick ? (50 + (state.skills.legs || 0) * 15) : 0;
-      state.score += 100 + state.combo * 15 + bonus;
+      const quickBonus = isQuick ? (50 + (state.skills.legs || 0) * 35) : 0;
+      const dewBonus = optIdx === state.dewdropIdx ? 40 : 0;
+      const biomeMult = getBiomeIdxForQuestion(state.qIndex, state.totalQ) === 3 ? 1.5 : 1;
+      const gain = Math.round((100 + state.combo * 15 + quickBonus + dewBonus) * biomeMult);
+      state.score += gain;
+
+      if (state.isBossWave) {
+        renderer.triggerBossKnockout();
+        state.score += 250;
+        if (Math.random() > 0.45) state.sonarCharges += 1;
+        else state.focusCharges += 1;
+        if (state.hearts < state.maxHearts) state.hearts += 1;
+      }
 
       const newTier = getFrogTierFromCombo(state.combo);
       renderer.setFrogState({ tier: newTier, bruised: false, shield: state.shieldCharges > 0 });
@@ -758,13 +875,27 @@
 
   function startFeverMode() {
     stopTimers();
-    state.phase = 'fever';
+    state.feverCount += 1;
+    const isSprint = state.feverCount % 2 === 0;
+    state.phase = isSprint ? 'sprint' : 'fever';
     state.feverLeft = FEVER_DURATION_SEC;
     el('feverOverlayBar').classList.remove('hidden');
     el('feverSecText').textContent = `${state.feverLeft.toFixed(1)}s`;
     el('feverProgressFill').style.width = '100%';
-    renderer.setMode('fever');
-    showBanner('✨ 連對 3 題！螢火蟲狂熱捕食潮開始！', 1600);
+
+    if (isSprint) {
+      el('feverBarTag').textContent = '🪷 荷葉極速連環跳';
+      el('feverBarSub').textContent = '狂點畫布或下方大鈕連跳 8 步，撞開黃金寶箱 +200！';
+      el('btnSprintTap')?.classList.remove('hidden');
+      renderer.setMode('sprint');
+      showBanner('🪷 連對 3 題！荷葉極速連環跳奪寶！', 1600);
+    } else {
+      el('feverBarTag').textContent = '✨ 螢火蟲狂熱捕食潮';
+      el('feverBarSub').textContent = '快點或滑過金蜻蜓與螢火蟲，讓厚唇蛙極速吐舌狂吃！';
+      el('btnSprintTap')?.classList.add('hidden');
+      renderer.setMode('fever');
+      showBanner('✨ 連對 3 題！螢火蟲狂熱捕食潮開始！', 1600);
+    }
 
     state.feverInterval = setInterval(() => {
       if (state.paused) return;
@@ -779,6 +910,7 @@
     clearInterval(state.feverInterval);
     state.feverInterval = null;
     el('feverOverlayBar').classList.add('hidden');
+    el('btnSprintTap')?.classList.add('hidden');
     renderer.setMode('play');
 
     state.phase = 'draft';
@@ -810,8 +942,30 @@
       if (state.hearts < state.maxHearts) state.hearts += 1;
     } else if (id === 'focus') {
       state.focusCharges += 2;
+    } else if (id === 'sonar') {
+      state.sonarCharges += 2;
     }
     renderer.setFrogState({ shield: state.shieldCharges > 0 });
+    updateHUD();
+  }
+
+  function activateSonarHint() {
+    if (state.phase !== 'play' || state.paused || state.sonarCharges <= 0 || state.sonarUsedThisQ || !state.currentQ) return;
+    const wrongs = [0, 1, 2, 3].filter((i) => i !== state.currentQ.answer && !state.eliminatedIndices.includes(i));
+    if (wrongs.length < 1) return;
+    const pick = shuffle(wrongs).slice(0, 2);
+    state.sonarCharges -= 1;
+    state.sonarUsedThisQ = true;
+    state.eliminatedIndices.push(...pick);
+    sfx.playFocus();
+    renderer.sinkDecoyPads(pick);
+    const buttons = Array.from(el('optionsGrid').children);
+    pick.forEach((idx) => {
+      if (buttons[idx]) {
+        buttons[idx].disabled = true;
+        buttons[idx].classList.add('is-eliminated');
+      }
+    });
     updateHUD();
   }
 
@@ -1018,9 +1172,18 @@
       el('qProgressBadge').textContent = `🪷 第 1 / ${targetQCount} 題`;
       el('qNumberBadge').textContent = `第 1 / ${targetQCount} 題`;
     }
+    updateCampaignPreviewUI();
+    renderRouteBar();
   }
 
   function bindEvents() {
+    document.querySelectorAll('#campaignQuickPills .camp-pill').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (isLockedDispatch) return;
+        targetQCount = clampCount(btn.dataset.count || 10);
+        syncCountControlsUI();
+      });
+    });
     document.querySelectorAll('#frogSquadPicker .evo-pick').forEach((btn) => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('#frogSquadPicker .evo-pick').forEach((b) => b.classList.remove('active'));
@@ -1059,6 +1222,14 @@
     el('btnFocusSlow').addEventListener('click', () => {
       sfx.unlock();
       activateFocusSlow();
+    });
+    el('btnSonarHint')?.addEventListener('click', () => {
+      sfx.unlock();
+      activateSonarHint();
+    });
+    el('btnSprintTap')?.addEventListener('click', () => {
+      sfx.unlock();
+      renderer?.sprintStep();
     });
 
     el('briefingUnitSelect').addEventListener('change', (e) => {
@@ -1116,9 +1287,12 @@
       if (/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName || '')) return;
       if (e.code === 'Space' && state.started && !state.finished && state.phase !== 'retry' && state.phase !== 'awards') {
         e.preventDefault();
-        togglePause();
+        if (state.phase === 'sprint') renderer?.sprintStep();
+        else togglePause();
       } else if ((e.key === 'f' || e.key === 'F' || e.key === 'Shift') && state.phase === 'play') {
         activateFocusSlow();
+      } else if ((e.key === 'e' || e.key === 'E') && state.phase === 'play') {
+        activateSonarHint();
       }
     });
   }
@@ -1165,8 +1339,32 @@
       onBugCaught: ({ isFever }) => {
         sfx.playTongue(isFever);
         state.dragonflies += 1;
-        state.score += isFever ? 35 : 40;
+        const mult = 1 + (state.skills.tongue || 0) * 0.4;
+        state.score += Math.round((isFever ? 35 : 40) * mult);
         updateHUD();
+      },
+      onLotusCaught: () => {
+        sfx.playLandGood(3);
+        state.score += 45;
+        if (Math.random() > 0.5) state.sonarCharges += 1;
+        else state.focusCharges += 1;
+        updateHUD();
+      },
+      onBossTap: () => {
+        sfx.playTongue(false);
+        state.score += 25;
+        updateHUD();
+      },
+      onSprintStep: (step) => {
+        sfx.tone(440 + step * 52, 520 + step * 58, 0.11, 'triangle', 0.12);
+        state.score += 20;
+        updateHUD();
+      },
+      onSprintComplete: () => {
+        sfx.playVictory();
+        state.score += 200;
+        updateHUD();
+        state.pendingTimer = setTimeout(finishFeverAndOpenDraft, 650);
       }
     });
 
