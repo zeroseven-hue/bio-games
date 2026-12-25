@@ -151,5 +151,22 @@
     "btnText": "🚀 啟動微觀衝刺",
     "btnColor": "#0284c7",
     "url": "bio-dash/index.html"
+  },
+  {
+    "id": "bio_suika",
+    "title": "合成大生物：微觀演化培養皿",
+    "category": "shared",
+    "badgeText": "V1.0 全新登場",
+    "badgeColor": "#16a34a",
+    "icon": "🐳",
+    "description": "陽光生態玻璃培養皿 × 3D 琉璃軟膠生物球！答對跨區噴射生物球、金色共鳴預判進化，3 連擊萬能幹細胞球與超音波震盪，碰撞演化成海洋藍鯨！",
+    "tags": [
+      "🫧 3D 軟膠物理",
+      "✨ 共鳴預判進化",
+      "🌈 萬能幹細胞球"
+    ],
+    "btnText": "🚀 進入演化培養皿",
+    "btnColor": "#16a34a",
+    "url": "bio-suika/index.html"
   }
 ]

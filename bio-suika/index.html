@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>合成大生物：微觀演化培養皿</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🐳</text></svg>" />
+  <link rel="stylesheet" href="style.css?v=suika1" />
+  <script>window.BGS_THEME = 'nature';</script>
+</head>
+<body class="suika-body">
+  <div id="appShell" class="app-shell">
+    <!-- 頂部兩列緊湊陽光森林海洋 HUD（明亮抗日光燈眩光） -->
+    <header class="hud-header" id="hudHeader">
+      <div class="hud-row hud-row-top">
+        <div class="hud-identity">
+          <div class="brand-chip">
+            <img src="art/suika-emblem.webp?v=suika1" alt="合成大生物徽章" class="brand-avatar" width="38" height="38" />
+            <div class="brand-text">
+              <div class="brand-title">合成大生物：微觀演化培養皿</div>
+              <div class="brand-sub" id="studentBadge">準備校準玻璃生態培養皿…</div>
+            </div>
+          </div>
+
+          <div class="progress-pills">
+            <span class="pill pill-progress" id="qProgressBadge">🧬 第 1 / 10 題</span>
+            <span class="pill pill-habitat" id="habitatBadge">🧫 晨光培養皿</span>
+            <span class="pill pill-max" id="maxCreatureBadge">🦠 草履蟲</span>
+          </div>
+        </div>
+
+        <!-- 共用題庫與題數控制區（教師預覽 / 未鎖定模式可切換；派卷學生模式自動鎖定） -->
+        <div class="hud-bank-controls" id="bankControls">
+          <div class="unlocked-controls" id="unlockedControls">
+            <label class="ctrl-group" for="unitSelect">
+              <span class="ctrl-label">📚 題庫</span>
+              <select id="unitSelect" class="ctrl-select" title="選擇共用生物題庫單元">
+                <option value="FAST_DEFAULT">🎯 精選快問快答 (25 題)</option>
+              </select>
+            </label>
+            <label class="ctrl-group" for="qCountSelect">
+              <span class="ctrl-label">📝 題數</span>
+              <select id="qCountSelect" class="ctrl-select ctrl-select-sm" title="選擇本局出題數量">
+                <option value="5">5 題</option>
+                <option value="8">8 題</option>
+                <option value="10" selected>10 題</option>
+                <option value="12">12 題</option>
+                <option value="15">15 題</option>
+                <option value="20">20 題</option>
+                <option value="25">25 題</option>
+                <option value="custom">自訂…</option>
+              </select>
+              <input id="customQCountInput" class="ctrl-input-sm hidden" type="number" min="3" max="50" value="10" aria-label="自訂題數" />
+            </label>
+          </div>
+          <div class="locked-badges hidden" id="lockedBankBadges">
+            <span class="pill pill-locked" id="lockedUnitBadge">🎯 課堂指定單元</span>
+            <span class="pill pill-locked-count" id="lockedCountBadge">📝 共 10 題</span>
+          </div>
+        </div>
+
+        <div class="hud-actions">
+          <button type="button" id="btnHelp" class="icon-btn" title="查看玩法與培養皿設定" aria-label="玩法說明">📖</button>
+          <button type="button" id="btnReport" class="icon-btn" title="查看演化戰報與錯題覆盤" aria-label="戰報與錯題覆盤">📊</button>
+          <button type="button" id="btnPause" class="icon-btn" title="老師講解暫停 (空白鍵)" aria-label="暫停">⏸️</button>
+          <button type="button" id="btnSound" class="icon-btn" title="切換音效" aria-label="切換音效">🔊</button>
+          <a href="../index.html" id="btnBackLobby" class="icon-btn icon-btn-exit" title="返回大廳一" aria-label="返回大廳一">🚪</a>
+        </div>
+      </div>
+
+      <!-- 第二列：核心狀態晶片 ＋ 10 階生物演化圖鑑進度條 -->
+      <div class="hud-row hud-row-stats">
+        <div class="stat-cards">
+          <div class="stat-chip stat-max" aria-label="最高演化">
+            <span class="stat-k">🏆 最高</span>
+            <span class="stat-v" id="statMaxDisplay">🦠</span>
+          </div>
+          <div class="stat-chip stat-combo" aria-label="答題連擊">
+            <span class="stat-k">🔥 連擊</span>
+            <span class="stat-v" id="comboDisplay">×0</span>
+          </div>
+          <div class="stat-chip stat-queue" aria-label="待投生物球">
+            <span class="stat-k">🫧 待投</span>
+            <span class="stat-v" id="queueDisplay">0</span>
+          </div>
+          <div class="stat-chip stat-score" aria-label="演化積分">
+            <span class="stat-k">✨ 積分</span>
+            <span class="stat-v" id="scoreDisplay">0</span>
+          </div>
+        </div>
+
+        <div class="evo-strip-bar" id="evolutionStrip" aria-label="10 階生物演化圖鑑進度條"></div>
+      </div>
+    </header>
+
+    <!-- 主雙欄舞台（桌面 / iPad 橫向 100dvh 零捲動） -->
+    <main class="play-stage">
+      <!-- 左欄：陽光玻璃培養皿實驗艙 -->
+      <section class="arena-panel" id="arenaPanel" aria-label="陽光玻璃培養皿合成區">
+        <div class="arena-toolbar">
+          <div class="orb-preview-pill">
+            <canvas id="nextOrbCanvas" width="44" height="44" aria-label="下一顆生物球預覽"></canvas>
+            <div class="orb-preview-text">
+              <small>當前待投</small>
+              <strong id="activeOrbName">答題領球</strong>
+            </div>
+          </div>
+
+          <button type="button" id="btnAutoDrop" class="tool-pill-btn btn-auto-drop" disabled title="自動瞄準可合成目標或空曠處投放">
+            ⚡ 智慧代投
+          </button>
+
+          <button type="button" id="btnVortexShake" class="tool-pill-btn btn-vortex" disabled title="發射超音波震盪攪動培養皿促進連鎖合成">
+            🫧 超音波 <span id="vortexChargeText">0/3</span>
+          </button>
+        </div>
+
+        <div class="terrarium-frame" id="terrariumFrame">
+          <img src="art/terrarium-stage-bg.webp?v=suika1" alt="" class="terrarium-bg-img" aria-hidden="true" />
+          <canvas id="terrariumCanvas" aria-label="3D 琉璃生物培養皿物理畫布"></canvas>
+
+          <div id="aimHint" class="aim-hint">👉 右側答對題目領取生物球！</div>
+
+          <div id="feverBadge" class="fever-badge hidden" aria-live="polite">
+            🔥 黃金 ATP 狂熱雙倍潮！
+          </div>
+
+          <div id="discoveryBanner" class="discovery-banner hidden" aria-live="polite">
+            <span class="disc-kicker">✨ 新物種演化解鎖</span>
+            <strong id="discoveryName">🪼 海月水母</strong>
+          </div>
+
+          <div id="dangerBadge" class="danger-badge hidden" aria-live="polite">
+            ⚠️ 離心減壓倒數 <span id="dangerSec">3.0</span>s
+          </div>
+
+          <div class="stage-foot-hint">
+            拖曳 / 點擊培養皿投球 · ←/→ 瞄準 · ↓/Enter 投下 · 空白鍵老師暫停
+          </div>
+        </div>
+      </section>
+
+      <!-- 右欄：生物題庫催化答題艙 -->
+      <section class="quiz-panel" id="quizPanel" aria-label="生物題庫催化答題區">
+        <div class="quiz-meta-row">
+          <div class="question-meta">
+            <span class="q-badge" id="qNumberBadge">第 1 / 10 題</span>
+            <span class="q-diff" id="qDiffBadge">基礎</span>
+            <span class="q-fast-badge" id="fastBonusBadge">⚡ 快答獎 8.0s</span>
+          </div>
+
+          <div class="quiz-meta-right">
+            <button type="button" id="btnFocusSlow" class="util-pill-btn btn-focus" title="啟動顯微凝神暫緩倒數 (快捷鍵 F / Shift)" disabled>
+              ⏳ 顯微凝神 <span id="focusCountText">1</span>
+            </button>
+            <div class="timer-pill" id="timerWrap">
+              <span class="timer-icon">⏱️</span>
+              <span id="timerText">28s</span>
+              <div class="timer-bar-bg">
+                <div class="timer-bar-fill" id="timerBarFill"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="quiz-body" id="quizActiveArea">
+          <div class="question-card" id="questionCard">
+            <h1 class="question-text" id="questionText">正在載入共用生物題庫，請稍候…</h1>
+          </div>
+
+          <div class="options-grid" id="optionsGrid">
+            <!-- 由 game.js 動態渲染四色高對比完整選項卡 -->
+          </div>
+
+          <!-- 答對快速催化提示條（不中斷流暢手感） -->
+          <div class="inline-feedback hidden" id="inlineFeedback" aria-live="polite"></div>
+
+          <!-- 演化目標提示小卡（平衡右側留白、強化闖關目標感） -->
+          <div class="evo-goal-card" id="evoGoalCard">
+            <div class="evo-goal-left">
+              <span>🎯</span>
+              <span id="evoGoalText">下一階目標：<strong>🪼 海月水母</strong></span>
+            </div>
+            <div class="evo-goal-right" id="evoComboTip">🔥 連對 3 題送萬能球</div>
+          </div>
+        </div>
+
+        <!-- 完賽收尾卡（題目答完後提示投完剩餘生物球或直接結算） -->
+        <div class="all-done-card hidden" id="allDoneCard">
+          <div class="done-badge">🎉 題目全部完成！</div>
+          <h2 id="allDoneTitle">準備見證你的最高演化物種！</h2>
+          <p id="allDoneSubtext">培養皿尚有待投生物球，投完或一鍵投放後即可進入錯題覆盤與結算。</p>
+          <div class="done-actions">
+            <button type="button" id="btnDropAllRemaining" class="btn-suika btn-suika-secondary">⚡ 一鍵投完剩餘生物球</button>
+            <button type="button" id="btnFinishNow" class="btn-suika btn-suika-primary">🏆 完成實驗・前往覆盤結算 →</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- 1. 開局任務簡報彈窗（預設無 active，絕不提前閃屏） -->
+  <div id="briefingModal" class="suika-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="briefingTitle">
+    <div class="suika-modal-card briefing-card">
+      <div class="briefing-hero">
+        <img src="art/suika-emblem.webp?v=suika1" alt="合成大生物徽章" class="briefing-emblem" width="88" height="88" />
+        <div>
+          <div class="modal-eyebrow">BIO-SUIKA / 01 • MICRO EVOLUTION</div>
+          <h2 id="briefingTitle" class="modal-title">合成大生物：<span>微觀演化培養皿</span></h2>
+          <p class="modal-sub">答對生物題目射入 3D 琉璃生物球，碰撞融合進化成海洋藍鯨！</p>
+        </div>
+      </div>
+
+      <div class="guide-steps">
+        <div class="guide-step">
+          <div class="step-num">1</div>
+          <h3>答對連噴生物球</h3>
+          <p>每答對 1 題獲得 <strong>2 顆生物球</strong>，8 秒內快答再 <strong>+1 顆</strong>，連擊自動升級球階！</p>
+        </div>
+        <div class="guide-step">
+          <div class="step-num">2</div>
+          <h3>金色共鳴預判進化</h3>
+          <p>瞄準線會標出 <strong>✨ 可進化</strong> 光圈，點擊培養皿放球或按「⚡ 智慧代投」爽快連鎖！</p>
+        </div>
+        <div class="guide-step">
+          <div class="step-num">3</div>
+          <h3>萬能球與超音波</h3>
+          <p>3 連擊送 <strong>🌈 萬能幹細胞球</strong> ＋充能超音波震盪；5 連擊開 <strong>黃金雙倍潮</strong>！</p>
+        </div>
+      </div>
+
+      <!-- 選擇培養皿裝置 -->
+      <div class="dish-box">
+        <div class="setup-title">🧫 選擇實驗培養皿裝置</div>
+        <div class="dish-grid" id="dishGroup">
+          <button type="button" class="dish-card active" data-dish="seed">
+            <span class="dish-icon">🌱</span>
+            <div>
+              <strong>雙倍殖生培養皿</strong>
+              <small>開局預置 2 顆中階種子球，更快衝刺綠蠵龜與大白鯊</small>
+            </div>
+          </button>
+          <button type="button" class="dish-card" data-dish="vortex">
+            <span class="dish-icon">🫧</span>
+            <div>
+              <strong>超音波震盪培養皿</strong>
+              <small>開局滿載 1 次超音波震盪＋快答獎勵時間延長 2 秒</small>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      <!-- 教師預覽 / 未鎖定模式：設定單元與題數 -->
+      <div class="briefing-setup hidden" id="briefingSetupBox">
+        <div class="setup-title">🧬 演化挑戰設定</div>
+        <div class="setup-grid">
+          <label class="setup-field">
+            <span>生物題庫單元</span>
+            <select id="briefingUnitSelect" class="suika-select"></select>
+          </label>
+          <label class="setup-field">
+            <span>實驗題數</span>
+            <div class="setup-count-row">
+              <select id="briefingQCountSelect" class="suika-select">
+                <option value="5">5 題（快閃暖身約 2 分鐘）</option>
+                <option value="8">8 題（輕量演化約 3 分鐘）</option>
+                <option value="10" selected>10 題（標準課程約 4 分鐘）</option>
+                <option value="12">12 題（進階衝刺約 5 分鐘）</option>
+                <option value="15">15 題（完整複習約 6 分鐘）</option>
+                <option value="20">20 題（藍鯨挑戰約 8 分鐘）</option>
+                <option value="25">25 題（全能制霸約 10 分鐘）</option>
+                <option value="custom">自訂題數…</option>
+              </select>
+              <input id="briefingCustomQCount" class="suika-input-sm hidden" type="number" min="3" max="50" value="10" aria-label="自訂挑戰題數" />
+            </div>
+          </label>
+        </div>
+      </div>
+
+      <!-- 學生派卷鎖定提示 -->
+      <div class="briefing-locked hidden" id="briefingLockedNote">
+        <span id="briefingLockedText">🎯 本局指定單元與題數已鎖定</span>
+      </div>
+
+      <!-- 節奏切換 -->
+      <div class="speed-row">
+        <span class="speed-label">⏱️ 作答節奏：</span>
+        <div class="speed-group" id="speedGroup">
+          <button type="button" class="seg-btn active" data-speed="normal">標準流暢（28 秒）</button>
+          <button type="button" class="seg-btn" data-speed="slow">悠閒友善（38 秒）</button>
+        </div>
+      </div>
+
+      <div class="modal-actions-row">
+        <button type="button" id="btnCloseBriefing" class="btn-suika btn-suika-ghost hidden">返回實驗</button>
+        <button type="button" id="btnLaunchGame" class="btn-suika btn-suika-primary">🧪 啟動培養皿・開始演化！</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. 顯微助教觀念解析彈窗 -->
+  <div id="explanationModal" class="suika-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="expTitle">
+    <div class="suika-modal-card exp-card">
+      <div class="exp-badge">💡 顯微助教觀念提示</div>
+      <h2 class="exp-title" id="expTitle">記住這個關鍵觀念，下一題連擊拿大球！</h2>
+      <div class="exp-answers-row">
+        <div class="exp-ans-box exp-wrong-box">
+          <span>你的選擇</span>
+          <strong id="expWrongText">—</strong>
+        </div>
+        <div class="exp-ans-box exp-correct-box">
+          <span>✅ 正確答案</span>
+          <strong id="expCorrectText">—</strong>
+        </div>
+      </div>
+      <div class="exp-body" id="expBodyText"></div>
+      <button type="button" id="btnAckExplanation" class="btn-suika btn-suika-primary">了解觀念，繼續演化 →</button>
+    </div>
+  </div>
+
+  <!-- 3. 完賽 Top 3 錯題重練覆盤 ＋ 雙成就勳章戰報 -->
+  <div id="missionEnd" class="suika-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="endTitle">
+    <div class="suika-modal-card end-card">
+      <div class="modal-eyebrow" id="endLabel">BIO-SUIKA / 錯題重練覆盤</div>
+      <h2 id="endTitle" class="end-title" tabindex="-1">準備重練錯題</h2>
+      <div class="options-grid retry-grid" id="retryOptions"></div>
+      <div class="end-feedback" id="endFeedback"></div>
+      <button type="button" id="endNext" class="btn-suika btn-suika-primary hidden">下一題 →</button>
+    </div>
+  </div>
+
+  <!-- 4. 隨時可開之演化戰報與 Top 3 錯題彈窗 -->
+  <div id="reportModal" class="suika-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="reportTitle">
+    <div class="suika-modal-card report-card">
+      <div class="report-head">
+        <div>
+          <div class="modal-eyebrow">MICRO EVOLUTION REPORT</div>
+          <h2 id="reportTitle" class="modal-title">📊 演化戰報與<span>錯題筆記</span></h2>
+        </div>
+        <button type="button" id="btnCloseReport" class="icon-btn" aria-label="關閉戰報">✖</button>
+      </div>
+      <div class="report-hero-row">
+        <canvas id="reportCreatureCanvas" width="110" height="110" aria-label="最高演化生物"></canvas>
+        <div class="report-stats-grid" id="reportStatsGrid"></div>
+      </div>
+      <div class="report-mistakes-wrap">
+        <h3>🔍 Top 3 錯題觀念解析</h3>
+        <div id="reportMistakesList" class="report-mistakes-list"></div>
+      </div>
+      <div class="modal-actions-row">
+        <button type="button" id="btnReplayFromReport" class="btn-suika btn-suika-primary hidden">🔄 再玩一局</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. 教師空白鍵緊急暫停 -->
+  <div id="teacherPauseModal" class="suika-modal-overlay pause-overlay" role="dialog" aria-modal="true" aria-label="老師講解中">
+    <div class="suika-modal-card pause-card">
+      <div class="pause-emoji">👨‍🏫</div>
+      <h2>老師講解中，請看黑板</h2>
+      <p>培養皿物理與倒數計時已全數凍結，準備好後再繼續演化挑戰！</p>
+      <button type="button" id="btnResumeGame" class="btn-suika btn-suika-primary">▶️ 繼續演化挑戰</button>
+    </div>
+  </div>
+
+  <!-- 大廳一標準身分登入 / 教師預覽 / 三階段結算中介外殼 -->
+  <script src="../score-submit-modal.js?v=20261225_v4"></script>
+  <!-- 零 CDN 軟膠物理與 3D 琉璃生物渲染引擎 -->
+  <script src="renderer.js?v=suika1"></script>
+  <!-- 共用題庫與遊戲主流程引擎 -->
+  <script src="game.js?v=suika1"></script>
+</body>
+</html>
