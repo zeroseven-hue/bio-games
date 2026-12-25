@@ -10,7 +10,7 @@
 (function () {
   'use strict';
 
-  const GAME_TITLE = '🚀 血管極速衝刺：微觀奈米大作戰';
+  const GAME_TITLE = '🫀 血管極速衝刺：微觀奈米大作戰';
   const GAME_ID = 'bio-dash';
   const QUESTION_TIME_NORMAL = 28;
   const QUESTION_TIME_SLOW = 38;
@@ -853,7 +853,7 @@
             <span>首答 ${state.firstTryCorrect} / ${state.totalQ} 題（${pct}%）</span>
           </div>
           <div class="medal-box">
-            <div>🚀 微觀超頻王艦勳章</div>
+            <div>🫀 微觀超頻王艦勳章</div>
             <strong>${tMeta.name}</strong>
             <span>收集 ATP ${state.atpCount} 顆 · 積分 ${state.score}</span>
           </div>
@@ -923,6 +923,7 @@
     if (typeof window.showScoreSubmitModal === 'function') {
       window.showScoreSubmitModal({
         theme: 'scifi',
+        gameIcon: '🫀',
         gameTitle: GAME_TITLE,
         gameId: GAME_ID,
         score: accuracyPct,
