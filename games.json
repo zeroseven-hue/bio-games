@@ -185,5 +185,22 @@
     "btnText": "🚀 進入電音舞台",
     "btnColor": "#4338ca",
     "url": "gene-rhythm/index.html"
+  },
+  {
+    "id": "bio_hive",
+    "title": "蜂巢實驗室：生化防爆門密室逃脫",
+    "category": "shared",
+    "badgeText": "V1.0 全新登場",
+    "badgeColor": "#0284c7",
+    "icon": "🧪",
+    "description": "3D 全景蜂巢防爆門 × 經典心電圖警戒（FINE / CAUTION / DANGER）！零倒數專注讀題，搭配密碼鍵盤、氣閘拉桿、生化轉盤與生物辨識四種觸控機關，以及藍光抗體掃描儀 50/50！",
+    "tags": [
+      "💓 心電圖警戒",
+      "🔐 4道觸控防爆門",
+      "🔬 藍光掃描儀"
+    ],
+    "btnText": "🚀 進入蜂巢實驗室",
+    "btnColor": "#0284c7",
+    "url": "bio-hive/index.html"
   }
 ]
