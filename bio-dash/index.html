@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>血管極速衝刺：微觀奈米大作戰</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🚀</text></svg>" />
+  <link rel="stylesheet" href="style.css?v=dash2" />
+  <script>window.BGS_THEME = 'scifi';</script>
+</head>
+<body class="dash-body">
+  <div id="appShell" class="app-shell">
+    <!-- 頂部兩列緊湊清透冰川 HUD -->
+    <header class="hud-header" id="hudHeader">
+      <div class="hud-row hud-row-top">
+        <div class="hud-identity">
+          <div class="brand-chip">
+            <img src="art/biodash-emblem.webp?v=dash1" alt="微觀奈米艇徽章" class="brand-avatar" width="38" height="38" />
+            <div class="brand-text">
+              <div class="brand-title">血管極速衝刺：微觀奈米大作戰</div>
+              <div class="brand-sub" id="studentBadge">準備駛入主動脈高速道…</div>
+            </div>
+          </div>
+
+          <div class="progress-pills">
+            <span class="pill pill-progress" id="qProgressBadge">🧬 第 1 / 10 題</span>
+            <span class="pill pill-biome" id="zoneBadge">❤️ 鮮紅主動脈</span>
+            <span class="pill pill-tier" id="craftTierBadge">🩸 微觀見習艇</span>
+          </div>
+        </div>
+
+        <!-- 共用題庫與題數控制區（教師預覽 / 未鎖定模式可切換；派卷學生模式自動鎖定） -->
+        <div class="hud-bank-controls" id="bankControls">
+          <div class="unlocked-controls" id="unlockedControls">
+            <label class="ctrl-group" for="unitSelect">
+              <span class="ctrl-label">📚 題庫</span>
+              <select id="unitSelect" class="ctrl-select" title="選擇共用生物題庫單元">
+                <option value="FAST_DEFAULT">🎯 精選快問快答 (25 題)</option>
+              </select>
+            </label>
+            <label class="ctrl-group" for="qCountSelect">
+              <span class="ctrl-label">📝 題數</span>
+              <select id="qCountSelect" class="ctrl-select ctrl-select-sm" title="選擇本局出題數量">
+                <option value="5">5 題</option>
+                <option value="8">8 題</option>
+                <option value="10" selected>10 題</option>
+                <option value="12">12 題</option>
+                <option value="15">15 題</option>
+                <option value="20">20 題</option>
+                <option value="25">25 題</option>
+                <option value="custom">自訂…</option>
+              </select>
+              <input id="customQCountInput" class="ctrl-input-sm hidden" type="number" min="3" max="50" value="10" aria-label="自訂題數" />
+            </label>
+          </div>
+          <div class="locked-badges hidden" id="lockedBankBadges">
+            <span class="pill pill-locked" id="lockedUnitBadge">🎯 課堂指定單元</span>
+            <span class="pill pill-locked-count" id="lockedCountBadge">📝 共 10 題</span>
+          </div>
+        </div>
+
+        <div class="hud-actions">
+          <button type="button" id="btnHelp" class="icon-btn" title="查看玩法與艦體設定" aria-label="玩法說明">📖</button>
+          <button type="button" id="btnReport" class="icon-btn" title="查看衝刺戰報與錯題覆盤" aria-label="戰報與錯題覆盤">📊</button>
+          <button type="button" id="btnPause" class="icon-btn" title="老師講解暫停 (空白鍵)" aria-label="暫停">⏸️</button>
+          <button type="button" id="btnSound" class="icon-btn" title="切換音效" aria-label="切換音效">🔊</button>
+          <a href="../index.html" id="btnBackLobby" class="icon-btn icon-btn-exit" title="返回大廳一" aria-label="返回大廳一">🚪</a>
+        </div>
+      </div>
+
+      <!-- 第二列：核心戰術狀態晶片 ＋ 已覺醒微觀超頻武裝列 -->
+      <div class="hud-row hud-row-stats">
+        <div class="stat-cards">
+          <div class="stat-chip stat-shields" aria-label="血小板護盾">
+            <span class="stat-k">護盾</span>
+            <span class="stat-v" id="shieldsDisplay">🛡️🛡️🛡️</span>
+          </div>
+          <div class="stat-chip stat-combo" aria-label="答題連擊">
+            <span class="stat-k">🔥 連擊</span>
+            <span class="stat-v" id="comboDisplay">×0</span>
+          </div>
+          <div class="stat-chip stat-atp" aria-label="ATP 晶核數">
+            <span class="stat-k">⚡ ATP</span>
+            <span class="stat-v" id="atpDisplay">0</span>
+          </div>
+          <div class="stat-chip stat-score" aria-label="衝刺積分">
+            <span class="stat-k">🏆 積分</span>
+            <span class="stat-v" id="scoreDisplay">0</span>
+          </div>
+        </div>
+
+        <div class="arsenal-bar" aria-label="已覺醒的微觀超頻武裝">
+          <span class="arsenal-label">🧬 超頻武裝：</span>
+          <div class="arsenal-slots" id="arsenalSlots">
+            <span class="arsenal-empty">連對 3 題開狂熱潮＋抽武裝！</span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- 主互動駕駛艙：上方題幹列 ＋ 中央 3D 流光血管隧道 ＋ 下方四色完整選項底座 -->
+    <main class="main-stage">
+      <!-- 題幹、凝神、氮氣衝破與倒數列 -->
+      <section class="question-deck" id="questionDeck" aria-label="當前生物試題">
+        <div class="quiz-meta-row">
+          <div class="question-meta">
+            <span class="q-badge" id="qNumberBadge">第 1 / 10 題</span>
+            <span class="q-diff" id="qDiffBadge">基礎</span>
+            <span class="q-hint" id="qActionHint">點選項或基因閘門立刻氮氣衝破！←/→ 換道收集 ⚡ATP</span>
+          </div>
+
+          <div class="quiz-meta-right">
+            <button type="button" id="btnFocusSlow" class="util-pill-btn btn-focus" title="啟動神經凝神慢動作 (快捷鍵 Shift / F)" disabled>
+              ⏳ 神經凝神 <span id="focusCountText">1</span>
+            </button>
+            <button type="button" id="btnNitroCommit" class="util-pill-btn btn-nitro" title="朝目前鎖定車道氮氣衝破 (快捷鍵 Enter / ↑ / W)" disabled>
+              ⚡ 氮氣衝破
+            </button>
+            <div class="timer-pill" id="timerWrap">
+              <span class="timer-icon">⏱️</span>
+              <span id="timerText">28s</span>
+              <div class="timer-bar-bg">
+                <div class="timer-bar-fill" id="timerBarFill"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <h1 class="question-text" id="questionText">正在載入共用生物題庫，請稍候…</h1>
+      </section>
+
+      <!-- 60fps HiDPI 3D 流光血管隧道視窗 -->
+      <section class="arena-card" aria-label="3D 流光血管隧道動態視窗">
+        <div class="arena-frame" id="arenaFrame">
+          <canvas id="tunnelCanvas" width="960" height="330" aria-label="3D 血管隧道與奈米艇畫布"></canvas>
+
+          <!-- 解剖區段切換橫幅（非阻塞） -->
+          <div class="wave-banner" id="waveBanner" aria-live="polite"></div>
+
+          <!-- 黃金血漿狂熱衝刺潮倒數列 -->
+          <div class="fever-overlay-bar hidden" id="feverOverlayBar" aria-live="polite">
+            <div class="fever-info">
+              <span class="fever-tag" id="feverBarTag">✨ 黃金血漿狂熱衝刺潮</span>
+              <span class="fever-sub" id="feverBarSub">快滑動或按 ←/→ 切換車道，橫掃黃金 ATP 與氧氣晶核！</span>
+            </div>
+            <div class="fever-right">
+              <div class="fever-progress-wrap">
+                <div class="fever-progress-fill" id="feverProgressFill"></div>
+              </div>
+              <span class="fever-sec" id="feverSecText">4.5s</span>
+              <button type="button" id="btnSkipFever" class="btn-skip-fever">下一題 →</button>
+            </div>
+          </div>
+
+          <!-- 底部輕巧操作提示 -->
+          <div class="stage-hint-tag" id="stageHintTag">
+            🎮 ←/→ 或滑動換道吸 ATP · 點閘門或選項立刻氮氣衝破 · 空白鍵老師暫停
+          </div>
+        </div>
+      </section>
+
+      <!-- 下方四色基因閘門完整選項卡（絕不截斷長選項） -->
+      <section class="options-dock" id="optionsDock" aria-label="四色基因閘門完整選項">
+        <div class="options-grid" id="optionsGrid">
+          <!-- 由 game.js 動態渲染 A / B / C / D 選項卡 -->
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- 1. 開局任務簡報彈窗（預設無 active，絕不提前閃屏） -->
+  <div id="briefingModal" class="dash-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="briefingTitle">
+    <div class="dash-modal-card briefing-card">
+      <div class="briefing-hero">
+        <img src="art/biodash-emblem.webp?v=dash1" alt="微觀奈米艇徽章" class="briefing-emblem" width="88" height="88" />
+        <div>
+          <div class="modal-eyebrow">BIO-DASH / 01 • LUMEN RUNNER</div>
+          <h2 id="briefingTitle" class="modal-title">血管極速衝刺：<span>微觀奈米大作戰</span></h2>
+          <p class="modal-sub">駕駛你的奈米紅血球穿梭主動脈、肺泡微血管與靜脈瓣膜，衝破正確基因閘門，連擊進化超頻王艦！</p>
+        </div>
+      </div>
+
+      <div class="evo-strip" aria-label="五段連擊艦體進化">
+        <div class="evo-pill"><span class="evo-dot dot-t1"></span><strong>微觀見習艇</strong><small>0–1 連擊</small></div>
+        <div class="evo-pill"><span class="evo-dot dot-t2"></span><strong>攜氧渦輪號</strong><small>2–3 連擊</small></div>
+        <div class="evo-pill"><span class="evo-dot dot-t3"></span><strong>白血球護衛艦</strong><small>4–5 連擊</small></div>
+        <div class="evo-pill"><span class="evo-dot dot-t4"></span><strong>突觸雷霆戰機</strong><small>6–7 連擊</small></div>
+        <div class="evo-pill evo-gold"><span class="evo-dot dot-t5"></span><strong>聖光超頻王艦</strong><small>8+ 連擊</small></div>
+      </div>
+
+      <div class="guide-steps">
+        <div class="guide-step">
+          <div class="step-num">1</div>
+          <h3>鎖定閘門一鍵衝破</h3>
+          <p>閘門自帶「差異關鍵字」提示，點下方選項卡或隧道閘門，立即點燃氮氣全速衝破！</p>
+        </div>
+        <div class="guide-step">
+          <div class="step-num">2</div>
+          <h3>換道吸取 ATP 晶核</h3>
+          <p>作答前可滑動、按 ←/→ 換道或直點漂浮晶核收集 ⚡ATP 與 🛡️血小板護盾。</p>
+        </div>
+        <div class="guide-step">
+          <div class="step-num">3</div>
+          <h3>狂熱潮與超頻武裝</h3>
+          <p>連對 3 題開啟黃金血漿狂熱衝刺潮並抽超頻武裝；前 8 秒答對另享疾風超頻加分！</p>
+        </div>
+      </div>
+
+      <!-- 選擇艦體底盤 -->
+      <div class="chassis-box">
+        <div class="setup-title">🚀 選擇出擊艦體</div>
+        <div class="chassis-grid" id="chassisGroup">
+          <button type="button" class="chassis-card active" data-chassis="rbc">
+            <span class="chassis-icon">🩸</span>
+            <div>
+              <strong>血紅素裝甲艇</strong>
+              <small>初始護盾 +1 層（共 4 層），抗撞穩健衝關首選</small>
+            </div>
+          </button>
+          <button type="button" class="chassis-card" data-chassis="nano">
+            <span class="chassis-icon">🤖</span>
+            <div>
+              <strong>奈米醫療戰機</strong>
+              <small>廣域 ATP 磁吸＋疾風衝破加分 +15%，衝榜神器</small>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      <!-- 教師預覽 / 未鎖定模式：設定單元與題數 -->
+      <div class="briefing-setup hidden" id="briefingSetupBox">
+        <div class="setup-title">🧬 微觀航道挑戰設定</div>
+        <div class="setup-grid">
+          <label class="setup-field">
+            <span>生物題庫單元</span>
+            <select id="briefingUnitSelect" class="dash-select"></select>
+          </label>
+          <label class="setup-field">
+            <span>航道長度（題數）</span>
+            <div class="setup-count-row">
+              <select id="briefingQCountSelect" class="dash-select">
+                <option value="5">5 題（快閃暖身約 2 分鐘）</option>
+                <option value="8">8 題（輕量衝刺約 3 分鐘）</option>
+                <option value="10" selected>10 題（標準航道約 4 分鐘）</option>
+                <option value="12">12 題（進階加速約 5 分鐘）</option>
+                <option value="15">15 題（完整複習約 6 分鐘）</option>
+                <option value="20">20 題（大師試煉約 8 分鐘）</option>
+                <option value="25">25 題（全能制霸約 10 分鐘）</option>
+                <option value="custom">自訂題數…</option>
+              </select>
+              <input id="briefingCustomQCount" class="dash-input-sm hidden" type="number" min="3" max="50" value="10" aria-label="自訂挑戰題數" />
+            </div>
+          </label>
+        </div>
+      </div>
+
+      <!-- 學生派卷鎖定提示 -->
+      <div class="briefing-locked hidden" id="briefingLockedNote">
+        <span id="briefingLockedText">🎯 本局指定單元與題數已鎖定</span>
+      </div>
+
+      <!-- 節奏切換 -->
+      <div class="speed-row">
+        <span class="speed-label">⏱️ 航道流速：</span>
+        <div class="speed-group" id="speedGroup">
+          <button type="button" class="seg-btn active" data-speed="normal">標準流暢（28 秒）</button>
+          <button type="button" class="seg-btn" data-speed="slow">悠閒友善（38 秒）</button>
+        </div>
+      </div>
+
+      <div class="modal-actions-row">
+        <button type="button" id="btnCloseBriefing" class="btn-dash btn-dash-ghost hidden">返回隧道</button>
+        <button type="button" id="btnLaunchGame" class="btn-dash btn-dash-primary">🚀 啟動引擎・衝入主動脈！</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. 撞閘反彈＋白血球維修無人機解析鷹架彈窗 -->
+  <div id="explanationModal" class="dash-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="expTitle">
+    <div class="dash-modal-card exp-card">
+      <div class="exp-badge" id="expBadge">⚠️ 撞到閉鎖基因閘門</div>
+      <div class="exp-head-row">
+        <div class="wbc-avatar" aria-hidden="true">
+          <svg viewBox="0 0 88 88" width="68" height="68">
+            <defs>
+              <radialGradient id="wbcGlow" cx="38%" cy="32%" r="65%">
+                <stop offset="0%" stop-color="#ffffff" />
+                <stop offset="60%" stop-color="#dbeafe" />
+                <stop offset="100%" stop-color="#93c5fd" />
+              </radialGradient>
+            </defs>
+            <ellipse cx="44" cy="78" rx="26" ry="6" fill="rgba(2,132,199,0.2)" />
+            <path d="M22 44 C18 28 30 16 44 18 C58 14 70 28 66 44 C72 58 60 72 44 70 C28 72 16 58 22 44Z" fill="url(#wbcGlow)" stroke="#0284c7" stroke-width="2.5" />
+            <path d="M31 32 Q36 26 42 32 Q48 25 56 33" fill="none" stroke="#60a5fa" stroke-width="4" stroke-linecap="round" opacity="0.55" />
+            <rect x="27" y="38" width="34" height="16" rx="8" fill="#0f172a" />
+            <circle cx="37" cy="46" r="3.6" fill="#38bdf8" />
+            <circle cx="51" cy="46" r="3.6" fill="#38bdf8" />
+            <circle cx="38" cy="45" r="1.2" fill="#e0f2fe" />
+            <circle cx="52" cy="45" r="1.2" fill="#e0f2fe" />
+            <path d="M39 60 Q44 64 49 60" stroke="#0369a1" stroke-width="2.5" stroke-linecap="round" fill="none" />
+            <rect x="59" y="16" width="16" height="16" rx="5" fill="#e11d48" stroke="#fff" stroke-width="2" />
+            <path d="M67 20 V28 M63 24 H71" stroke="#fff" stroke-width="2.6" stroke-linecap="round" />
+          </svg>
+        </div>
+        <div>
+          <h2 class="exp-title" id="expTitle">白血球維修隊出動！</h2>
+          <p class="exp-subnote" id="expSubNote">快速修復護盾並記錄正確觀念，下一道閘門全速衝破！</p>
+        </div>
+      </div>
+      <div class="exp-answers-row">
+        <div class="exp-ans-box exp-wrong-box">
+          <span>你的選擇</span>
+          <strong id="expWrongText">—</strong>
+        </div>
+        <div class="exp-ans-box exp-correct-box">
+          <span>✅ 正確基因閘門</span>
+          <strong id="expCorrectText">—</strong>
+        </div>
+      </div>
+      <div class="exp-body" id="expBodyText"></div>
+      <button type="button" id="btnAckExplanation" class="btn-dash btn-dash-primary">護盾修復完成，繼續衝刺 →</button>
+    </div>
+  </div>
+
+  <!-- 3. 微觀超頻武裝三選一彈窗 -->
+  <div id="draftModal" class="dash-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="draftTitle">
+    <div class="dash-modal-card draft-card">
+      <div class="modal-eyebrow">NANO OVERDRIVE • BIO-MOD DRAFT</div>
+      <h2 id="draftTitle" class="modal-title">🧬 選擇一項<span>微觀超頻武裝</span></h2>
+      <p class="modal-sub">強化護盾、ATP 磁場與神經凝神能力，直衝聖光奈米超頻王艦！</p>
+      <div class="draft-cards-grid" id="draftCardsGrid"></div>
+    </div>
+  </div>
+
+  <!-- 4. 完賽錯題重衝覆盤 ＋ 雙成就勳章戰報 -->
+  <div id="missionEnd" class="dash-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="endTitle">
+    <div class="dash-modal-card end-card">
+      <div class="modal-eyebrow" id="endLabel">BIO-DASH / 錯題重衝覆盤</div>
+      <h2 id="endTitle" class="end-title" tabindex="-1">準備重衝覆盤錯題</h2>
+      <div class="options-grid retry-grid" id="retryOptions"></div>
+      <div class="end-feedback" id="endFeedback"></div>
+      <button type="button" id="endNext" class="btn-dash btn-dash-primary hidden">下一題 →</button>
+    </div>
+  </div>
+
+  <!-- 5. Top 3 錯題戰報檢視彈窗（可隨時由 📊 開啟） -->
+  <div id="reportModal" class="dash-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="reportTitle">
+    <div class="dash-modal-card report-card">
+      <div class="report-head">
+        <div>
+          <div class="modal-eyebrow">VASCULAR TELEMETRY</div>
+          <h2 id="reportTitle" class="modal-title">📊 血管衝刺<span>戰報與錯題</span></h2>
+        </div>
+        <button type="button" id="btnCloseReport" class="icon-btn" aria-label="關閉戰報">✖</button>
+      </div>
+      <div class="report-stats-grid" id="reportStatsGrid"></div>
+      <div class="report-mistakes-wrap">
+        <h3>🔍 Top 3 誤撞閘門觀念解析</h3>
+        <div id="reportMistakesList" class="report-mistakes-list"></div>
+      </div>
+      <div class="modal-actions-row">
+        <button type="button" id="btnReplayFromReport" class="btn-dash btn-dash-primary hidden">🔄 再衝一次</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6. 教師空白鍵緊急暫停 -->
+  <div id="teacherPauseModal" class="dash-modal-overlay pause-overlay" role="dialog" aria-modal="true" aria-label="老師講解中">
+    <div class="dash-modal-card pause-card">
+      <div class="pause-emoji">👨‍🏫</div>
+      <h2>老師講解中，請看黑板</h2>
+      <p>血管隧道與計時已全數凍結，準備好後再繼續衝刺挑戰！</p>
+      <button type="button" id="btnResumeGame" class="btn-dash btn-dash-primary">▶️ 繼續衝刺挑戰</button>
+    </div>
+  </div>
+
+  <!-- 大廳一標準身分登入 / 教師預覽 / 三階段結算中介外殼 -->
+  <script src="../score-submit-modal.js?v=20261225_v3"></script>
+  <!-- 60fps HiDPI 3D 流光血管與五段進化艦體渲染引擎 -->
+  <script src="renderer.js?v=dash2"></script>
+  <!-- 共用題庫與遊戲主流程引擎 -->
+  <script src="game.js?v=dash2"></script>
+</body>
+</html>
