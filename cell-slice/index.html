@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>細胞流光斬：微觀酵素狂熱</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⚔️</text></svg>" />
+  <link rel="stylesheet" href="style.css?v=blade2" />
+  <script>window.BGS_THEME = 'scifi';</script>
+</head>
+<body class="blade-body">
+  <div id="appShell" class="app-shell">
+    <!-- 頂部兩列緊湊明亮防眩光 HUD -->
+    <header class="hud-header" id="hudHeader">
+      <div class="hud-row hud-row-top">
+        <div class="hud-identity">
+          <div class="brand-chip">
+            <img src="art/blade-emblem.svg" alt="細胞流光斬徽章" class="brand-avatar" width="38" height="38" />
+            <div class="brand-text">
+              <div class="brand-title">細胞流光斬：微觀酵素狂熱</div>
+              <div class="brand-sub" id="studentBadge">準備校準顯微光刃…</div>
+            </div>
+          </div>
+
+          <div class="progress-pills">
+            <span class="pill pill-progress" id="qProgressBadge">🎯 第 1 / 10 題</span>
+            <span class="pill pill-blade" id="bladeTierBadge">🔬 玻片微米刀</span>
+            <span class="pill pill-streak" id="slashStreakBadge">⚔️ 連斬 ×0</span>
+          </div>
+        </div>
+
+        <!-- 共用題庫與題數控制區（教師預覽 / 未鎖定模式可切換；派卷學生模式自動鎖定） -->
+        <div class="hud-bank-controls" id="bankControls">
+          <div class="unlocked-controls" id="unlockedControls">
+            <label class="ctrl-group" for="unitSelect">
+              <span class="ctrl-label">📚 題庫</span>
+              <select id="unitSelect" class="ctrl-select" title="選擇共用生物題庫單元">
+                <option value="FAST_DEFAULT">🎯 精選快問快答 (25 題)</option>
+              </select>
+            </label>
+            <label class="ctrl-group" for="qCountSelect">
+              <span class="ctrl-label">📝 題數</span>
+              <select id="qCountSelect" class="ctrl-select ctrl-select-sm" title="選擇本局出題數量">
+                <option value="5">5 題</option>
+                <option value="8">8 題</option>
+                <option value="10" selected>10 題</option>
+                <option value="12">12 題</option>
+                <option value="15">15 題</option>
+                <option value="20">20 題</option>
+                <option value="25">25 題</option>
+                <option value="custom">自訂…</option>
+              </select>
+              <input id="customQCountInput" class="ctrl-input-sm hidden" type="number" min="3" max="50" value="10" aria-label="自訂題數" />
+            </label>
+          </div>
+          <div class="locked-badges hidden" id="lockedBankBadges">
+            <span class="pill pill-locked" id="lockedUnitBadge">🎯 課堂指定單元</span>
+            <span class="pill pill-locked-count" id="lockedCountBadge">📝 共 10 題</span>
+          </div>
+        </div>
+
+        <div class="hud-actions">
+          <button type="button" id="btnHelp" class="icon-btn" title="查看玩法說明" aria-label="玩法說明">📖</button>
+          <button type="button" id="btnReport" class="icon-btn" title="查看刀法戰報與錯題覆盤" aria-label="戰報與錯題覆盤">📊</button>
+          <button type="button" id="btnPause" class="icon-btn" title="老師講解暫停 (空白鍵)" aria-label="暫停">⏸️</button>
+          <button type="button" id="btnSound" class="icon-btn" title="切換音效" aria-label="切換音效">🔊</button>
+          <a href="../index.html" id="btnBackLobby" class="icon-btn icon-btn-exit" title="返回大廳一" aria-label="返回大廳一">🚪</a>
+        </div>
+      </div>
+
+      <!-- 第二列：核心狀態晶片 ＋ 已覺醒酵素秘技列 -->
+      <div class="hud-row hud-row-stats">
+        <div class="stat-cards">
+          <div class="stat-chip stat-hearts" aria-label="能量心核">
+            <span class="stat-k">心核</span>
+            <span class="stat-v" id="heartsDisplay">💎💎💎</span>
+          </div>
+          <div class="stat-chip stat-maxslash" aria-label="最高連斬">
+            <span class="stat-k">⚔️ 最高連斬</span>
+            <span class="stat-v" id="maxSlashDisplay">0</span>
+          </div>
+          <div class="stat-chip stat-combo" aria-label="答題連擊">
+            <span class="stat-k">🔥 答題連擊</span>
+            <span class="stat-v" id="comboDisplay">×0</span>
+          </div>
+          <div class="stat-chip stat-score" aria-label="酵素積分">
+            <span class="stat-k">🏆 積分</span>
+            <span class="stat-v" id="scoreDisplay">0</span>
+          </div>
+        </div>
+
+        <div class="arsenal-bar" aria-label="已覺醒的酵素秘技">
+          <span class="arsenal-label">⚡ 酵素秘技：</span>
+          <div class="arsenal-slots" id="arsenalSlots">
+            <span class="arsenal-empty">連對 3 題觸發狂熱噴泉，並解鎖酵素秘技三選一！</span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- 主互動舞台：上方題幹列 ＋ 中央顯微光學切細胞畫布 ＋ 下方四色標本快斬座 -->
+    <main class="main-stage">
+      <!-- 題幹與凝滯對焦條 -->
+      <section class="question-deck" id="questionDeck" aria-label="當前生物試題">
+        <div class="quiz-meta-row">
+          <div class="question-meta">
+            <span class="q-badge" id="qNumberBadge">第 1 / 10 題</span>
+            <span class="q-diff" id="qDiffBadge">基礎</span>
+            <span class="q-hint" id="qActionHint">滑動揮刀切開飛起的正確細胞，閃避帶刺病毒！</span>
+          </div>
+
+          <div class="quiz-meta-right">
+            <button type="button" id="btnCryoFocus" class="cryo-btn" title="啟動凝滯對焦慢動作 (快捷鍵 Shift / F)" disabled>
+              ❄️ 凝滯對焦 <span id="cryoCountText">1</span>
+            </button>
+            <div class="timer-pill" id="timerWrap">
+              <span class="timer-icon">⏱️</span>
+              <span id="timerText">20s</span>
+              <div class="timer-bar-bg">
+                <div class="timer-bar-fill" id="timerBarFill"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <h1 class="question-text" id="questionText">正在載入共用生物題庫，請稍候…</h1>
+      </section>
+
+      <!-- 光學顯微鏡藍寶石載玻片切割戰場 -->
+      <section class="arena-card" aria-label="細胞流光斬光學舞台">
+        <div class="arena-frame">
+          <canvas id="sliceCanvas" width="960" height="370" aria-label="飛行細胞與流光刀痕畫布"></canvas>
+
+          <!-- 動態舞台提示橫幅（非阻塞） -->
+          <div class="wave-banner" id="waveBanner" aria-live="polite"></div>
+
+          <!-- 狂熱噴泉 / 巨型魔王核倒數列 -->
+          <div class="fever-overlay-bar hidden" id="feverOverlayBar" aria-live="polite">
+            <div class="fever-info">
+              <span class="fever-tag" id="feverBarTag">🔥 狂熱噴泉</span>
+              <span class="fever-sub" id="feverBarSub">瘋狂滑動連斬彩色細胞球，無病毒炸彈！</span>
+            </div>
+            <div class="fever-right">
+              <div class="fever-progress-wrap">
+                <div class="fever-progress-fill" id="feverProgressFill"></div>
+              </div>
+              <span class="fever-sec" id="feverSecText">4.5s</span>
+              <button type="button" id="btnSkipFever" class="btn-skip-fever">下一題 →</button>
+            </div>
+          </div>
+
+          <!-- 底部操作微提示 -->
+          <div class="slice-hint-tag" id="sliceHintTag">
+            👆 滑動揮刀切開正確細胞 · 閃避刺突病毒 · 點下方標本卡可發動「居合追光斬」
+          </div>
+        </div>
+      </section>
+
+      <!-- 下方四色胞器標本參照與居合追光斬底座（完整顯示長選項，絕不截斷或劇透） -->
+      <section class="specimen-dock" id="specimenDock" aria-label="四色標本選項與居合追光斬">
+        <div class="options-grid" id="optionsGrid">
+          <!-- 由 game.js 動態渲染 A / B / C / D 胞器標本卡 -->
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- 1. 開局任務簡報彈窗（預設無 active，絕不提前閃屏） -->
+  <div id="briefingModal" class="blade-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="briefingTitle">
+    <div class="blade-modal-card briefing-card">
+      <div class="briefing-hero">
+        <img src="art/blade-emblem.svg" alt="細胞流光斬徽章" class="briefing-emblem" width="88" height="88" />
+        <div>
+          <div class="modal-eyebrow">BIO LAB  /  01  •  OPTICAL BLADE ARENA</div>
+          <h2 id="briefingTitle" class="modal-title">細胞流光斬：<span>微觀酵素狂熱</span></h2>
+          <p class="modal-sub">揮動光刃斬開正確胞器細胞！連對進化五段神刀、引爆狂熱噴泉與巨型魔王細胞核。</p>
+        </div>
+      </div>
+
+      <div class="guide-steps">
+        <div class="guide-step">
+          <div class="step-num">1</div>
+          <h3>讀題鎖定胞器</h3>
+          <p>四種發光細胞各帶不同胞器構造，對照下方完整標本卡鎖定答案。</p>
+        </div>
+        <div class="guide-step">
+          <div class="step-num">2</div>
+          <h3>滑動揮刀閃病毒</h3>
+          <p>手指劃過畫布斬開正解（或點下方標本卡發動<strong>居合追光斬</strong>），避開帶刺病毒。</p>
+        </div>
+        <div class="guide-step">
+          <div class="step-num">3</div>
+          <h3>進化神刀戰魔王</h3>
+          <p>連對解鎖 5 段酵素光劍、狂熱噴泉、酵素秘技三選一與第 5 題魔王核！</p>
+        </div>
+      </div>
+
+      <!-- 教師預覽 / 未鎖定模式：直接在簡報頁設定單元、題數與節奏 -->
+      <div class="briefing-setup hidden" id="briefingSetupBox">
+        <div class="setup-title">🧪 實驗室挑戰設定</div>
+        <div class="setup-grid">
+          <label class="setup-field">
+            <span>生物題庫單元</span>
+            <select id="briefingUnitSelect" class="blade-select"></select>
+          </label>
+          <label class="setup-field">
+            <span>挑戰題數</span>
+            <div class="setup-count-row">
+              <select id="briefingQCountSelect" class="blade-select">
+                <option value="5">5 題（快閃暖身約 2 分鐘）</option>
+                <option value="8">8 題（輕量搶答約 3 分鐘）</option>
+                <option value="10" selected>10 題（標準挑戰約 4 分鐘）</option>
+                <option value="12">12 題（進階衝鋒約 5 分鐘）</option>
+                <option value="15">15 題（完整複習約 6 分鐘）</option>
+                <option value="20">20 題（大師試煉約 8 分鐘）</option>
+                <option value="25">25 題（全能制霸約 10 分鐘）</option>
+                <option value="custom">自訂題數…</option>
+              </select>
+              <input id="briefingCustomQCount" class="blade-input-sm hidden" type="number" min="3" max="50" value="10" aria-label="自訂挑戰題數" />
+            </div>
+          </label>
+        </div>
+      </div>
+
+      <!-- 學生派卷鎖定提示 -->
+      <div class="briefing-locked hidden" id="briefingLockedNote">
+        <span id="briefingLockedText">🎯 本局指定單元與題數已鎖定</span>
+      </div>
+
+      <!-- 拋射速度模式切換 -->
+      <div class="speed-row">
+        <span class="speed-label">⚡ 拋射節奏：</span>
+        <div class="speed-group" id="speedGroup">
+          <button type="button" class="seg-btn active" data-speed="normal">標準流暢</button>
+          <button type="button" class="seg-btn" data-speed="slow">慢速友善</button>
+        </div>
+      </div>
+
+      <div class="modal-actions-row">
+        <button type="button" id="btnCloseBriefing" class="btn-blade btn-blade-ghost hidden">返回戰場</button>
+        <button type="button" id="btnLaunchGame" class="btn-blade btn-blade-primary">⚔️ 拔刀！進入顯微戰場</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. 觀念解析鷹架彈窗（切錯細胞 / 誤觸病毒 / 逾時時出現） -->
+  <div id="explanationModal" class="blade-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="expTitle">
+    <div class="blade-modal-card exp-card">
+      <div class="exp-badge" id="expBadge">⚠️ 斬錯細胞了</div>
+      <h2 class="exp-title" id="expTitle">來快速校準一次觀念！</h2>
+      <div class="exp-correct-box">
+        <span class="exp-correct-label">✅ 正確答案</span>
+        <div class="exp-correct-text" id="expCorrectText"></div>
+      </div>
+      <div class="exp-body" id="expBodyText"></div>
+      <button type="button" id="btnAckExplanation" class="btn-blade btn-blade-primary">我知道了，下一題 →</button>
+    </div>
+  </div>
+
+  <!-- 3. Roguelike 酵素秘技三選一彈窗 -->
+  <div id="draftModal" class="blade-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="draftTitle">
+    <div class="blade-modal-card draft-card">
+      <div class="modal-eyebrow">ENZYME OVERDRIVE  •  SKILL DRAFT</div>
+      <h2 id="draftTitle" class="modal-title">⚡ 覺醒一項<span>酵素秘技</span></h2>
+      <p class="modal-sub">選擇強化光刃或提升容錯率，迎戰更高速度的細胞波次！</p>
+      <div class="draft-cards-grid" id="draftCardsGrid"></div>
+    </div>
+  </div>
+
+  <!-- 4. 完賽錯題重斬覆盤 ＋ 雙成就勳章戰報 -->
+  <div id="missionEnd" class="blade-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="endTitle">
+    <div class="blade-modal-card end-card">
+      <div class="modal-eyebrow" id="endLabel">BIO LAB  /  錯題重斬覆盤</div>
+      <h2 id="endTitle" class="end-title" tabindex="-1">準備覆盤錯題</h2>
+      <div class="options-grid retry-grid" id="retryOptions"></div>
+      <div class="end-feedback" id="endFeedback"></div>
+      <button type="button" id="endNext" class="btn-blade btn-blade-primary hidden">下一題 →</button>
+    </div>
+  </div>
+
+  <!-- 5. Top 3 錯題戰報檢視彈窗（可隨時由 📊 開啟） -->
+  <div id="reportModal" class="blade-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="reportTitle">
+    <div class="blade-modal-card report-card">
+      <div class="report-head">
+        <div>
+          <div class="modal-eyebrow">SESSION TELEMETRY</div>
+          <h2 id="reportTitle" class="modal-title">📊 細胞流光斬<span>戰報與錯題</span></h2>
+        </div>
+        <button type="button" id="btnCloseReport" class="icon-btn" aria-label="關閉戰報">✖</button>
+      </div>
+      <div class="report-stats-grid" id="reportStatsGrid"></div>
+      <div class="report-mistakes-wrap">
+        <h3>🔍 Top 3 重點錯題解析</h3>
+        <div id="reportMistakesList" class="report-mistakes-list"></div>
+      </div>
+      <div class="modal-actions-row">
+        <button type="button" id="btnReplayFromReport" class="btn-blade btn-blade-primary hidden">🔄 再挑戰一次</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6. 教師空白鍵緊急暫停 -->
+  <div id="teacherPauseModal" class="blade-modal-overlay pause-overlay" role="dialog" aria-modal="true" aria-label="老師講解中">
+    <div class="blade-modal-card pause-card">
+      <div class="pause-emoji">👨‍🏫</div>
+      <h2>老師講解中，請看黑板</h2>
+      <p>畫面與計時已全數凍結，準備好後再繼續揮刀挑戰！</p>
+      <button type="button" id="btnResumeGame" class="btn-blade btn-blade-primary">▶️ 繼續挑戰</button>
+    </div>
+  </div>
+
+  <!-- 大廳一標準身分登入 / 教師預覽 / 三階段結算中介外殼 -->
+  <script src="../score-submit-modal.js?v=20261225_v1"></script>
+  <!-- 60fps 軟組織胞器渲染與光刃物理引擎 -->
+  <script src="renderer.js?v=blade2"></script>
+  <!-- 共用題庫與遊戲主流程引擎 -->
+  <script src="game.js?v=blade2"></script>
+</body>
+</html>

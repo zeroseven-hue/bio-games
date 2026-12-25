@@ -100,5 +100,22 @@
     "btnText": "🚀 進入破壁挑戰",
     "btnColor": "#0284c7",
     "url": "breaker/index.html"
+  },
+  {
+    "id": "cell_slice",
+    "title": "細胞流光斬：微觀酵素狂熱",
+    "category": "shared",
+    "badgeText": "V1.0 全新上線",
+    "badgeColor": "#0284c7",
+    "icon": "⚔️",
+    "description": "光學顯微鏡藍寶石戰場！滑動光刃斬開呼吸彈跳的四大胞器標本，連對進化五段電漿神刀、狂熱噴泉連斬、酵素秘技三選一與魔王細胞核突襲！",
+    "tags": [
+      "⚔️ 五段光刃進化",
+      "🔥 狂熱噴泉連斬",
+      "👑 魔王細胞核戰"
+    ],
+    "btnText": "🚀 進入光刃戰場",
+    "btnColor": "#0284c7",
+    "url": "cell-slice/index.html"
   }
 ]

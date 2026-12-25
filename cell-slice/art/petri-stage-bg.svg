@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 370" width="960" height="370" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <radialGradient id="lensBase" cx="50%" cy="44%" r="64%">
+      <stop offset="0%" stop-color="#0f4c75" />
+      <stop offset="52%" stop-color="#0a2e4d" />
+      <stop offset="100%" stop-color="#051829" />
+    </radialGradient>
+    <radialGradient id="causticLeft" cx="22%" cy="18%" r="48%">
+      <stop offset="0%" stop-color="#22d3ee" stop-opacity="0.22" />
+      <stop offset="100%" stop-color="#22d3ee" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="causticRight" cx="82%" cy="76%" r="52%">
+      <stop offset="0%" stop-color="#34d399" stop-opacity="0.18" />
+      <stop offset="100%" stop-color="#34d399" stop-opacity="0" />
+    </radialGradient>
+    <pattern id="hexGrid" width="56" height="48.5" patternUnits="userSpaceOnUse">
+      <path d="M 28 0 L 56 14 L 56 34.5 L 28 48.5 L 0 34.5 L 0 14 Z" fill="none" stroke="rgba(125,211,252,0.06)" stroke-width="1" />
+    </pattern>
+    <linearGradient id="beam1" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.14" />
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0" />
+    </linearGradient>
+    <linearGradient id="beam2" x1="100%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#2dd4bf" stop-opacity="0.11" />
+      <stop offset="100%" stop-color="#2dd4bf" stop-opacity="0" />
+    </linearGradient>
+  </defs>
+
+  <!-- 光學顯微鏡藍寶石載玻片底層 -->
+  <rect width="960" height="370" fill="url(#lensBase)" />
+  <rect width="960" height="370" fill="url(#hexGrid)" />
+  <rect width="960" height="370" fill="url(#causticLeft)" />
+  <rect width="960" height="370" fill="url(#causticRight)" />
+
+  <!-- 斜射實驗室光束 -->
+  <polygon points="80,0 260,0 440,370 190,370" fill="url(#beam1)" />
+  <polygon points="700,0 870,0 640,370 500,370" fill="url(#beam2)" />
+
+  <!-- 同心顯微鏡對焦環與精密游標刻度 -->
+  <g stroke="rgba(125,211,252,0.14)" fill="none">
+    <circle cx="480" cy="185" r="158" stroke-width="1.2" />
+    <circle cx="480" cy="185" r="118" stroke-width="1" stroke-dasharray="6 8" />
+    <circle cx="480" cy="185" r="215" stroke-width="0.9" stroke-dasharray="2 12" />
+    <line x1="480" y1="18" x2="480" y2="54" stroke-width="1.2" />
+    <line x1="480" y1="316" x2="480" y2="352" stroke-width="1.2" />
+    <line x1="292" y1="185" x2="332" y2="185" stroke-width="1.2" />
+    <line x1="628" y1="185" x2="668" y2="185" stroke-width="1.2" />
+    <line x1="464" y1="185" x2="496" y2="185" stroke-width="1" opacity="0.7" />
+    <line x1="480" y1="169" x2="480" y2="201" stroke-width="1" opacity="0.7" />
+  </g>
+
+  <!-- 四角光學鏡頭框標記 -->
+  <g stroke="rgba(56,189,248,0.34)" stroke-width="2" fill="none" stroke-linecap="round">
+    <path d="M 18 42 L 18 18 L 42 18" />
+    <path d="M 918 18 L 942 18 L 942 42" />
+    <path d="M 18 328 L 18 352 L 42 352" />
+    <path d="M 918 352 L 942 352 L 942 328" />
+  </g>
+
+  <!-- 景深微光氣泡 -->
+  <circle cx="116" cy="94" r="22" fill="rgba(56,189,248,0.08)" stroke="rgba(186,230,253,0.14)" stroke-width="1" />
+  <circle cx="176" cy="284" r="14" fill="rgba(52,211,153,0.08)" stroke="rgba(167,243,208,0.14)" stroke-width="1" />
+  <circle cx="842" cy="86" r="26" fill="rgba(45,212,191,0.08)" stroke="rgba(153,246,228,0.12)" stroke-width="1" />
+  <circle cx="798" cy="262" r="18" fill="rgba(192,132,252,0.08)" stroke="rgba(233,213,255,0.12)" stroke-width="1" />
+
+  <!-- 底部溫和光學暈影 -->
+  <rect y="315" width="960" height="55" fill="rgba(4,16,30,0.28)" />
+</svg>
