@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>蜂巢實驗室：生化防爆門密室逃脫</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🧪</text></svg>" />
-  <link rel="stylesheet" href="style.css?v=hive2" />
+  <link rel="stylesheet" href="style.css?v=hive3" />
   <script>window.BGS_THEME = 'scifi'; window.BGS_GAME_ICON = '🧪';</script>
 </head>
 <body class="hive-body">
@@ -34,7 +34,7 @@
     </div>
     <div class="door-lock-hub">
       <div class="hub-ring"></div>
-      <img src="art/bio-hive-emblem.svg?v=hive2" alt="" class="hub-emblem" width="84" height="84" />
+      <img src="art/bio-hive-emblem.svg?v=hive3" alt="" class="hub-emblem" width="84" height="84" />
     </div>
   </div>
 
@@ -46,7 +46,7 @@
       <div class="hud-row hud-row-top">
         <div class="hud-identity">
           <div class="brand-chip">
-            <img src="art/bio-hive-emblem.svg?v=hive2" alt="BIO-HIVE 蜂巢實驗室徽章" class="brand-avatar" width="38" height="38" />
+            <img src="art/bio-hive-emblem.svg?v=hive3" alt="BIO-HIVE 蜂巢實驗室徽章" class="brand-avatar" width="38" height="38" />
             <div class="brand-text">
               <div class="brand-title">蜂巢實驗室：生化防爆門密室逃脫</div>
               <div class="brand-sub" id="studentBadge">準備連線地下 B4 蜂巢終端…</div>
@@ -137,10 +137,10 @@
 
     <!-- 主密室逃脫舞台：3D 全景防爆門視窗 + 機密題卡 + 2×2 觸控鍵卡 -->
     <main class="main-stage">
-      <!-- 60fps HiDPI 3D 蜂巢實驗室全景防爆門視窗 -->
-      <section class="viewport-card" aria-label="蜂巢實驗室 3D 防爆門全景">
+      <!-- 60fps HiDPI 3D 蜂巢實驗室動態追擊與線索熱點視窗 -->
+      <section class="viewport-card" aria-label="蜂巢實驗室動態密室逃脫舞台">
         <div class="viewport-frame" id="viewportFrame">
-          <canvas id="hiveCanvas" width="1120" height="260" aria-label="地下蜂巢實驗室與裝甲防爆門即時畫面"></canvas>
+          <canvas id="hiveCanvas" width="1120" height="310" aria-label="地下蜂巢實驗室：特務 NOVA、喪屍追擊群與互動線索熱點"></canvas>
 
           <div class="vp-corner-hud vp-tl">
             <span class="vp-live-dot" id="vpLiveDot"></span>
@@ -152,6 +152,21 @@
 
           <div class="sector-banner" id="sectorBanner" aria-live="polite"></div>
         </div>
+      </section>
+
+      <!-- RED-IRIS 戰術劇情通訊條 ＋ 房間線索切換膠囊 -->
+      <section class="radio-story-bar" id="radioStoryBar" aria-label="RED-IRIS 戰術劇情通訊與房間線索">
+        <div class="radio-left">
+          <img src="art/red-iris-ai.webp?v=hive3" alt="RED-IRIS AI 通訊員" class="radio-avatar" width="38" height="38" />
+          <div class="radio-meta">
+            <span class="radio-callsign">📡 RED-IRIS</span>
+            <span class="zombie-dist-pill dist-fine" id="zombieDistBadge">🧟 18m</span>
+          </div>
+        </div>
+        <div class="radio-text" id="radioStoryText">
+          「NOVA，這裡是 RED-IRIS！後方感染體正被雷射柵欄攔截，快點擊房間內的發光線索破譯密碼！」
+        </div>
+        <div class="clue-pills-bar" id="cluePillsBar" aria-label="切換當前區域調查線索"></div>
       </section>
 
       <!-- 機密生物檔案題目卡（高對比鈦白抗眩光） -->
@@ -184,7 +199,7 @@
   <div id="briefingModal" class="hive-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="briefingTitle">
     <div class="hive-modal-card briefing-card">
       <div class="briefing-hero">
-        <img src="art/bio-hive-emblem.svg?v=hive2" alt="BIO-HIVE 蜂巢實驗室徽章" class="briefing-emblem" width="82" height="82" />
+        <img src="art/bio-hive-emblem.svg?v=hive3" alt="BIO-HIVE 蜂巢實驗室徽章" class="briefing-emblem" width="82" height="82" />
         <div>
           <div class="modal-eyebrow">BIO-HIVE // CONTAINMENT BREACH · SECTOR B4</div>
           <h2 id="briefingTitle" class="modal-title">蜂巢實驗室：<span>生化防爆門密室逃脫</span></h2>
@@ -272,6 +287,7 @@
   <div id="unlockModal" class="hive-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="unlockTitle">
     <div class="hive-modal-card unlock-card">
       <div class="unlock-header">
+        <div class="unlock-chase-alert">🚨 後方感染體正在逼近撞擊隔艙！快完成手動解鎖衝出本區！</div>
         <span id="unlockSectorTag" class="unlock-tag">DOOR 01 // READY</span>
         <h2 id="unlockTitle">密碼碎片集齊！請親手解鎖防爆門</h2>
         <p id="unlockHint" class="unlock-hint">依序操作機關解除防爆鎖栓</p>
@@ -315,9 +331,9 @@
 
   <!-- 大廳一標準身分登入 / 教師預覽 / 三階段結算中介外殼 -->
   <script src="../score-submit-modal.js?v=20261226_v1"></script>
-  <!-- 60fps HiDPI 3D 全景蜂巢防爆門渲染引擎 -->
-  <script src="renderer.js?v=hive2"></script>
+  <!-- 60fps HiDPI 3D 惡靈古堡動態密室逃脫渲染引擎 -->
+  <script src="renderer.js?v=hive3"></script>
   <!-- 共用題庫、Web Audio 合成音效與主遊戲流程引擎 -->
-  <script src="game.js?v=hive2"></script>
+  <script src="game.js?v=hive3"></script>
 </body>
 </html>

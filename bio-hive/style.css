@@ -801,11 +801,11 @@ body.hive-body.has-preview-banner .app-shell {
   gap: 8px;
 }
 
-/* 60fps 3D 蜂巢實驗室全景防爆門視窗 */
+/* 60fps 動態密室逃脫視窗 */
 .viewport-card {
-  flex: 1.25;
-  min-height: 170px;
-  max-height: 310px;
+  flex: 1.35;
+  min-height: 185px;
+  max-height: 300px;
   display: flex;
 }
 
@@ -907,6 +907,159 @@ body.hive-body.has-preview-banner .app-shell {
   color: #fecaca;
 }
 
+/* ==================== RED-IRIS 戰術劇情通訊條 ＋ 線索膠囊 ==================== */
+.radio-story-bar {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: linear-gradient(90deg, #0b192c 0%, #10243f 100%);
+  border: 1.5px solid rgba(56, 189, 248, 0.42);
+  border-radius: 14px;
+  padding: 6px 12px;
+  color: #f1f5f9;
+  box-shadow: 0 4px 14px rgba(9, 19, 34, 0.16);
+}
+
+.radio-left {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.radio-avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid #38bdf8;
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.45);
+}
+
+.radio-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.radio-callsign {
+  font-family: var(--hv-mono);
+  font-size: 0.72rem;
+  font-weight: 900;
+  color: #7dd3fc;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+}
+
+.zombie-dist-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-family: var(--hv-mono);
+  font-size: 0.68rem;
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+.zombie-dist-pill.dist-fine {
+  background: rgba(16, 185, 129, 0.22);
+  border: 1px solid #34d399;
+  color: #6ee7b7;
+}
+
+.zombie-dist-pill.dist-caution {
+  background: rgba(245, 158, 11, 0.24);
+  border: 1px solid #fbbf24;
+  color: #fde68a;
+}
+
+.zombie-dist-pill.dist-danger {
+  background: rgba(239, 68, 68, 0.28);
+  border: 1px solid #f87171;
+  color: #fecaca;
+  animation: liveBlink 0.7s ease-in-out infinite;
+}
+
+.radio-text {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.84rem;
+  font-weight: 700;
+  line-height: 1.35;
+  color: #e2e8f0;
+}
+
+.clue-pills-bar {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.clue-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: 9px;
+  border: 1.5px solid rgba(56, 189, 248, 0.35);
+  background: rgba(15, 23, 42, 0.7);
+  color: #cbd5e1;
+  font-family: var(--hv-font);
+  font-size: 0.72rem;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.16s ease;
+}
+
+.clue-pill:hover:not(:disabled) {
+  border-color: #fde047;
+  color: #fef08a;
+}
+
+.clue-pill.active {
+  border-color: #fde047;
+  background: rgba(250, 204, 21, 0.18);
+  color: #fef08a;
+  box-shadow: 0 0 10px rgba(250, 204, 21, 0.25);
+}
+
+.clue-pill.unlocked {
+  border-color: #34d399;
+  background: rgba(16, 185, 129, 0.22);
+  color: #6ee7b7;
+  cursor: default;
+}
+
+.clue-pill.patched {
+  border-color: #fbbf24;
+  background: rgba(245, 158, 11, 0.22);
+  color: #fde68a;
+  cursor: default;
+}
+
+.unlock-chase-alert {
+  background: #fef2f2;
+  border: 1.5px solid #f87171;
+  color: #b91c1c;
+  border-radius: 10px;
+  padding: 6px 10px;
+  font-size: 0.8rem;
+  font-weight: 900;
+  margin-bottom: 10px;
+  animation: chasePulse 1.2s ease-in-out infinite;
+}
+
+@keyframes chasePulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.25); }
+  50% { box-shadow: 0 0 0 6px rgba(239, 68, 68, 0); }
+}
+
 /* ==================== 高對比鈦白機密題卡 ==================== */
 .question-card {
   position: relative;
@@ -916,7 +1069,7 @@ body.hive-body.has-preview-banner .app-shell {
   border: 1.5px solid var(--hv-border);
   border-left: 5px solid var(--hv-cyan);
   border-radius: 16px;
-  padding: 12px 18px 14px;
+  padding: 10px 16px 12px;
   box-shadow: var(--hv-shadow-sm);
 }
 
@@ -1597,18 +1750,20 @@ body.hive-body.has-preview-banner .app-shell {
 }
 
 .kp-digit {
-  width: 52px;
-  height: 56px;
+  width: 54px;
+  height: 58px;
   border-radius: 12px;
-  border: 2px solid rgba(56, 189, 248, 0.45);
-  background: #0f2138;
+  border: 2px solid #38bdf8;
+  background: #132a47;
   font-family: var(--hv-mono);
-  font-size: 1.55rem;
+  font-size: 1.65rem;
   font-weight: 900;
-  color: #7dd3fc;
-  display: grid;
-  place-items: center;
-  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.4);
+  color: #f8fafc;
+  text-shadow: 0 0 12px rgba(56, 189, 248, 0.7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.45), 0 0 10px rgba(56, 189, 248, 0.22);
   transition: all 0.2s;
 }
 
@@ -2085,6 +2240,18 @@ body.hive-body.has-preview-banner .app-shell {
   }
   .opt-shortcut {
     display: none;
+  }
+  .option-btn {
+    min-height: 56px;
+    padding: 10px 13px;
+  }
+  .radio-story-bar {
+    flex-wrap: wrap;
+    padding: 7px 10px;
+  }
+  .clue-pills-bar {
+    width: 100%;
+    justify-content: flex-start;
   }
   .dial-arena {
     gap: 10px;

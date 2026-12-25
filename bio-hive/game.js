@@ -59,6 +59,44 @@
     20: [5, 5, 5, 5]
   };
 
+  const SECTOR_CLUES = [
+    [
+      { icon: '🧊', name: '冷凍培養艙' },
+      { icon: '💻', name: '低溫終端機' },
+      { icon: '💉', name: '抗體保險箱' },
+      { icon: '📋', name: '研究員手札' },
+      { icon: '🔬', name: '液態氮閥' }
+    ],
+    [
+      { icon: '🦠', name: '病毒全息儀' },
+      { icon: '🧪', name: '血清冷藏架' },
+      { icon: '📟', name: '隔離對講機' },
+      { icon: '🩸', name: '電子顯微鏡' },
+      { icon: '⚠️', name: '封鎖氣閥' }
+    ],
+    [
+      { icon: '🧬', name: '螺旋反應爐' },
+      { icon: '💾', name: '記憶晶體' },
+      { icon: '⚡', name: '雷射光柵' },
+      { icon: '🔐', name: '基因密碼櫃' },
+      { icon: '📡', name: '核心主機' }
+    ],
+    [
+      { icon: '🚆', name: '列車控制台' },
+      { icon: '🔋', name: '高壓動力芯' },
+      { icon: '🚨', name: '月台防爆閘' },
+      { icon: '🪪', name: '指揮通行證' },
+      { icon: '🛤️', name: '軌道轉轍器' }
+    ]
+  ];
+
+  const SECTOR_INTRO_LINES = [
+    '「NOVA，這裡是 RED-IRIS！後方感染體正被雷射柵欄攔截，快點擊房間發光線索破譯密碼！」',
+    '「進入病毒分析室！這區隔離玻璃出現裂痕，點擊病毒全息儀或冷藏架收集解鎖碎片！」',
+    '「抵達基因定序核心！雙股螺旋反應爐還在運轉，收集所有密碼碎片突破核心大門！」',
+    '「最終站——地下列車逃生月台！TYRANT-X 暴君正在逼近，快啟動控制台搭上逃生列車！」'
+  ];
+
   const TIER_CATALOG = [
     { min: 8, name: '幽靈級首席研究員', icon: '👑' },
     { min: 6, name: '阿爾法鎮壓隊長', icon: '🛡️' },
@@ -235,6 +273,7 @@
     doorPlan: [3, 3, 3, 3],
     doorIndex: 0,
     qInDoor: 0,
+    doorStartGlobal: 0,
     globalIndex: 0,
     correctCount: 0,
     alertCount: 0,
@@ -473,26 +512,36 @@
     }, dur);
   }
 
+  function setRadioStory(text) {
+    const r = el('radioStoryText');
+    if (r) r.textContent = text;
+  }
+
   function updateECG() {
     const mod = el('ecgModule');
     const txt = el('ecgStatusText');
     const dot = el('vpLiveDot');
+    const dist = el('zombieDistBadge');
     mod.classList.remove('status-fine', 'status-caution', 'status-danger');
     dot.classList.remove('caution', 'danger');
+    if (dist) dist.classList.remove('dist-fine', 'dist-caution', 'dist-danger');
 
     if (state.ecgLevel <= 0) {
       mod.classList.add('status-fine');
       txt.textContent = 'FINE';
+      if (dist) { dist.classList.add('dist-fine'); dist.textContent = '🧟 18m'; }
       renderer?.setECGState('fine');
     } else if (state.ecgLevel === 1) {
       mod.classList.add('status-caution');
       dot.classList.add('caution');
       txt.textContent = 'CAUTION';
+      if (dist) { dist.classList.add('dist-caution'); dist.textContent = '🧟 10m'; }
       renderer?.setECGState('caution');
     } else {
       mod.classList.add('status-danger');
       dot.classList.add('danger');
       txt.textContent = 'DANGER';
+      if (dist) { dist.classList.add('dist-danger'); dist.textContent = '🧟 3m!'; }
       renderer?.setECGState('danger');
     }
   }
@@ -510,16 +559,20 @@
   function setupDoorFragments() {
     const needed = state.doorPlan[state.doorIndex] || 3;
     const isKeypad = SECTORS[state.doorIndex]?.lockType === 'keypad';
+    const cluePool = SECTOR_CLUES[state.doorIndex] || SECTOR_CLUES[0];
     const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
-    state.fragmentCodes = Array.from({ length: needed }, () => {
+    state.fragmentCodes = Array.from({ length: needed }, (_, idx) => {
       const d = Math.floor(Math.random() * 9) + 1;
       const tail = isKeypad
         ? String(Math.floor(Math.random() * 9) + 1)
         : letters[Math.floor(Math.random() * letters.length)];
+      const clue = cluePool[idx % cluePool.length];
       return {
         code: isKeypad ? `${d}` : `${d}${tail}`,
         digit: d,
-        status: 'locked'
+        status: 'locked',
+        clueIcon: clue.icon,
+        clueName: clue.name
       };
     });
     renderLockConsole();
@@ -550,7 +603,39 @@
       slotsEl.appendChild(slot);
     });
 
-    renderer?.setFragments(state.fragmentCodes);
+    // Clue selector pills next to RED-IRIS radio
+    const pillsEl = el('cluePillsBar');
+    if (pillsEl) {
+      pillsEl.innerHTML = '';
+      state.fragmentCodes.forEach((frag, idx) => {
+        const pill = document.createElement('button');
+        pill.type = 'button';
+        const isCurrent = idx === state.qInDoor && frag.status === 'locked';
+        pill.className = `clue-pill ${isCurrent ? 'active' : ''} ${frag.status !== 'locked' ? frag.status : ''}`;
+        pill.textContent = frag.status === 'unlocked'
+          ? `✅ ${frag.clueName}`
+          : (frag.status === 'patched' ? `⚡ ${frag.clueName}` : `${frag.clueIcon} ${frag.clueName}`);
+        pill.disabled = frag.status !== 'locked' || state.lockedInput || state.phase !== 'play';
+        pill.addEventListener('click', () => selectClueInDoor(idx));
+        pillsEl.appendChild(pill);
+      });
+    }
+
+    renderer?.setClueNodes(state.fragmentCodes, state.qInDoor);
+  }
+
+  function selectClueInDoor(idx) {
+    if (state.phase !== 'play' || state.lockedInput || state.paused) return;
+    if (!state.fragmentCodes[idx] || state.fragmentCodes[idx].status !== 'locked') return;
+    if (idx === state.qInDoor) return;
+    sfx.unlock();
+    sfx.playClick();
+    state.qInDoor = idx;
+    state.globalIndex = state.doorStartGlobal + idx;
+    const clue = state.fragmentCodes[idx];
+    setRadioStory(`「已切換目標至【${clue.clueIcon} ${clue.clueName}】，掃描完成！請破譯機密題目。」`);
+    renderLockConsole();
+    renderQuestion();
   }
 
   function updateClearanceBadge() {
@@ -616,6 +701,7 @@
     state.questions = pool.slice(0, desiredCount).map(shuffleQuestionOptions);
     state.doorPlan = computeDoorPlan(desiredCount);
     state.doorIndex = 0;
+    state.doorStartGlobal = 0;
     state.qInDoor = 0;
     state.globalIndex = 0;
     state.correctCount = 0;
@@ -639,11 +725,13 @@
 
     renderer?.setPaused(false);
     renderer?.setSector(0);
+    renderer?.preloadOtherSectors();
     renderer?.startLoop();
 
     setupDoorFragments();
     updateECG();
     updateClearanceBadge();
+    setRadioStory(SECTOR_INTRO_LINES[0]);
     renderQuestion();
     showBanner(`🚪 進入 SECTOR 01 · ${SECTORS[0].name}`, 'normal', 2200);
   }
@@ -664,11 +752,17 @@
     const totStr = String(total).padStart(2, '0');
 
     el('qProgressBadge').textContent = `📄 ${curStr} / ${totStr} 題`;
-    el('qFileId').textContent = `FILE #${curStr} // ${currentUnitTitle}`;
+    const activeClue = state.fragmentCodes[state.qInDoor];
+    el('qFileId').textContent = activeClue
+      ? `${activeClue.clueIcon} ${activeClue.clueName} // ${currentUnitTitle}`
+      : `FILE #${curStr} // ${currentUnitTitle}`;
     el('qDiffBadge').textContent = q.difficulty || '標準';
     el('questionText').textContent = q.question;
     updateClearanceBadge();
 
+    if (document.activeElement && document.activeElement.classList?.contains('option-btn')) {
+      document.activeElement.blur();
+    }
     const grid = el('optionsGrid');
     grid.innerHTML = '';
     q.options.forEach((optText, idx) => {
@@ -716,6 +810,7 @@
     });
 
     showBanner('🔬 藍光抗體掃描完成：已排除 2 個干擾選項！', 'normal', 2000);
+    setRadioStory('「藍光抗體掃描儀發射完畢！已幫你排除 2 個偽裝干擾選項，從剩下 2 項找出正解！」');
     updateScannerUI();
   }
 
@@ -742,21 +837,26 @@
           state.serumProgress = 0;
           state.ecgLevel = Math.max(0, state.ecgLevel - 1);
           sfx.playHeal();
+          renderer?.triggerHealShield();
           updateECG();
           showBanner('💉 抗體穩定血清注入！防爆門警戒降低一級', 'heal', 2200);
+          setRadioStory('「太神了！連續 3 題破譯成功，抗體防護罩將喪屍群全部震退，防線穩定一級！」');
         } else {
           sfx.playCorrect(state.streak);
+          renderer?.triggerCorrectPulse();
+          setRadioStory(`「命中要害！抗體脈衝成功擊退感染體，繼續破譯下一個線索！」`);
         }
       } else {
         state.serumProgress = 0;
         sfx.playCorrect(state.streak);
+        renderer?.triggerCorrectPulse();
+        setRadioStory(`「漂亮解碼！密碼碎片已充能防爆門鎖栓，繼續前進！」`);
       }
 
-      renderer?.triggerCorrectPulse();
       updateClearanceBadge();
       renderLockConsole();
 
-      setTimeout(() => advanceAfterQuestion(), 620);
+      setTimeout(() => advanceAfterQuestion(), 680);
     } else {
       btnEl.classList.add('wrong');
       if (buttons[q.answer]) buttons[q.answer].classList.add('correct');
@@ -789,6 +889,7 @@
       document.body.classList.add('shake-screen');
       setTimeout(() => document.body.classList.remove('shake-screen'), 470);
       showBanner('⚠️ 喪屍撞擊防爆門！請覆寫漏洞修復報告', 'alert', 2200);
+      setRadioStory('「糟糕！雷射柵欄被感染體突破逼近！立刻閱讀【緊急漏洞修復報告】並電弧加固！」');
 
       setTimeout(() => {
         if (state.finished) return;
@@ -805,13 +906,14 @@
 
   function advanceAfterQuestion() {
     if (state.finished) return;
-    state.qInDoor += 1;
-    state.globalIndex += 1;
-
-    const needed = state.doorPlan[state.doorIndex] || 1;
-    if (state.qInDoor >= needed) {
+    const nextLocal = state.fragmentCodes.findIndex((f) => f.status === 'locked');
+    if (nextLocal === -1) {
+      setRadioStory('「本區密碼碎片已全數集齊！後方喪屍快到了，立刻親手解開防爆門！」');
       openDoorUnlockGame(state.doorIndex);
     } else {
+      state.qInDoor = nextLocal;
+      state.globalIndex = state.doorStartGlobal + nextLocal;
+      renderLockConsole();
       renderQuestion();
     }
   }
@@ -840,17 +942,25 @@
       }
       el('unlockModal').classList.remove('active');
 
+      // 先在舞台播放 NOVA 衝刺衝進防爆門（或逃生列車）的動態動畫，再接雙開門轉場！
       if (isFinalDoor) {
-        playDoorTransition(3, () => finishGame());
+        setRadioStory('「最終氣閘開啟！NOVA 快衝上地下磁浮逃生列車！！」');
+        renderer?.playEscapeSprint(() => playDoorTransition(3, () => finishGame()));
       } else {
         const nextIdx = doorIdx + 1;
-        playDoorTransition(nextIdx, () => {
-          state.doorIndex = nextIdx;
-          state.qInDoor = 0;
-          renderer?.setSector(nextIdx);
-          setupDoorFragments();
-          renderQuestion();
-          showBanner(`🚪 進入 ${SECTORS[nextIdx].code} · ${SECTORS[nextIdx].name}`, 'normal', 2200);
+        setRadioStory(`「防爆門打開了！快衝進 ${SECTORS[nextIdx].name}，甩開喪屍群！」`);
+        renderer?.playEscapeSprint(() => {
+          playDoorTransition(nextIdx, () => {
+            state.doorStartGlobal += state.doorPlan[state.doorIndex] || 0;
+            state.doorIndex = nextIdx;
+            state.qInDoor = 0;
+            state.globalIndex = state.doorStartGlobal;
+            renderer?.setSector(nextIdx);
+            setupDoorFragments();
+            setRadioStory(SECTOR_INTRO_LINES[nextIdx] || SECTOR_INTRO_LINES[0]);
+            renderQuestion();
+            showBanner(`🚪 進入 ${SECTORS[nextIdx].code} · ${SECTORS[nextIdx].name}`, 'normal', 2200);
+          });
         });
       }
     };
@@ -1397,7 +1507,9 @@
   });
 
   window.addEventListener('DOMContentLoaded', async () => {
-    renderer = new window.BioHiveRenderer(el('hiveCanvas'));
+    renderer = new window.BioHiveRenderer(el('hiveCanvas'), {
+      onSelectHotspot: (idx) => selectClueInDoor(idx)
+    });
     bindEvents();
     await loadManifestUnits();
     syncCountControlsUI();
