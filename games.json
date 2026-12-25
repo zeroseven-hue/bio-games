@@ -168,5 +168,22 @@
     "btnText": "🚀 進入演化培養皿",
     "btnColor": "#16a34a",
     "url": "bio-suika/index.html"
+  },
+  {
+    "id": "gene_rhythm",
+    "title": "基因節奏大師：雙股螺旋電音舞台",
+    "category": "shared",
+    "badgeText": "V1.0 全新登場",
+    "badgeColor": "#4338ca",
+    "icon": "🎹",
+    "description": "清透冰川 3D 琉璃全息音軌 × 循環節拍晶鑽音符！抓拍敲擊拿 PERFECT、搶拍發動音速俯衝，五段進化音核主宰，連對 3 題引爆狂熱演奏潮！",
+    "tags": [
+      "🎹 3D 全息音軌",
+      "⚡ 循環節拍零逼迫",
+      "🧬 五段音核進化"
+    ],
+    "btnText": "🚀 進入電音舞台",
+    "btnColor": "#4338ca",
+    "url": "gene-rhythm/index.html"
   }
 ]
