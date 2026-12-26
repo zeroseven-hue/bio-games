@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>血管極速衝刺：微觀奈米大作戰</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🫀</text></svg>" />
-  <link rel="stylesheet" href="style.css?v=dash3" />
+  <link rel="stylesheet" href="style.css?v=dash5" />
   <script>window.BGS_THEME = 'scifi'; window.BGS_GAME_ICON = '🫀';</script>
 </head>
 <body class="dash-body">
@@ -77,7 +77,7 @@
           </div>
           <div class="stat-chip stat-combo" aria-label="答題連擊">
             <span class="stat-k">🔥 連擊</span>
-            <span class="stat-v" id="comboDisplay">×0</span>
+            <span class="stat-v" id="comboDisplay">×0</span><span id="comboTrack" aria-hidden="true"><i></i><i></i><i></i></span>
           </div>
           <div class="stat-chip stat-atp" aria-label="ATP 晶核數">
             <span class="stat-k">⚡ ATP</span>
@@ -172,11 +172,11 @@
   <div id="briefingModal" class="dash-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="briefingTitle">
     <div class="dash-modal-card briefing-card">
       <div class="briefing-hero">
-        <img src="art/biodash-emblem.webp?v=dash1" alt="微觀奈米艇徽章" class="briefing-emblem" width="88" height="88" />
+        <span class="hangar-ship" aria-hidden="true"></span>
         <div>
-          <div class="modal-eyebrow">BIO-DASH / 01 • LUMEN RUNNER</div>
-          <h2 id="briefingTitle" class="modal-title">血管極速衝刺：<span>微觀奈米大作戰</span></h2>
-          <p class="modal-sub">駕駛你的奈米紅血球穿梭主動脈、肺泡微血管與靜脈瓣膜，衝破正確基因閘門，連擊進化超頻王艦！</p>
+          <div class="modal-eyebrow">BIO DASH　 /　 主動脈任務</div>
+          <h2 id="briefingTitle" class="modal-title">血管極速衝刺<span>微觀奈米大作戰</span></h2>
+          <p class="modal-sub">首個挑戰　連對 3 題，啟動黃金血漿狂熱潮！</p>
         </div>
       </div>
 
@@ -191,18 +191,18 @@
       <div class="guide-steps">
         <div class="guide-step">
           <div class="step-num">1</div>
-          <h3>鎖定閘門一鍵衝破</h3>
-          <p>閘門自帶「差異關鍵字」提示，點下方選項卡或隧道閘門，立即點燃氮氣全速衝破！</p>
+          <h3>看題目，選閘門</h3>
+          <p>點閘門或下方選項就會作答。前 8 秒答對還能加分！</p>
         </div>
         <div class="guide-step">
           <div class="step-num">2</div>
           <h3>換道吸取 ATP 晶核</h3>
-          <p>作答前可滑動、按 ←/→ 換道或直點漂浮晶核收集 ⚡ATP 與 🛡️血小板護盾。</p>
+          <p>滑動或按 ← → 換道，也能直接點晶核，收集 ATP 和護盾。</p>
         </div>
         <div class="guide-step">
           <div class="step-num">3</div>
-          <h3>狂熱潮與超頻武裝</h3>
-          <p>連對 3 題開啟黃金血漿狂熱衝刺潮並抽超頻武裝；前 8 秒答對另享疾風超頻加分！</p>
+          <h3>連對 3 題開狂熱</h3>
+          <p>衝進黃金航道，收集更多晶核，再挑一件超頻武裝。</p>
         </div>
       </div>
 
@@ -211,14 +211,14 @@
         <div class="setup-title">🫀 選擇出擊艦體</div>
         <div class="chassis-grid" id="chassisGroup">
           <button type="button" class="chassis-card active" data-chassis="rbc">
-            <span class="chassis-icon">🩸</span>
+            <span class="chassis-icon" aria-hidden="true"></span>
             <div>
               <strong>血紅素裝甲艇</strong>
               <small>初始護盾 +1 層（共 4 層），抗撞穩健衝關首選</small>
             </div>
           </button>
           <button type="button" class="chassis-card" data-chassis="nano">
-            <span class="chassis-icon">🤖</span>
+            <span class="chassis-icon" aria-hidden="true"></span>
             <div>
               <strong>奈米醫療戰機</strong>
               <small>廣域 ATP 磁吸＋疾風衝破加分 +15%，衝榜神器</small>
@@ -270,7 +270,7 @@
 
       <div class="modal-actions-row">
         <button type="button" id="btnCloseBriefing" class="btn-dash btn-dash-ghost hidden">返回隧道</button>
-        <button type="button" id="btnLaunchGame" class="btn-dash btn-dash-primary">🫀 啟動引擎・衝入主動脈！</button>
+        <button type="button" id="btnLaunchGame" class="btn-dash btn-dash-primary">啟動引擎　衝入主動脈  〉〉</button>
       </div>
     </div>
   </div>
@@ -377,8 +377,8 @@
   <!-- 大廳一標準身分登入 / 教師預覽 / 三階段結算中介外殼 -->
   <script src="../score-submit-modal.js?v=20261225_v5"></script>
   <!-- 60fps HiDPI 3D 流光血管與五段進化艦體渲染引擎 -->
-  <script src="renderer.js?v=dash3"></script>
+  <script src="renderer.js?v=dash5"></script>
   <!-- 共用題庫與遊戲主流程引擎 -->
-  <script src="game.js?v=dash3"></script>
+  <script src="game.js?v=dash5"></script>
 </body>
 </html>

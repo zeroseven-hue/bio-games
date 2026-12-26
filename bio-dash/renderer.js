@@ -132,10 +132,14 @@
       this.speedLines = [];
 
       // 背景插畫 WebP
+      this.fleet = new Image();
+      this.fleet.src = 'art/fleet.webp';
+      this.reduceFX = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      this.evolvedAt = -2;
       this.bgImage = new Image();
       this.bgLoaded = false;
       this.bgImage.onload = () => { this.bgLoaded = true; };
-      this.bgImage.src = 'art/vascular-stage-bg.webp?v=dash1';
+      this.bgImage.src = 'art/artery.webp';
 
       this._initAmbient();
       this.resize();
@@ -259,7 +263,10 @@
 
     setCraftState({ chassis, tier, hasShield, hasMagnet, dizzy }) {
       if (chassis) this.chassis = chassis;
-      if (typeof tier === 'number') this.tier = tier;
+      if (typeof tier === 'number') {
+        if (tier > this.tier) this.evolvedAt = this.time;
+        this.tier = tier;
+      }
       if (typeof hasShield === 'boolean') this.hasShield = hasShield;
       if (typeof hasMagnet === 'boolean') this.hasMagnet = hasMagnet;
       if (dizzy) this.dizzyTimer = 1.6;
@@ -628,7 +635,7 @@
 
       if (this.bgLoaded) {
         ctx.save();
-        ctx.globalAlpha = 0.56;
+        ctx.globalAlpha = this.feverMode ? 0.57 : (biome.style === 'vein' || biome.style === 'capillary' ? 0.54 : 0.98);
         const imgAspect = this.bgImage.width / Math.max(1, this.bgImage.height);
         const boxAspect = w / Math.max(1, h);
         let dw = w + 60, dh = h + 40, dx = -30, dy = -20;
@@ -637,7 +644,7 @@
           dx = (w - dw) * 0.5;
         } else {
           dh = dw / imgAspect;
-          dy = (h - dh) * 0.5;
+          dy = Math.min(-12, Math.max(h - dh + 12, vp.y - dh * 0.445));
         }
         ctx.drawImage(this.bgImage, dx, dy, dw, dh);
         ctx.restore();
@@ -730,7 +737,7 @@
 
     _drawTunnelRings(biome, vp, w, h) {
       const ctx = this.ctx;
-      const ringCount = 12;
+      const ringCount = 8;
       const heartbeat = 1 + Math.sin(this.time * 4.8) * 0.024;
       for (let i = 0; i < ringCount; i++) {
         const z = ((i / ringCount) + this.tunnelOffset) % 1;
@@ -740,7 +747,7 @@
 
         ctx.beginPath();
         ctx.ellipse(vp.x, vp.y + persp * 52, rx, ry, 0, 0, Math.PI * 2);
-        const alpha = 0.08 + z * 0.28;
+        const alpha = 0.015 + z * 0.065;
         ctx.strokeStyle = this.feverMode
           ? `hsla(${(this.time * 160 + i * 28) % 360}, 90%, 50%, ${alpha + 0.08})`
           : `rgba(${biome.ringRgb}, ${alpha})`;
@@ -779,9 +786,15 @@
           ctx.arc(0, 0, r * 0.72, 0, Math.PI * 2);
           ctx.fill();
         } else {
-          ctx.fillStyle = biome.cellColor;
+          const cell = ctx.createRadialGradient(0, 0, 0, 0, 0, r);
+          cell.addColorStop(0, '#6e0928');
+          cell.addColorStop(0.55, biome.cellColor);
+          cell.addColorStop(0.8, '#ff7678');
+          cell.addColorStop(1, '#9c002c');
+          ctx.scale(1,0.66);
+          ctx.fillStyle = cell;
           ctx.beginPath();
-          ctx.ellipse(0, 0, r, r * 0.64, 0, 0, Math.PI * 2);
+          ctx.ellipse(0, 0, r, r, 0, 0, Math.PI * 2);
           ctx.fill();
           ctx.fillStyle = 'rgba(255,255,255,0.42)';
           ctx.beginPath();
@@ -812,18 +825,23 @@
     _drawLanes() {
       const ctx = this.ctx;
       const yFar = this._yAtZ(0.08);
-      const yNear = this._yAtZ(1.0);
+      const yNear = this.height + 16;
+      const extend = (yNear - yFar) / Math.max(1, this._yAtZ(1) - yFar);
+      const nearX = lane => {
+        const far = this._laneXAtZ(lane, 0.08);
+        return far + (this._laneXAtZ(lane, 1) - far) * extend;
+      };
 
       // 整體清透玻璃跑道底座
       const baseGrad = ctx.createLinearGradient(0, yFar, 0, yNear);
-      baseGrad.addColorStop(0, 'rgba(255,255,255,0.12)');
-      baseGrad.addColorStop(1, 'rgba(255,255,255,0.68)');
+      baseGrad.addColorStop(0, 'rgba(36,9,49,0.40)');
+      baseGrad.addColorStop(1, 'rgba(6,16,51,0.82)');
       ctx.fillStyle = baseGrad;
       ctx.beginPath();
       ctx.moveTo(this._laneXAtZ(-0.5, 0.08), yFar);
       ctx.lineTo(this._laneXAtZ(3.5, 0.08), yFar);
-      ctx.lineTo(this._laneXAtZ(3.5, 1.0), yNear);
-      ctx.lineTo(this._laneXAtZ(-0.5, 1.0), yNear);
+      ctx.lineTo(nearX(3.5), yNear);
+      ctx.lineTo(nearX(-0.5), yNear);
       ctx.closePath();
       ctx.fill();
 
@@ -836,18 +854,51 @@
       ctx.beginPath();
       ctx.moveTo(this._laneXAtZ(this.lane - 0.48, 0.08), yFar);
       ctx.lineTo(this._laneXAtZ(this.lane + 0.48, 0.08), yFar);
-      ctx.lineTo(this._laneXAtZ(this.lane + 0.48, 1.0), yNear);
-      ctx.lineTo(this._laneXAtZ(this.lane - 0.48, 1.0), yNear);
+      ctx.lineTo(nearX(this.lane + 0.48), yNear);
+      ctx.lineTo(nearX(this.lane - 0.48), yNear);
       ctx.closePath();
       ctx.fill();
+
+      // 鎖定航道的導航箭頭
+      ctx.save();
+      ctx.strokeStyle = '#dcfcff';
+      ctx.shadowColor = '#00ceff';
+      ctx.shadowBlur = 6;
+      for (const z of [0.48, 0.55, 0.62]) {
+        const x = this._laneXAtZ(this.lane, z), y = this._yAtZ(z);
+        ctx.globalAlpha = 0.82 - z * 0.5;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(x - 24*z, y + 9*z);
+        ctx.lineTo(x, y);
+        ctx.lineTo(x + 24*z, y + 9*z);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // 流動光軌
+      ctx.save();
+      ctx.shadowBlur = 8;
+      ctx.shadowColor = this.feverMode ? '#ffb800' : '#00caff';
+      ctx.strokeStyle = this.feverMode ? '#fff3a3' : '#70efff';
+      ctx.lineWidth = 4;
+      ctx.setLineDash([20, 54]);
+      ctx.lineDashOffset = this.reduceFX ? 0 : -this.time * (this.committing ? 480 : 105);
+      for (const edge of [-0.5, 0.5, 1.5, 2.5, 3.5]) {
+        ctx.beginPath();
+        ctx.moveTo(this._laneXAtZ(edge, 0.08), yFar);
+        ctx.lineTo(nearX(edge), yNear);
+        ctx.stroke();
+      }
+      ctx.restore();
 
       // 分隔導光線
       for (let i = 0; i <= 4; i++) {
         const edge = i - 0.5;
         ctx.beginPath();
         ctx.moveTo(this._laneXAtZ(edge, 0.08), yFar);
-        ctx.lineTo(this._laneXAtZ(edge, 1.0), yNear);
-        ctx.strokeStyle = this.feverMode ? 'rgba(217, 119, 6, 0.55)' : 'rgba(2, 132, 199, 0.34)';
+        ctx.lineTo(nearX(edge), yNear);
+        ctx.strokeStyle = this.feverMode ? 'rgba(217, 119, 6, 0.55)' : 'rgba(170, 240, 255, 0.65)';
         ctx.lineWidth = (i === this.lane || i === this.lane + 1) ? 3 : 1.6;
         ctx.stroke();
       }
@@ -870,14 +921,38 @@
       ctx.shadowColor = stroke;
       ctx.shadowBlur = 12;
       ctx.beginPath();
-      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      if (isShield) {
+        ctx.arc(0, 0, r, 0, Math.PI * 2);
+      } else {
+        const gem = ctx.createLinearGradient(-r,-r,r,r);
+        gem.addColorStop(0,'#fffed2');
+        gem.addColorStop(0.44,'#ffdf4a');
+        gem.addColorStop(0.46,'#f88b08');
+        gem.addColorStop(1,'#c43b07');
+        ctx.fillStyle = gem;
+        ctx.strokeStyle = '#fff5b4';
+        ctx.shadowColor = '#ffae00';
+        ctx.moveTo(0,-1.2*r);
+        for (const [u,v] of [[.87,-.48],[.87,.48],[0,1.2],[-.87,.48],[-.87,-.48]]) ctx.lineTo(u*r,v*r);
+        ctx.closePath();
+      }
       ctx.fill();
       ctx.stroke();
       ctx.shadowBlur = 0;
       ctx.font = `${Math.max(11, Math.floor(r * 1.15))}px sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(isShield ? '🛡️' : '⚡', 0, 1);
+      if (isShield) ctx.fillText('🛡️', 0, 1);
+      else {
+        ctx.scale(r,r);
+        ctx.fillStyle='#fff';
+        ctx.strokeStyle='#ab4800';
+        ctx.lineWidth=.07;
+        ctx.beginPath();
+        ctx.moveTo(.23,-.76);ctx.lineTo(-.46,.12);ctx.lineTo(-.06,.12);
+        ctx.lineTo(-.23,.76);ctx.lineTo(.46,-.12);ctx.lineTo(.06,-.12);
+        ctx.closePath();ctx.stroke();ctx.fill();
+      }
       ctx.restore();
     }
 
@@ -889,7 +964,7 @@
       const laneSpacing = Math.max(48, this._laneXAtZ(1, z) - this._laneXAtZ(0, z));
       const gateW = Math.min(laneSpacing * 0.88, Math.max(48, 192 * (0.48 + 0.52 * persp)));
       const gateH = Math.max(46, Math.min(this.height * 0.31, 96) * (0.56 + 0.44 * persp));
-      const alpha = Math.min(1, 0.7 + z * 0.5);
+      const alpha = 1;
 
       for (let i = 0; i < 4; i++) {
         const cx = this._laneXAtZ(i, z);
@@ -901,6 +976,23 @@
         ctx.globalAlpha = alpha;
         ctx.translate(cx, y - gateH * 0.5);
 
+        // 閘門外框與定位燈
+        ctx.save();
+        ctx.scale(gateW, gateH);
+        ctx.strokeStyle = selected ? '#fff' : pal.main;
+        ctx.lineWidth = .028;
+        ctx.shadowBlur = 9;
+        ctx.shadowColor = pal.main;
+        for (const side of [-1,1]) {
+          ctx.beginPath();
+          ctx.moveTo(side*.36,-.56);
+          ctx.lineTo(side*.47,-.56);
+          ctx.lineTo(side*.54,-.42);
+          ctx.lineTo(side*.54,.54);
+          ctx.lineTo(side*.36,.54);
+          ctx.stroke();
+        }
+        ctx.restore();
         // 底座光影
         ctx.fillStyle = selected ? pal.glow : 'rgba(15, 23, 42, 0.12)';
         ctx.beginPath();
@@ -988,6 +1080,62 @@
         ctx.fill();
       }
 
+      const id = this.tier === 1 ? Number(this.chassis !== 'rbc') : this.tier;
+      const size = Math.min(108 + id * 4, this.width * .16, this.height * .32);
+      const age = this.time - this.evolvedAt;
+      if (!this.reduceFX && age < .82) {
+        ctx.save();
+        ctx.globalAlpha = 1 - age / .82;
+        ctx.strokeStyle = '#ffec8a';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.ellipse(0,0,size*(.4+age),size*(.3+age*.48),0,0,Math.PI*2);
+        ctx.stroke();
+        ctx.restore();
+      }
+      if (this.fleet.naturalWidth) {
+        ctx.save();
+        ctx.scale(size/100, size/100);
+        const exhaust = [11,10,17,13,11,14][id];
+        const length = this.committing || this.feverMode ? 58 : 31;
+        const jet = ctx.createLinearGradient(0,21,0,21+length);
+        jet.addColorStop(0,'#fff');
+        jet.addColorStop(.3,this.feverMode ? '#ffed79' : '#42ffff');
+        jet.addColorStop(1,'transparent');
+        ctx.fillStyle = jet;
+        for (const x of [-exhaust,exhaust]) {
+          ctx.beginPath();
+          ctx.moveTo(x-6,21);ctx.lineTo(x+6,21);ctx.lineTo(x,21+length);ctx.fill();
+        }
+        ctx.drawImage(this.fleet, (id%2)*320, Math.floor(id/2)*300, 320,300,-50,-46,100,84);
+        ctx.restore();
+      } else {
+        this._drawFallbackCraft(ctx);
+      }
+
+      // 護盾泡泡
+      if (this.hasShield) {
+        ctx.strokeStyle = 'rgba(89, 239, 255, 0.78)';
+        ctx.fillStyle = 'rgba(186, 230, 253, 0.045)';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.arc(0, 0, size * .49, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // 暈眩火花（未擋下撞閘後短暫顯示）
+      if (this.dizzyTimer > 0) {
+        ctx.font = '15px sans-serif';
+        ctx.textAlign = 'center';
+        const sx = Math.cos(this.time * 12) * 18;
+        ctx.fillText('💫', sx, -26);
+      }
+
+      ctx.restore();
+    }
+
+    _drawFallbackCraft(ctx) {
       // 離子噴射焰
       const flameLen = (this.committing || this.feverMode) ? 38 : 20;
       const fGrad = ctx.createLinearGradient(0, 12, 0, 12 + flameLen);
@@ -1012,6 +1160,28 @@
         ctx.beginPath();
         ctx.moveTo(22, -2); ctx.lineTo(42, 10); ctx.lineTo(24, 14); ctx.closePath();
         ctx.fill(); ctx.stroke();
+      }
+
+      // 雙渦輪推進器
+      for (const side of [-1, 1]) {
+        ctx.save();
+        ctx.translate(side * 24, 5);
+        ctx.rotate(-side * 0.19);
+        const metal = ctx.createLinearGradient(-7,0,7,0);
+        metal.addColorStop(0,'#174573');
+        metal.addColorStop(0.42,'#fff');
+        metal.addColorStop(1,'#4788b3');
+        ctx.fillStyle = metal;
+        this._roundRect(ctx,-7,-12,14,24,6);
+        ctx.fill();
+        ctx.fillStyle = '#04284c';
+        ctx.beginPath(); ctx.ellipse(0,9,7,5,0,0,Math.PI*2); ctx.fill();
+        ctx.shadowColor = this.feverMode ? '#ffad00' : '#00dfff';
+        ctx.shadowBlur = 9;
+        ctx.fillStyle = this.feverMode ? '#fff69c' : '#8fffff';
+        ctx.beginPath(); ctx.ellipse(0,10,5,3,0,0,Math.PI*2); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(-4,11); ctx.lineTo(0,11+flameLen*0.76); ctx.lineTo(4,11); ctx.fill();
+        ctx.restore();
       }
 
       // 主艦體繪製
@@ -1070,33 +1240,6 @@
         ctx.fill();
       }
 
-      // 護盾泡泡
-      if (this.hasShield) {
-        ctx.strokeStyle = 'rgba(2, 132, 199, 0.8)';
-        ctx.fillStyle = 'rgba(186, 230, 253, 0.24)';
-        ctx.lineWidth = 2.4;
-        ctx.beginPath();
-        ctx.arc(0, 0, 38, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-      }
-
-      // 聖光王艦皇冠 (Lv.5)
-      if (this.tier >= 5) {
-        ctx.font = '18px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText('👑', 0, -28);
-      }
-
-      // 暈眩火花（未擋下撞閘後短暫顯示）
-      if (this.dizzyTimer > 0) {
-        ctx.font = '15px sans-serif';
-        ctx.textAlign = 'center';
-        const sx = Math.cos(this.time * 12) * 18;
-        ctx.fillText('💫', sx, -26);
-      }
-
-      ctx.restore();
     }
 
     _roundRect(ctx, x, y, w, h, r) {

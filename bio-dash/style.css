@@ -1551,3 +1551,107 @@ body.has-preview-banner .app-shell {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* BIO DASH • 主動脈駕駛艙 */
+body.dash-body {background:radial-gradient(ellipse at 50% 40%,#185278,#08182f 82%)}
+#briefingModal {background:linear-gradient(115deg,#07182bf7,#141435cc),url(art/artery.webp) center/cover}
+#briefingModal .briefing-card {width:min(854px,100%);background:#ecf5ff;border:1px solid #8be6ff;box-shadow:0 20px 80px #020c26aa;padding:12px 16px}
+#briefingModal .briefing-hero {
+ position:relative;isolation:isolate;overflow:hidden;margin:-12px -16px 10px;padding:18px 23px;min-height:138px;
+ background:linear-gradient(100deg,#07182f 14%,#0b2042ed 39%,#44143b22 84%),url(art/artery.webp) center/cover;
+ border-bottom:3px solid #27d5ed
+}
+.briefing-hero .briefing-emblem {position:absolute;right:7%;width:120px;height:120px;border-radius:50%;transform:rotate(-12deg);border:4px solid #fff;box-shadow:0 0 0 6px #2ceaff66,0 0 0 16px #f6feff27,0 8px 30px #16092a88}
+.briefing-hero .modal-title {font-size:clamp(26px,3.6vw,40px);color:white;font-style:italic;letter-spacing:1px;margin:3px 0}
+#briefingTitle span {display:inline-block;margin-left:14px;font-size:.53em;color:#ffb9bc}
+.briefing-hero .modal-eyebrow {color:#74ecff;letter-spacing:3px}
+.briefing-hero .modal-sub {color:#ffe69c;font-size:15px;font-weight:800}
+#briefingModal .guide-step {background:white;border:none;border-top:3px solid #24abc9;padding:9px 10px}
+#briefingModal .guide-step:nth-child(2){border-color:#7264e7}
+#briefingModal .guide-step:last-child{border-color:#efa229}
+.guide-step .step-num {float:left;margin:0 8px 4px 0}
+#briefingModal .guide-step p {clear:both;color:#394e6a;font-size:13px}
+#briefingModal .evo-pill {background:#122b4c;color:#fff;border:0}
+#briefingModal .evo-pill strong {color:white}
+#briefingModal .evo-pill small {color:#bce4ff}
+#briefingModal .evo-gold {background:linear-gradient(125deg,#63391c,#a65908)}
+#briefingModal .evo-gold small {color:#fff0ac}
+#briefingModal :is(.chassis-box,.briefing-setup){background:transparent;border:0;padding:0}
+#briefingModal .chassis-card.active {background:#123664;border-color:#0fccea;box-shadow:0 3px 0 #079cb8}
+#briefingModal .active strong {color:white}
+#briefingModal .active small {color:#cdf5ff}
+#btnLaunchGame,#explanationModal .btn-dash-primary {background:linear-gradient(106deg,#c42352,#ed3048 56%,#f95529);box-shadow:inset 0 -4px #99173788,0 5px 12px #d22a4133;font-size:18px;letter-spacing:1px}
+#appShell .hud-header {background:#edf6ff;border:0}
+#appShell .question-deck {border:0;border-left:6px solid #2cd6fa}
+#appShell .arena-card {background:#111f39;border:1px solid #5bcbe4;padding:3px}
+#appShell .stage-hint-tag {background:#071d37dd;color:#fff;border:1px solid #94dfff80}
+#appShell .opt-btn {min-height:58px;border-bottom-width:5px}
+#appShell .opt-text {font-size:clamp(16px,1.45vw,21px)}
+#appShell .opt-btn:active {transform:translateY(2px)}
+#comboTrack {display:inline-flex;gap:3px;align-items:center}
+#comboTrack:before {content:'狂熱';font-size:11px;color:#924012}
+#comboTrack i {width:8px;height:13px;transform:skew(-13deg);background:#dad4cb;border-radius:2px}
+#comboTrack[data-fill="1"] i:first-child,#comboTrack[data-fill="2"] i:nth-child(-n+2),#comboTrack[data-fill="3"] i {background:#ff8500;box-shadow:0 0 5px #ffba25}
+#explanationModal .exp-card {border:0;border-top:7px solid #e84960}
+#explanationModal .exp-ans-box strong {font-size:17px}
+@media(min-width:961px){#appShell .progress-pills .pill-progress,#appShell .brand-avatar{display:none}#appShell .hud-row-top{gap:4px}#appShell .brand-title{font-size:13px}}
+@media(max-width:700px){
+ #briefingModal .briefing-hero {padding:14px}
+ .briefing-hero .briefing-emblem {width:62px;height:62px;right:6%;top:21px}
+ #briefingTitle span {display:block;margin:2px 0}
+ .briefing-hero .modal-sub{font-size:13px}
+ .briefing-hero .modal-eyebrow{letter-spacing:1px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .briefing-emblem{animation:dashFloat 4s ease-in-out infinite alternate}
+ #appShell .opt-btn.is-correct,#explanationModal.active .exp-card{animation:dashArrive .26s ease-out}
+}
+@keyframes dashFloat{to{transform:translate(-5px,4px) rotate(-6deg)}}
+@keyframes dashArrive{from{transform:translateY(9px);opacity:.5}}
+
+/* 艦隊圖集：兩欄，每列 300px，底部保留 60px 透明邊界 */
+#briefingModal :is(.hangar-ship,.chassis-icon,.evo-dot){
+ display:block;flex:none;width:var(--ship,52px);height:calc(var(--ship,52px)*.9375);
+ background: url(art/fleet.webp) var(--sx,0%) var(--sy,0%) / 200% 320% no-repeat;
+ border:0;border-radius:0;box-shadow:none;filter:drop-shadow(0 3px 4px #00163680)
+}
+#briefingModal .hangar-ship{
+ --ship:174px;position:absolute;right:10%;top:-3px;transform:rotate(32deg);
+ filter:drop-shadow(0 0 12px #72faff99)
+}
+#briefingModal .briefing-hero{
+ min-height:158px;background:linear-gradient(100deg,#050e26 5%,#101839e6 32%,transparent 76%),url(art/artery.webp) 64% 46%/cover;
+}
+#briefingModal .briefing-card{border-color:#397fa1}
+#briefingModal .evo-strip{margin:-10px -16px 10px;gap:2px;background:#08192e;padding:6px 12px}
+#briefingModal .evo-pill{border-radius:6px;background:radial-gradient(ellipse at 50% 0%,#245476,#0b1c35);gap:0;padding:2px}
+#briefingModal .evo-gold{background:radial-gradient(ellipse at 50% 0%,#996a28,#392031)}
+#briefingModal .evo-gold strong{color:#ffe79a}
+#briefingModal .evo-dot{--ship:55px;animation:none}
+#briefingModal .dot-t2,#briefingModal .dot-t3{--sy:45.4545%}
+#briefingModal .dot-t4,#briefingModal .dot-t5{--sy:90.909%}
+#briefingModal :is(.dot-t3,.dot-t5,[data-chassis=nano] .chassis-icon),
+#briefingModal:has([data-chassis=nano].active) :is(.hangar-ship,.dot-t1){--sx:100%}
+#briefingModal .chassis-card{padding:4px 10px}
+#briefingModal .chassis-icon{--ship:48px}
+#briefingModal .guide-steps{margin-bottom:7px}
+#briefingModal .briefing-card{background:#ecf5ff}
+@media(min-width:760px) and (max-height:800px){
+ #briefingModal .guide-step{padding:6px 8px}
+ #briefingModal .briefing-hero{min-height:132px;padding-block:12px}
+ #briefingModal .hangar-ship{--ship:146px}
+ #briefingModal .speed-row{margin:6px 0}
+}
+@media(max-width:759px){
+ #briefingModal .hangar-ship{--ship:clamp(76px,23vw,128px);right:3%;top:4px}
+ #briefingModal .evo-strip{grid-template-columns:repeat(5,minmax(0,1fr));padding:5px}
+ #briefingModal .evo-dot{--ship:min(12vw,52px)}
+ #briefingModal .evo-pill strong{font-size:11px}
+ #briefingModal .evo-pill small{font-size:10px}
+ #briefingModal .briefing-hero{min-height:125px}
+ #briefingModal .modal-sub{margin-top:12px}
+}
+@media(prefers-reduced-motion:no-preference){
+ #briefingModal .hangar-ship{animation:hangarCruise 3s ease-in-out infinite alternate}
+ @keyframes hangarCruise{to{transform:translate(5px,-4px) rotate(36deg)}}
+}

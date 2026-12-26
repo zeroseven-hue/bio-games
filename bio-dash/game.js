@@ -486,6 +486,7 @@
 
     const shieldStr = state.shields > 0 ? '🛡️'.repeat(Math.min(6, state.shields)) : '⚠️';
     el('shieldsDisplay').textContent = shieldStr;
+    el('comboTrack').dataset.fill = Math.min(3, state.correctSinceFever);
     el('comboDisplay').textContent = `×${state.combo}`;
     el('atpDisplay').textContent = String(state.atpCount);
     el('scoreDisplay').textContent = String(state.score);
