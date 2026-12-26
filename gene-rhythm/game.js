@@ -265,6 +265,80 @@
   const el = (id) => document.getElementById(id);
 
   let renderer = null;
+  const outfits = [
+    ['霓虹原聲','初登舞台','art/dj.webp'],
+    ['萌芽研究員','首次答對生物題','art/leaf.webp'],
+    ['星際巡演','單局答對 3 題','art/orbit.webp'],
+    ['烈焰節拍','一次狂熱擊中 3 拍','art/fire.webp'],
+    ['金冠大師','單局答對 8 題','art/king.webp']
+  ];
+  let wardrobeKey, earnedTimer;
+  let collection = {owned:[0], selected:-1};
+  function saveWardrobe(){
+    if (!wardrobeKey) return;
+    try { localStorage.setItem(wardrobeKey, JSON.stringify(collection)); }
+    catch { wardrobeKey = null; }
+  }
+  function restoreWardrobe(detail){
+    const id = detail.isTeacherPreview ? 'preview' :
+      detail.class && detail.seat != null ? JSON.stringify([detail.class,detail.seat]) : null;
+    wardrobeKey = id && 'gene-rhythm:closet:v1:' + id;
+    collection = {owned:[0], selected:-1};
+    try {
+      const data = wardrobeKey && JSON.parse(localStorage.getItem(wardrobeKey));
+      if (Array.isArray(data?.owned)) {
+        collection.owned = outfits.map((_,i)=>i).filter(i => !i || data.owned.includes(i));
+        if (collection.owned.includes(data.selected)) collection.selected = data.selected;
+      }
+    } catch { wardrobeKey = null; }
+    wearSuit();
+  }
+  function wearSuit(){
+    const {owned,selected} = collection;
+    const index = selected < 0 ? Math.max(...owned) : selected;
+    const src = outfits[index][2];
+    document.querySelectorAll('.brand-avatar,.briefing-emblem,.enzyme-avatar img').forEach(img=>img.src=src);
+    if (renderer) renderer.dj.src = src;
+    document.querySelectorAll('.closetOpen').forEach(b=>b.textContent =
+      '✦　造型收藏　' + owned.length + '/5　·　' + outfits[index][0] + '　›');
+  }
+  function unlockSuit(index){
+    if(collection.owned.includes(index)) return;
+    collection.owned.push(index);
+    saveWardrobe();
+    wearSuit();
+    const notice = el('earned');
+    notice.textContent = '★ 解鎖　' + outfits[index][0];
+    notice.hidden = false;
+    clearTimeout(earnedTimer);
+    earnedTimer = setTimeout(()=>notice.hidden=true,2100);
+  }
+  function drawCloset(){
+    const {owned,selected} = collection;
+    el('saveNote').textContent = wardrobeKey ? '收藏保存在此瀏覽器，換裝不影響成績。' : '本次遊玩期間可換裝，關閉後不保存。';
+    el('suits').replaceChildren();
+    outfits.forEach(([name,rule,src],i)=>{
+      const card = document.createElement('button');
+      card.disabled = !owned.includes(i);
+      card.setAttribute('aria-pressed',String(selected===i));
+      card.innerHTML = '<img alt=""><strong></strong><span></span><small></small>';
+      card.querySelector('img').src=src;
+      card.querySelector('strong').textContent=name;
+      card.querySelector('span').textContent=rule;
+      card.querySelector('small').textContent=card.disabled?'未解鎖':selected===i?'✓ 已穿戴':'★ 穿上';
+      card.onclick=()=>chooseSuit(i);
+      el('suits').append(card);
+    });
+    el('autoSuit').setAttribute('aria-pressed',String(selected<0));
+    el('suitStatus').textContent = selected<0 ? '自動進化中 · 阿六會穿上已解鎖的最高階造型。' : '已固定穿戴「'+outfits[selected][0]+'」，新造型仍會加入收藏。';
+  }
+  function chooseSuit(i){
+    collection.selected=i;
+    saveWardrobe();
+    wearSuit();
+    drawCloset();
+    (i<0 ? el('autoSuit') : el('suits').children[i]).focus();
+  }
   let manifestUnits = [];
   let currentUnitFile = urlUnit || 'FAST_DEFAULT';
   let currentUnitTitle = '精選快問快答';
@@ -551,7 +625,23 @@
     el('btnFocusSlow').disabled = !(state.phase === 'play' && state.focusCharges > 0 && !state.paused);
 
     const ampEntries = Object.entries(state.amps).filter(([, v]) => v > 0);
+    const charge = el('charge');
+    el('qActionHint').hidden = state.phase === 'fever';
+    const count = Math.min(3, state.correctSinceFever);
+    const fever = state.phase === 'fever';
+    const ready = count === 3 && qShown < state.totalQ;
+    const finale = qShown === state.totalQ || state.totalQ - qShown < 3 - count;
+    const message = fever ? '連打黃金音符！' : ready ? '狂熱就緒！' :
+      finale ? (qShown === state.totalQ ? '最後一題' : '挑戰最高連擊') :
+      '再答對 ' + (3 - count) + ' 題開狂熱';
+    if (charge.lastElementChild.textContent !== message) charge.lastElementChild.textContent = message;
+    charge.classList.toggle('lit', fever || ready);
+    charge.querySelectorAll('i').forEach((bar, i) => {
+      bar.hidden = finale && !fever;
+      bar.classList.toggle('on', fever || i < count);
+    });
     const slots = el('ampSlots');
+    slots.parentElement.hidden = ampEntries.length === 0;
     if (ampEntries.length === 0) {
       slots.innerHTML = '<span class="amp-empty">連對 3 題開狂熱演奏潮＋抽增幅器！</span>';
     } else {
@@ -608,6 +698,7 @@
     state.questions = picked.map(shuffleQuestionOptions);
     state.totalQ = state.questions.length;
     state.qIndex = 0;
+    el('earned').hidden = true;
     state.started = true;
     state.finished = false;
     state.paused = false;
@@ -654,7 +745,7 @@
     const biomeIdx = getBiomeIdx(state.qIndex, state.totalQ);
     if (state.qIndex === 0 || getBiomeIdx(state.qIndex - 1, state.totalQ) !== biomeIdx) {
       const b = (window.GENERHYTHM_BIOMES || [])[biomeIdx];
-      if (b) showBanner(`${b.icon} 進入「${b.name}」`);
+      if (b && state.qIndex > 0) showBanner(`${b.icon} 進入「${b.name}」`);
     }
 
     el('questionText').textContent = q.question;
@@ -754,6 +845,9 @@
       state.combo += 1;
       state.maxCombo = Math.max(state.maxCombo, state.combo);
       state.firstTryCorrect += 1;
+      if (state.firstTryCorrect === 1) unlockSuit(1);
+      if (state.firstTryCorrect === 3) unlockSuit(2);
+      if (state.firstTryCorrect === 8) unlockSuit(4);
       state.correctSinceFever += 1;
 
       if (rank === 'PERFECT') {
@@ -814,9 +908,38 @@
 
   function openExplanationModal(q, chosenLane, isTimeout, shielded) {
     state.phase = 'explain';
+    el('expSubNote').textContent = q.question;
+    el('recall').hidden = false;
+    el('recallBox').hidden = true;
+    el('explanationModal').classList.remove('testing');
+    el('recallFeedback').textContent = '';
+    el('recallOptions').replaceChildren();
+    el('recall').onclick = () => {
+      el('recall').hidden = true;
+      el('recallBox').hidden = false;
+      el('explanationModal').classList.add('testing');
+      el('recallFeedback').textContent = '選出答案，這次不影響分數或連擊。';
+      q.options.forEach((text, i) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = LABELS[i] + '　' + text;
+        button.onclick = () => {
+          const ok = i === q.answer;
+          button.classList.add(ok ? 'got-it' : 'try-again');
+          el('recallFeedback').textContent = ok ? '答對了！再看一次關鍵原因。' : '再讀一次題目，換個答案試試。';
+          if (ok) {
+            el('explanationModal').classList.remove('testing');
+            el('recallOptions').replaceChildren();
+            el('btnAckExplanation').focus();
+          } else button.disabled = true;
+        };
+        el('recallOptions').append(button);
+      });
+      el('recallOptions').firstElementChild.focus();
+    };
     el('expBadge').textContent = isTimeout
       ? '⏱️ 作答時間到'
-      : (shielded ? '🛡️ 護盾已吸收失諧衝擊' : '⚠️ 節拍失諧偵測');
+      : (shielded ? '🛡️ 護盾保住了連擊' : '一起找出關鍵');
     el('expWrongText').textContent = isTimeout
       ? '逾時未敲擊'
       : `${LABELS[chosenLane]}. ${q.options[chosenLane]}`;
@@ -831,6 +954,23 @@
     state.phase = 'fever';
     state.feverLeft = FEVER_DURATION_SEC;
     state.feverHitCounter = 0;
+    el('feverBarTag').classList.remove('goal-met');
+    el('feverBarTag').textContent = '挑戰擊中 3 拍　0 / 3';
+    const grid = el('optionsGrid');
+    grid.replaceChildren();
+    KEY_HINTS.slice(0,4).forEach((key, lane) => {
+      const pad = document.createElement('button');
+      pad.className = 'opt-key-btn gold-pad';
+      pad.dataset.lane = lane;
+      pad.textContent = LABELS[lane] + '　⚡　' + key;
+      pad.onclick = () => {
+        if (state.phase === 'fever' && !state.paused) {
+          sfx.unlock();
+          renderer.hitFeverLane(lane);
+        }
+      };
+      grid.append(pad);
+    });
     el('feverOverlayBar').classList.remove('hidden');
     el('arenaFrame').classList.add('fever-active');
     el('feverSecText').textContent = `${FEVER_DURATION_SEC.toFixed(1)}s`;
@@ -855,6 +995,9 @@
     el('arenaFrame').classList.remove('fever-active');
     renderer.setMode('idle');
 
+    el('encoreSummary').textContent = state.feverHitCounter
+      ? (state.feverHitCounter >= 3 ? '★ 三拍挑戰成功　' : '安可舞台　') + '擊中 ' + state.feverHitCounter + ' 拍　⚡ 音晶 +' + state.feverHitCounter
+      : '阿六的提示　下一次，等金色音符靠近底座再按！';
     // Open 3-choice harmonic amp draft
     state.phase = 'draft';
     const picks = shuffle(AMP_CATALOG).slice(0, 3);
@@ -1090,7 +1233,36 @@
       });
     });
 
+    // Optional timing rehearsal. Only the visual marker and sound run here.
+    const demo = el('soundCheck');
+    const rail = demo.querySelector('i');
+    const label = demo.querySelector('span');
+    let motion;
+    function endDemo(message) {
+      motion?.cancel();
+      motion = null;
+      rail.hidden = true;
+      label.textContent = message;
+    }
+    demo.onclick = () => {
+      sfx.unlock();
+      if (!motion) {
+        rail.hidden = false;
+        label.textContent = '白點進入金區時按這裡';
+        const range = selectedDeck === 'helix' ? .175 : .14;
+        rail.style.setProperty('--range', range / 1.21 * 100 + '%');
+        motion = rail.firstElementChild.animate([{left:'0%'},{left:'100%'}],
+          {duration:1210 / (selectedSpeed === 'slow' ? .84 : 1), iterations:Infinity});
+        return;
+      }
+      const offset = motion.effect.getComputedTiming().progress * 1.21 - .97;
+      const hit = Math.abs(offset) <= (selectedDeck === 'helix' ? .175 : .14);
+      sfx.playHit(hit ? 'PERFECT' : 'SNAP', 1);
+      endDemo(hit ? '★ PERFECT！再試一次' : (offset < 0 ? '早了點，再試一次' : '晚了點，再試一次'));
+    };
     el('btnLaunchGame').addEventListener('click', () => {
+      endDemo('試拍一次（不計分）');
+      demo.hidden = true;
       sfx.unlock();
       el('briefingModal').classList.remove('active');
       el('btnCloseBriefing').classList.remove('hidden');
@@ -1169,7 +1341,8 @@
 
     window.addEventListener('keydown', (e) => {
       if (/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName || '')) return;
-      if (e.repeat) return;
+      if (e.repeat || el('closet').open) return;
+      if (el('explanationModal').classList.contains('active') || document.activeElement === el('soundCheck')) return;
 
       if (e.code === 'Space' && state.started && !state.finished && state.phase !== 'retry') {
         e.preventDefault();
@@ -1204,6 +1377,7 @@
   // 接聽大廳一統一外殼登入完成事件（開局前完全凍結）
   window.addEventListener('biogame:start', async (e) => {
     const detail = (e && e.detail) ? e.detail : {};
+    restoreWardrobe(detail);
     if (detail.isTeacherPreview) {
       el('studentBadge').textContent = '👩‍🏫 教師預覽模式（自由選題・不登錄成績）';
       document.body.classList.add('has-preview-banner');
@@ -1240,6 +1414,12 @@
       onLaneTap: (lane) => handleLaneInput(lane),
       onFeverHit: ({ perfect }) => {
         state.feverHitCounter += 1;
+        const hits = state.feverHitCounter;
+        if (hits === 3) unlockSuit(3);
+        el('feverBarTag').classList.toggle('goal-met', hits >= 3);
+        el('feverBarTag').textContent = hits >= 3
+          ? '★ 挑戰成功　' + hits + ' HIT'
+          : '挑戰擊中 3 拍　' + hits + ' / 3';
         state.atpCount += 1;
         state.score += Math.round((perfect ? 45 : 30) * getScoreMultiplier());
         sfx.playFeverNote(state.feverHitCounter);
@@ -1248,6 +1428,12 @@
     });
 
     bindEvents();
+    wearSuit();
+    document.querySelectorAll('.closetOpen').forEach(btn=>btn.onclick=()=>{
+      drawCloset();
+      el('closet').showModal();
+    });
+    el('autoSuit').onclick=()=>chooseSuit(-1);
     await loadManifestUnits();
     syncCountControlsUI();
   });

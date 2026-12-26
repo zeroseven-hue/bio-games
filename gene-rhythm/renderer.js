@@ -101,7 +101,10 @@
       this.bgImg = new Image();
       this.bgLoaded = false;
       this.bgImg.onload = () => { this.bgLoaded = true; };
-      this.bgImg.src = 'art/rhythm-stage-bg.webp?v=rhythm1';
+      this.bgImg.src = 'art/concert.webp';
+      this.dj = new Image();
+      this.dj.src = 'art/dj.webp';
+      this.still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
       this.mode = 'idle'; // 'idle' | 'play' | 'fever'
       this.paused = false;
@@ -486,17 +489,7 @@
 
       // 1. Background illustration (soft glacier concert hall)
       if (this.bgLoaded) {
-        const imgRatio = this.bgImg.width / Math.max(1, this.bgImg.height);
-        const cvRatio = w / Math.max(1, h);
-        let dw = w, dh = h, dx = 0, dy = 0;
-        if (cvRatio > imgRatio) {
-          dh = w / imgRatio;
-          dy = (h - dh) * 0.35;
-        } else {
-          dw = h * imgRatio;
-          dx = (w - dw) * 0.5;
-        }
-        ctx.drawImage(this.bgImg, dx, dy, dw, dh);
+        ctx.drawImage(this.bgImg, 0, 0, w, h);
       } else {
         const bg = ctx.createLinearGradient(0, 0, 0, h);
         bg.addColorStop(0, '#dbeafe');
@@ -506,10 +499,8 @@
         ctx.fillRect(0, 0, w, h);
       }
 
-      // Biome ambient tint
-      ctx.fillStyle = isFever ? 'rgba(254, 243, 199, 0.24)' : biome.tint;
+      ctx.fillStyle = isFever ? '#ff971322' : '#09093638';
       ctx.fillRect(0, 0, w, h);
-
       // Slow-motion tint vignette
       if (this.focusSlowLeft > 0) {
         ctx.fillStyle = 'rgba(99, 102, 241, 0.08)';
@@ -520,7 +511,29 @@
       this.drawEqualizerColumns(ctx, w, h, biome, tierMeta, isFever);
 
       // 3. Horizon 3D evolving sound-core centerpiece
-      this.drawSoundCore(ctx, w * 0.5, h * 0.145, tierMeta, isFever);
+      if (!isFever && this.dj.naturalWidth) {
+        const pulse = this.still ? 0 : (1 - this.beatPhase) ** 3;
+        const size = Math.min(w * 0.23, h * (0.237 + pulse * 0.014));
+        ctx.save();
+        ctx.translate(w/2, h * 0.12);
+        // Paired VU meters grow outward as the student builds a streak.
+        const bars = Math.min(16, 5 + this.combo * 2);
+        for (const sign of [-1, 1]) {
+          const g = ctx.createLinearGradient(0, -size/2, 0, size/2);
+          g.addColorStop(0, '#ffe787');
+          g.addColorStop(.46, sign < 0 ? '#5bffff' : '#ff64eb');
+          g.addColorStop(1, '#715aff');
+          ctx.fillStyle = g;
+          for(let j=0; j<bars; j++){
+            const x = sign * (size*.56 + j * Math.min(10,w*.009));
+            const amp = this.still ? .4 : .5 + .32*Math.sin(this.time*6+j*.8) + .18*pulse;
+            const height = size * (.1 + amp * .65) * (1-j/(bars+1));
+            ctx.fillRect(x-2, -height/2, 4, height);
+          }
+        }
+        ctx.drawImage(this.dj, -size/2, -size/2, size, size);
+        ctx.restore();
+      } else if (!isFever) this.drawSoundCore(ctx, w/2, h*.12, tierMeta, false);
 
       // 4. Translucent glass 4-lane perspective track
       this.drawTrack(ctx, biome, isFever);
@@ -676,12 +689,12 @@
       ctx.lineTo(bl.x, bl.y);
       ctx.closePath();
       const glassGrad = ctx.createLinearGradient(0, tl.y, 0, bl.y);
-      glassGrad.addColorStop(0, 'rgba(255, 255, 255, 0.42)');
-      glassGrad.addColorStop(0.55, 'rgba(255, 255, 255, 0.72)');
-      glassGrad.addColorStop(1, 'rgba(241, 248, 255, 0.9)');
+      glassGrad.addColorStop(0, '#241c62fa');
+      glassGrad.addColorStop(0.55, '#121943f5');
+      glassGrad.addColorStop(1, '#090e30');
       ctx.fillStyle = glassGrad;
       ctx.fill();
-      ctx.strokeStyle = isFever ? 'rgba(245, 158, 11, 0.65)' : hexToRgba(biome.rail, 0.34);
+      ctx.strokeStyle = isFever ? 'rgba(245, 158, 11, 0.65)' : '#87ecff';
       ctx.lineWidth = 2.5;
       ctx.stroke();
 
@@ -703,7 +716,7 @@
         ctx.closePath();
 
         const lg = ctx.createLinearGradient(0, ltl.y, 0, lbl.y);
-        const baseA = aimed ? 0.14 : 0.05;
+        const baseA = aimed ? 0.43 : 0.19;
         lg.addColorStop(0, 'rgba(255,255,255,0)');
         lg.addColorStop(1, hexToRgba(pal.main, baseA + flash * 0.28));
         ctx.fillStyle = lg;
@@ -721,7 +734,7 @@
         ctx.lineTo(pR.x, pR.y);
         ctx.strokeStyle = isFever
           ? `rgba(245, 158, 11, ${0.14 + bz * 0.22})`
-          : `rgba(79, 70, 229, ${0.07 + bz * 0.16})`;
+          : `rgba(170, 233, 255, ${0.07 + bz * 0.16})`;
         ctx.lineWidth = 1 + bz * 1.4;
         ctx.stroke();
       }
@@ -733,7 +746,7 @@
         ctx.beginPath();
         ctx.moveTo(top.x, top.y);
         ctx.lineTo(bot.x, bot.y);
-        ctx.strokeStyle = 'rgba(100, 116, 139, 0.28)';
+        ctx.strokeStyle = 'rgba(190, 226, 255, 0.48)';
         ctx.lineWidth = 1.6;
         ctx.stroke();
       }
@@ -784,6 +797,12 @@
           }
         }
 
+        // A coloured reflection anchors each target to its lane.
+        const reflection = ctx.createLinearGradient(0, cy, 0, cy + padH * 1.8);
+        reflection.addColorStop(0, hexToRgba(nearZone ? '#ffce44' : pal.bright, 0.7 * beatGlow));
+        reflection.addColorStop(1, 'transparent');
+        ctx.fillStyle = reflection;
+        ctx.fillRect(cx - padW/2, cy, padW, padH * 1.8);
         // Crystal pad base
         drawRoundedRect(ctx, cx - padW / 2, cy - padH / 2, padW, padH, 10);
         const pg = ctx.createLinearGradient(0, cy - padH / 2, 0, cy + padH / 2);

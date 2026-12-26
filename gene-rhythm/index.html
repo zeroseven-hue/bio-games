@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>基因節奏大師：雙股螺旋電音舞台</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎹</text></svg>" />
-  <link rel="stylesheet" href="style.css?v=rhythm1" />
+  <link rel="stylesheet" href="style.css?v=tour5" />
   <script>window.BGS_THEME = 'scifi';</script>
 </head>
 <body class="rhythm-body">
@@ -15,9 +15,9 @@
       <div class="hud-row hud-row-top">
         <div class="hud-identity">
           <div class="brand-chip">
-            <img src="art/gene-rhythm-emblem.webp?v=rhythm1" alt="基因節奏大師徽章" class="brand-avatar" width="38" height="38" />
+            <img src="art/dj.webp" alt="六角恐龍 DJ 阿六" class="brand-avatar" width="38" height="38" />
             <div class="brand-text">
-              <div class="brand-title">基因節奏大師：雙股螺旋電音舞台</div>
+              <div class="brand-title">基因節奏大師</div>
               <div class="brand-sub" id="studentBadge">準備同步雙股螺旋節拍…</div>
             </div>
           </div>
@@ -89,6 +89,7 @@
           </div>
         </div>
 
+        <div id="charge" role="status"><i></i><i></i><i></i><b></b></div>
         <div class="amp-bar" aria-label="已覺醒的基因音場增幅器">
           <span class="amp-label">🧬 音場增幅：</span>
           <div class="amp-slots" id="ampSlots">
@@ -105,7 +106,7 @@
           <div class="question-meta">
             <span class="q-badge" id="qNumberBadge">第 1 / 10 題</span>
             <span class="q-diff" id="qDiffBadge">基礎</span>
-            <span class="q-hint" id="qActionHint">抓準音符落入水晶座敲擊拿 PERFECT！也可隨時直接點選琴鍵搶拍</span>
+            <span class="q-hint" id="qActionHint">點答案即可作答，對準底座再按可加分</span>
           </div>
 
           <div class="quiz-meta-right">
@@ -132,13 +133,13 @@
           <canvas id="rhythmCanvas" width="960" height="330" aria-label="基因節奏 3D 音軌與雙股螺旋頻譜舞台"></canvas>
 
           <!-- 非阻塞區段切換橫幅 -->
-          <div class="wave-banner" id="waveBanner" aria-live="polite"></div>
+          <div id="earned" role="status" hidden></div><div class="wave-banner" id="waveBanner" aria-live="polite"></div>
 
           <!-- 連對 3 題狂熱演奏潮倒數列 -->
           <div class="fever-overlay-bar hidden" id="feverOverlayBar" aria-live="polite">
             <div class="fever-info">
               <span class="fever-tag" id="feverBarTag">🎹 雙股螺旋狂熱演奏潮</span>
-              <span class="fever-sub" id="feverBarSub">連續敲擊落下的黃金 ATP 音符，演奏五聲音階煙火！</span>
+              <span class="fever-sub" id="feverBarSub">金色音符靠近底座時，點下方對應的打擊墊！</span>
             </div>
             <div class="fever-right">
               <div class="fever-progress-wrap">
@@ -151,7 +152,7 @@
 
           <!-- 底部輕巧操作提示 -->
           <div class="stage-hint-tag" id="stageHintTag">
-            🎹 點下方琴鍵或音軌擊打音符 · 鍵盤 D / F / J / K（或 1–4）· Shift 節拍凝神 · 空白鍵老師暫停
+            D F J K　／　1 2 3 4　選答案　　 Shift　慢動作　　 空白鍵　暫停
           </div>
         </div>
       </section>
@@ -169,38 +170,20 @@
   <div id="briefingModal" class="rhythm-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="briefingTitle">
     <div class="rhythm-modal-card briefing-card">
       <div class="briefing-hero">
-        <img src="art/gene-rhythm-emblem.webp?v=rhythm1" alt="基因節奏大師徽章" class="briefing-emblem" width="88" height="88" />
+        <img src="art/dj.webp" alt="六角恐龍 DJ 阿六" class="briefing-emblem" width="88" height="88" />
         <div>
-          <div class="modal-eyebrow">GENE RHYTHM / 24 • HOLO-SYMPHONY</div>
-          <h2 id="briefingTitle" class="modal-title">基因節奏大師：<span>雙股螺旋電音舞台</span></h2>
-          <p class="modal-sub">清透冰川 3D 琉璃音軌 × 循環節拍晶鑽音符！抓拍敲擊進化音核主宰，連對 3 題引爆狂熱演奏潮！</p>
+          <div class="modal-eyebrow">GENE RHYTHM　 /　 LIVE STAGE</div>
+          <h2 id="briefingTitle" class="modal-title">基因節奏大師<span>DNA 霓虹巡演</span></h2>
+          <p class="modal-sub">我是 DJ 阿六！連對 3 題，換你上台打碟！</p>
         </div>
       </div>
 
-      <div class="evo-strip" aria-label="五段連擊音核進化">
-        <div class="evo-pill"><span class="evo-dot dot-t1"></span><strong>脈衝原核音匣</strong><small>0–1 連擊</small></div>
-        <div class="evo-pill"><span class="evo-dot dot-t2"></span><strong>雙股螺旋共鳴器</strong><small>2–3 連擊</small></div>
-        <div class="evo-pill"><span class="evo-dot dot-t3"></span><strong>琉璃突觸交響儀</strong><small>4–5 連擊</small></div>
-        <div class="evo-pill"><span class="evo-dot dot-t4"></span><strong>超頻染色體星環</strong><small>6–7 連擊</small></div>
-        <div class="evo-pill evo-gold"><span class="evo-dot dot-t5"></span><strong>聖光基因交響主宰</strong><small>8+ 連擊</small></div>
-      </div>
-
+      <button class="closetOpen" type="button">阿六的造型收藏</button>
       <div class="guide-steps">
-        <div class="guide-step">
-          <div class="step-num">1</div>
-          <h3>循環音浪零逼迫</h3>
-          <p>讀題時音浪隨節拍自然循環降下，未出手絕不亂扣血；音符自帶差異關鍵字，看清再敲超安心！</p>
-        </div>
-        <div class="guide-step">
-          <div class="step-num">2</div>
-          <h3>雙模抓拍高回饋</h3>
-          <p>音符進水晶座敲擊拿 <strong>PERFECT!!</strong>（42ms 頓幀爆光），也可直接點琴鍵發動音速 <strong>BEAT SNAP!</strong> 搶拍。</p>
-        </div>
-        <div class="guide-step">
-          <div class="step-num">3</div>
-          <h3>狂熱演奏＋增幅器</h3>
-          <p>連對 3 題進入 4.5 秒黃金 ATP 音符狂熱連打，結束再抽基因音場增幅器，一路衝上 SS 級！</p>
-        </div>
+        <div class="guide-step"><div class="step-num">1</div><h3>讀題，選一鍵</h3><p>點下方的答案就能作答，音符錯過會再來。</p></div>
+        <div class="guide-step"><div class="step-num">2</div><h3>瞄準 PERFECT</h3>
+          <button id="soundCheck" type="button"><span aria-live="polite">試拍一次（不計分）</span><i hidden><b></b></i></button></div>
+        <div class="guide-step"><div class="step-num">3</div><h3>連對 3 題</h3><p>在最後一題前集滿三格，連打黃金音符，再選一項強化。</p></div>
       </div>
 
       <!-- 選擇開局音場主機 -->
@@ -211,14 +194,14 @@
             <span class="chassis-icon">🎹</span>
             <div>
               <strong>雙股螺旋鋼琴台</strong>
-              <small>初始護盾 +1 層（共 4 層）＋ PERFECT 判定區微幅放寬，穩健連擊首選</small>
+              <small>護盾 4 層，較容易擊出 PERFECT</small>
             </div>
           </button>
           <button type="button" class="chassis-card" data-deck="synapse">
             <span class="chassis-icon">🎧</span>
             <div>
               <strong>突觸電音打碟機</strong>
-              <small>PERFECT 與狂熱連打積分 +20% ＋ 初始贈送 2 顆 ⚡ATP 音晶，衝榜神器</small>
+              <small>PERFECT 與狂熱得分 +20%，音晶 +2</small>
             </div>
           </button>
         </div>
@@ -267,7 +250,7 @@
 
       <div class="modal-actions-row">
         <button type="button" id="btnCloseBriefing" class="btn-rhythm btn-rhythm-ghost hidden">返回舞台</button>
-        <button type="button" id="btnLaunchGame" class="btn-rhythm btn-rhythm-primary">🎹 啟動音核・開始演奏！</button>
+        <button type="button" id="btnLaunchGame" class="btn-rhythm btn-rhythm-primary">▶　和阿六一起開演</button>
       </div>
     </div>
   </div>
@@ -277,43 +260,27 @@
     <div class="rhythm-modal-card exp-card">
       <div class="exp-badge" id="expBadge">⚠️ 節拍失諧偵測</div>
       <div class="exp-head-row">
-        <div class="enzyme-avatar" aria-hidden="true">
-          <svg viewBox="0 0 88 88" width="66" height="66">
-            <defs>
-              <radialGradient id="enzGlow" cx="35%" cy="30%" r="65%">
-                <stop offset="0%" stop-color="#ffffff" />
-                <stop offset="55%" stop-color="#e0e7ff" />
-                <stop offset="100%" stop-color="#818cf8" />
-              </radialGradient>
-            </defs>
-            <ellipse cx="44" cy="78" rx="26" ry="6" fill="rgba(79,70,229,0.22)" />
-            <circle cx="44" cy="44" r="27" fill="url(#enzGlow)" stroke="#4f46e5" stroke-width="2.5" />
-            <path d="M26 30 Q44 18 62 30" fill="none" stroke="#0284c7" stroke-width="4" stroke-linecap="round" />
-            <rect x="27" y="38" width="34" height="16" rx="8" fill="#0f172a" />
-            <circle cx="37" cy="46" r="3.6" fill="#38bdf8" />
-            <circle cx="51" cy="46" r="3.6" fill="#fbbf24" />
-            <path d="M38 60 Q44 65 50 60" stroke="#3730a3" stroke-width="2.5" stroke-linecap="round" fill="none" />
-            <circle cx="66" cy="20" r="10" fill="#10b981" stroke="#fff" stroke-width="2" />
-            <path d="M62 20 L65 23 L71 17" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none" />
-          </svg>
+        <div class="enzyme-avatar" aria-hidden="true"><img src="art/dj.webp" width="68" height="68" alt="">
         </div>
         <div>
-          <h2 class="exp-title" id="expTitle">🧬 DNA 修復酶出動校音！</h2>
-          <p class="exp-subnote" id="expSubNote">快速修復錯誤鹼基配對，下一小節立刻重回舞台巅峰！</p>
+          <h2 class="exp-title" id="expTitle">阿六的回放室</h2>
+          <p class="exp-subnote" id="expSubNote">先看解析，再遮住答案試一次。</p>
         </div>
       </div>
       <div class="exp-answers-row">
         <div class="exp-ans-box exp-wrong-box">
-          <span>你的敲擊</span>
+          <span>你的答案</span>
           <strong id="expWrongText">—</strong>
         </div>
         <div class="exp-ans-box exp-correct-box">
-          <span>✅ 正確基因音軌</span>
+          <span>正確答案</span>
           <strong id="expCorrectText">—</strong>
         </div>
       </div>
       <div class="exp-body" id="expBodyText"></div>
-      <button type="button" id="btnAckExplanation" class="btn-rhythm btn-rhythm-primary">校音完成，繼續演奏 →</button>
+      <div id="recallBox" hidden><div id="recallOptions"></div><p role="status" id="recallFeedback"></p></div>
+      <button type="button" id="recall" class="btn-rhythm btn-rhythm-ghost">遮住答案再試一次（不計分）</button>
+      <button type="button" id="btnAckExplanation" class="btn-rhythm btn-rhythm-primary">繼續演奏 →</button>
     </div>
   </div>
 
@@ -323,7 +290,7 @@
       <div class="modal-eyebrow">HARMONIC OVERDRIVE • AMP DRAFT</div>
       <h2 id="draftTitle" class="modal-title">🧬 選擇一項<span>基因音場增幅器</span></h2>
       <p class="modal-sub">強化護盾、判定寬度與超頻倍音，直衝聖光基因交響主宰！</p>
-      <div class="draft-cards-grid" id="draftCardsGrid"></div>
+      <button class="closetOpen" type="button">阿六的造型收藏</button><div id="encoreSummary"></div><div class="draft-cards-grid" id="draftCardsGrid"></div>
     </div>
   </div>
 
@@ -348,7 +315,7 @@
         </div>
         <button type="button" id="btnCloseReport" class="icon-btn" aria-label="關閉戰報">✖</button>
       </div>
-      <div class="report-stats-grid" id="reportStatsGrid"></div>
+      <button class="closetOpen" type="button">阿六的造型收藏</button><div class="report-stats-grid" id="reportStatsGrid"></div>
       <div class="report-mistakes-wrap">
         <h3>🔍 Top 3 失諧音軌觀念解析</h3>
         <div id="reportMistakesList" class="report-mistakes-list"></div>
@@ -372,8 +339,17 @@
   <!-- 大廳一標準身分登入 / 教師預覽 / 三階段結算中介外殼 -->
   <script src="../score-submit-modal.js?v=20261225_v5"></script>
   <!-- 60fps HiDPI 3D 全息音軌與五段進化音核渲染引擎 -->
-  <script src="renderer.js?v=rhythm1"></script>
+  <script src="renderer.js?v=tour5"></script>
   <!-- 共用題庫、分層電音合成與主遊戲流程引擎 -->
-  <script src="game.js?v=rhythm1"></script>
+  <script src="game.js?v=tour5"></script>
+<dialog id="closet" aria-labelledby="closetTitle">
+      <form method="dialog"><button aria-label="關閉收藏">✕</button></form>
+      <small>DJ AXO　 /　 TOUR COLLECTION</small>
+      <h2 id="closetTitle">阿六的造型收藏</h2>
+      <p id="saveNote"></p>
+      <div id="suits"></div>
+      <button id="autoSuit" type="button">自動進化</button>
+      <p id="suitStatus" role="status"></p>
+    </dialog>
 </body>
 </html>
