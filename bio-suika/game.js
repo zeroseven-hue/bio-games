@@ -353,6 +353,15 @@
     state.dropAllInterval = null;
   }
 
+  function portrait(tier, size) {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = size;
+    const ctx = canvas.getContext('2d');
+    ctx.translate(size / 2, size * 0.53);
+    window.BioSuikaRenderer.drawCreatureArt(ctx, tier, size * 0.36, { expr: 'happy' });
+    return canvas;
+  }
+
   function buildEvolutionStrip() {
     const strip = el('evolutionStrip');
     if (!strip) return;
@@ -362,7 +371,10 @@
       node.className = 'evo-node';
       node.dataset.tier = String(c.tier);
       node.title = `${c.name} (Tier ${c.tier + 1})`;
-      node.innerHTML = `<div class="evo-dot" style="background:radial-gradient(circle at 30% 30%, ${c.top}, ${c.mid} 60%, ${c.deep});">${c.emoji}</div>`;
+      const icon = portrait(c.tier, 72);
+      icon.className = 'evo-dot';
+      icon.setAttribute('aria-label', c.name);
+      node.appendChild(icon);
       strip.appendChild(node);
     });
     updateEvolutionStrip();
@@ -413,13 +425,13 @@
         const cr = creatures[state.activeOrb.tier] || creatures[0];
         el('activeOrbName').textContent = `${state.activeOrb.isGolden ? '✨' : cr.emoji} ${cr.name}`;
       }
-      el('aimHint').textContent = '👆 點培養皿投球 · 金色光圈代表可進化！';
+      el('aimHint').textContent = '點培養皿投球，瞄準金圈合成！';
       el('aimHint').classList.add('is-aiming');
     } else {
       el('activeOrbName').textContent = state.phase === 'alldone' ? '全部投完' : '答題領球';
       el('aimHint').textContent = state.phase === 'alldone'
         ? '✨ 觀察物理連鎖合成，準備前往結算！'
-        : '👉 右側答對題目領取生物球！';
+        : '👉 答對題目就能拿球！';
       el('aimHint').classList.remove('is-aiming');
     }
 
@@ -460,17 +472,25 @@
     el('quizPanel').classList.toggle('fever-active', state.feverActive);
 
     const goalText = el('evoGoalText');
+    const target = Math.min(state.maxTier + 1, creatures.length - 1);
+    const slot = el('targetPortrait');
+    if (slot.dataset.tier !== String(target)) {
+      slot.dataset.tier = target;
+      slot.replaceChildren(portrait(target, 120));
+    }
+    const filled = state.combo && state.answeredThisQ ? (state.combo - 1) % COMBO_FOR_SKILL + 1 : state.combo % COMBO_FOR_SKILL;
+    [...el('charge').children].forEach((pip, i) => pip.classList.toggle('lit', i < filled));
     const comboTip = el('evoComboTip');
     if (goalText) {
       if (state.maxTier >= creatures.length - 1) {
         goalText.innerHTML = '🏆 已達成終極演化：<strong>🐳 海洋藍鯨</strong>！';
       } else {
         const nextC = creatures[state.maxTier + 1];
-        if (nextC) goalText.innerHTML = `下一階目標：<strong>${nextC.emoji} ${nextC.name}</strong>`;
+        if (nextC) goalText.innerHTML = `第 ${target + 1} 階目標 <strong>${nextC.name}</strong>`;
       }
     }
     if (comboTip) {
-      if (state.feverActive) comboTip.textContent = '🔥 黃金狂熱雙倍分啟動中！';
+      if (filled === COMBO_FOR_SKILL) comboTip.textContent = "萬能球到手！";
       else {
         const need = COMBO_FOR_SKILL - (state.combo % COMBO_FOR_SKILL);
         comboTip.textContent = `🌈 再連對 ${need} 題送萬能球`;
@@ -641,6 +661,7 @@
     el('allDoneCard').classList.add('hidden');
     el('inlineFeedback').classList.add('hidden');
 
+    el('quizActiveArea').scrollTop = 0;
     el('questionText').textContent = q.question;
     el('qDiffBadge').textContent = q.difficulty || '中';
 
@@ -1152,6 +1173,9 @@
   });
 
   window.addEventListener('DOMContentLoaded', async () => {
+    const cast = document.querySelector('.reef-cast');
+    [2, 9, 3, 0].forEach(t => cast.appendChild(portrait(t, t === 9 ? 300 : 156)));
+    for (let i = 0; i < COMBO_FOR_SKILL; i++) el('charge').appendChild(document.createElement('i'));
     renderer = new window.BioSuikaRenderer(el('terrariumCanvas'), {
       onFirstGesture: () => sfx.unlock(),
       onPointerAimDrop: () => dropCurrentOrb(false),

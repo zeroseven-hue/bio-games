@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <title>合成大生物：微觀演化培養皿</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🐳</text></svg>" />
-  <link rel="stylesheet" href="style.css?v=suika1" />
+  <link rel="stylesheet" href="style.css?v=reef3" />
   <script>window.BGS_THEME = 'nature';</script>
 </head>
 <body class="suika-body">
@@ -120,7 +120,7 @@
           <img src="art/terrarium-stage-bg.webp?v=suika1" alt="" class="terrarium-bg-img" aria-hidden="true" />
           <canvas id="terrariumCanvas" aria-label="3D 琉璃生物培養皿物理畫布"></canvas>
 
-          <div id="aimHint" class="aim-hint">👉 右側答對題目領取生物球！</div>
+
 
           <div id="feverBadge" class="fever-badge hidden" aria-live="polite">
             🔥 黃金 ATP 狂熱雙倍潮！
@@ -135,10 +135,9 @@
             ⚠️ 離心減壓倒數 <span id="dangerSec">3.0</span>s
           </div>
 
-          <div class="stage-foot-hint">
-            拖曳 / 點擊培養皿投球 · ←/→ 瞄準 · ↓/Enter 投下 · 空白鍵老師暫停
-          </div>
         </div>
+        <div id="aimHint" class="aim-hint">👉 答對題目就能拿球！</div>
+        <div class="stage-foot-hint">← → 瞄準　↓ 或 Enter 投球　空白鍵暫停</div>
       </section>
 
       <!-- 右欄：生物題庫催化答題艙 -->
@@ -179,10 +178,10 @@
           <!-- 演化目標提示小卡（平衡右側留白、強化闖關目標感） -->
           <div class="evo-goal-card" id="evoGoalCard">
             <div class="evo-goal-left">
-              <span>🎯</span>
+              <span id="targetPortrait" aria-hidden="true"></span>
               <span id="evoGoalText">下一階目標：<strong>🪼 海月水母</strong></span>
             </div>
-            <div class="evo-goal-right" id="evoComboTip">🔥 連對 3 題送萬能球</div>
+            <div class="reward-track"><div class="evo-goal-right" id="evoComboTip">連對 3 題送萬能球</div><div id="charge" aria-hidden="true"></div></div>
           </div>
         </div>
 
@@ -204,28 +203,28 @@
   <div id="briefingModal" class="suika-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="briefingTitle">
     <div class="suika-modal-card briefing-card">
       <div class="briefing-hero">
-        <img src="art/suika-emblem.webp?v=suika1" alt="合成大生物徽章" class="briefing-emblem" width="88" height="88" />
+        <div class="reef-cast" aria-hidden="true"></div>
         <div>
-          <div class="modal-eyebrow">BIO-SUIKA / 01 • MICRO EVOLUTION</div>
-          <h2 id="briefingTitle" class="modal-title">合成大生物：<span>微觀演化培養皿</span></h2>
-          <p class="modal-sub">答對生物題目射入 3D 琉璃生物球，碰撞融合進化成海洋藍鯨！</p>
+          <div class="modal-eyebrow">BIO-SUIKA　／　十階生物圖鑑</div>
+          <h2 id="briefingTitle" class="modal-title">合成大生物 <span>藍鯨挑戰</span></h2>
+          <p class="modal-sub">讓兩顆相同的生物球相碰！你能合出第 10 階藍鯨嗎？</p>
         </div>
       </div>
 
       <div class="guide-steps">
         <div class="guide-step">
           <div class="step-num">1</div>
-          <h3>答對連噴生物球</h3>
+          <h3>答對拿球</h3>
           <p>每答對 1 題獲得 <strong>2 顆生物球</strong>，8 秒內快答再 <strong>+1 顆</strong>，連擊自動升級球階！</p>
         </div>
         <div class="guide-step">
           <div class="step-num">2</div>
-          <h3>金色共鳴預判進化</h3>
-          <p>瞄準線會標出 <strong>✨ 可進化</strong> 光圈，點擊培養皿放球或按「⚡ 智慧代投」爽快連鎖！</p>
+          <h3>瞄準金圈</h3>
+          <p>移到同種球上方，看見<strong>金圈</strong>就點一下放球。也能按「智慧代投」。</p>
         </div>
         <div class="guide-step">
           <div class="step-num">3</div>
-          <h3>萬能球與超音波</h3>
+          <h3>連對拿獎勵</h3>
           <p>3 連擊送 <strong>🌈 萬能幹細胞球</strong> ＋充能超音波震盪；5 連擊開 <strong>黃金雙倍潮</strong>！</p>
         </div>
       </div>
@@ -367,8 +366,8 @@
   <!-- 大廳一標準身分登入 / 教師預覽 / 三階段結算中介外殼 -->
   <script src="../score-submit-modal.js?v=20261225_v4"></script>
   <!-- 零 CDN 軟膠物理與 3D 琉璃生物渲染引擎 -->
-  <script src="renderer.js?v=suika1"></script>
+  <script src="renderer.js?v=reef3"></script>
   <!-- 共用題庫與遊戲主流程引擎 -->
-  <script src="game.js?v=suika1"></script>
+  <script src="game.js?v=reef3"></script>
 </body>
 </html>

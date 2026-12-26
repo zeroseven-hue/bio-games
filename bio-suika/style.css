@@ -1146,3 +1146,101 @@ body.has-preview-banner .app-shell {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* 藍鯨挑戰 */
+#briefingModal {
+  background:linear-gradient(130deg,#003f43cd,#00597792),url(art/terrarium-stage-bg.webp?v=suika1) center/cover;
+}
+.briefing-card {width:min(820px,100%);background:#f7fffc;border-color:#a1efda;gap:12px}
+.briefing-hero {
+  isolation:isolate;position:relative;overflow:hidden;margin:-20px -24px 0;
+  padding:24px 34% 24px 26px;min-height:148px;
+  background:linear-gradient(95deg,#033c43 5%,#00625df5 48%,#007e9244),url(art/terrarium-stage-bg.webp?v=suika1) center 52%/cover;
+}
+.briefing-hero .modal-title {color:white;font-size:clamp(24px,3vw,36px);letter-spacing:.02em}
+.briefing-hero .modal-title span {color:#ffdf72}
+.briefing-hero .modal-eyebrow {color:#9ffff0;letter-spacing:.15em}
+.briefing-hero .modal-sub {color:white}
+.reef-cast {position:absolute;right:1%;width:33%;height:100%;top:0;z-index:-1}
+.reef-cast canvas {position:absolute;filter:drop-shadow(0 6px 5px #003e5366);width:30%}
+.reef-cast canvas:first-child {left:0;top:2%}
+.reef-cast canvas:nth-child(2){width:53%;top:50%;left:25%;translate:0 -50%}
+.reef-cast canvas:nth-child(3){width:32%;left:1%;bottom:-3%}
+.reef-cast canvas:last-child {right:0;bottom:4%}
+.guide-step {background:white;border-color:#c5e6de}
+.guide-step:nth-child(2){--green:#007dac}
+.guide-step:last-child{--green:#7845bb}
+.guide-step h3{color:#063d44;font-size:1rem}
+.guide-step p{clear:both;font-size:.875rem}
+.step-num{float:left;margin-right:8px;background:var(--green)}
+.dish-card.active {box-shadow:0 3px 0 #008465;background:#dcfff2;border-color:#009976}
+.briefing-card .btn-suika-primary{background:linear-gradient(120deg,#008846,#006865);box-shadow:0 4px #004d42;min-height:46px}
+.evo-strip-bar{background:linear-gradient(#d6f6ec,#f2fffa)}
+.evo-node{opacity:.56;filter:grayscale(.55)}
+.evo-node.unlocked{opacity:1;filter:none}
+.evo-dot{width:100%;max-width:34px;height:auto;display:block}
+.evo-node.is-max .evo-dot{background:#fff2aa}
+.question-card{background:linear-gradient(110deg,#e1fbef,#effaff);border-left:6px solid #059875}
+.opt-btn[data-index="0"]{--accent:#108448}
+.opt-btn[data-index="1"]{--accent:#0076a8}
+.opt-btn[data-index="2"]{--accent:#b85408}
+.opt-btn[data-index="3"]{--accent:#7342c0}
+.opt-btn[data-index] .opt-letter{background:var(--accent);box-shadow:inset 0 -3px #0002}
+.opt-btn:is(:focus-visible,:hover):enabled {border-color:var(--accent);background:color-mix(in srgb,var(--accent) 7%,white)}
+.evo-goal-card {background:linear-gradient(115deg,#034645,#075477);border:none;padding:7px 14px;flex-wrap:wrap;gap:6px}
+.evo-goal-left{color:#c2fff1}
+.evo-goal-left strong{display:block;color:white;font-size:1.12rem}
+#targetPortrait canvas{display:block;width:54px}
+#charge{display:flex;gap:5px;margin-top:6px}
+#charge i{flex:1;height:7px;background:#ffffff47;border-radius:8px}
+#charge .lit{background:#ffdb61;box-shadow:0 0 7px #ffc14b99}
+@media(prefers-reduced-motion:no-preference){
+ .reef-cast canvas{animation:drift 3.5s ease-in-out infinite alternate}
+ .reef-cast canvas:nth-child(even){animation-delay:-2s}
+ @keyframes drift{from{transform:translateY(-3px) rotate(-4deg)}to{transform:translateY(4px) rotate(4deg)}}
+ #targetPortrait canvas,.opt-btn.is-correct .opt-letter,#charge .lit{animation:popIn .32s ease-out}
+}
+@media(max-height:820px){
+ .briefing-card{gap:9px}
+ .briefing-hero{min-height:148px;padding-block:14px}
+ .guide-step{padding:7px 10px}
+}
+@media(max-width:680px){
+ .briefing-card{padding:14px}
+ .briefing-hero{margin:-14px -14px 0;padding:16px 32% 16px 16px}
+ .briefing-hero .modal-title span{display:block}
+ .reef-cast canvas:nth-child(2){width:100%;left:0}
+ .guide-steps,.dish-grid,.setup-grid{grid-template-columns:1fr}
+ .speed-row,.speed-group{flex-wrap:wrap}
+ .suika-select,.setup-field{min-width:0;max-width:100%}
+}
+
+/* 操作提示留在缸外，保持落點清楚 */
+.arena-panel #aimHint,.arena-panel .stage-foot-hint {
+  position:static;transform:none;text-align:center;white-space:normal;
+  font-size:13px;line-height:18px;padding:3px 6px;box-shadow:none;opacity:1;
+}
+.arena-panel #aimHint {background:#dcf7ee;color:#075447}
+.arena-panel #aimHint.is-aiming {background:#064e52;color:#fff2ad}
+.arena-panel .stage-foot-hint {color:#475569;padding:0;font-size:12px}
+@media (pointer:coarse),(max-width:900px),(max-height:800px) {
+ .arena-panel .stage-foot-hint {display:none}
+}
+@media(max-width:1220px) {
+ .hud-identity #qProgressBadge,.hud-identity #maxCreatureBadge {display:none}
+ .hud-header .hud-row {gap:5px}
+ .hud-header .brand-avatar {display:none}
+ .hud-actions .icon-btn {width:38px;height:38px}
+}
+@media(min-width:710px) and (max-width:900px) and (orientation:portrait) {
+ .hud-header .evo-strip-bar{min-width:240px}
+ .hud-header .hud-row-stats{flex-wrap:nowrap}
+ .quiz-body{gap:7px}
+ .options-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .play-stage{grid-template-rows:minmax(330px,42dvh) auto}
+ .quiz-panel .opt-btn{padding-block:8px;min-height:50px}
+}
+@media(max-width:900px) and (orientation:landscape) and (min-width:800px) {
+ .play-stage{grid-template-columns:42% 1fr;grid-template-rows:minmax(460px,1fr)}
+ .hud-header .evo-strip-bar{min-width:240px}
+}

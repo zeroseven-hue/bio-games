@@ -619,6 +619,10 @@
       this.bindControls();
       this.resize();
       window.addEventListener('resize', () => this.resize());
+      if (window.ResizeObserver) {
+        this.canvasObserver = new ResizeObserver(() => this.resize());
+        this.canvasObserver.observe(this.canvas);
+      }
       this.startLoop();
     }
 
@@ -638,7 +642,7 @@
     resize() {
       const parent = this.canvas.parentElement;
       if (!parent) return;
-      const rect = parent.getBoundingClientRect();
+      const rect = this.canvas.getBoundingClientRect();
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const w = Math.max(1, Math.floor(rect.width * dpr));
       const h = Math.max(1, Math.floor(rect.height * dpr));
