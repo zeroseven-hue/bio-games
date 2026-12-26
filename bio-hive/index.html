@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>蜂巢實驗室：生化防爆門密室逃脫</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🧪</text></svg>" />
-  <link rel="stylesheet" href="style.css?v=hive5" />
+  <link rel="stylesheet" href="style.css?v=hive6" />
   <script>window.BGS_THEME = 'scifi'; window.BGS_GAME_ICON = '🧪';</script>
 </head>
 <body class="hive-body">
@@ -315,7 +315,28 @@
       </div>
 
       <button type="button" id="confirmRepairBtn" class="btn-hive btn-hive-danger">
-        ⚡ 發射電擊震退喪屍並焊封漏洞（返回房間）
+        ⚡ 發射電擊震退喪屍・換新題重考
+      </button>
+    </div>
+  </div>
+
+  <!-- 3.5 DANGER 破防電擊掙脫 QTE 彈窗 -->
+  <div id="breachQteModal" class="hive-modal-overlay breach-overlay" role="dialog" aria-modal="true" aria-labelledby="breachTitle">
+    <div class="hive-modal-card breach-card">
+      <div class="breach-badge">🚨 CONTAINMENT BREACH // 防線失守危機！</div>
+      <h2 id="breachTitle" class="breach-title">喪屍衝破防線抓住護盾！</h2>
+      <div class="breach-zombie-stage">
+        <img id="breachZombieImg" src="art/zombie-researcher.webp?v=hive6" alt="突破防線的喪屍" class="breach-zombie-img" />
+      </div>
+      <p id="breachPenaltyNote" class="breach-penalty-note">💥 快連點高壓電擊掙脫喪屍！</p>
+      <div class="breach-progress-wrap">
+        <div class="breach-charge-bar">
+          <div id="breachChargeFill" class="breach-charge-fill"></div>
+        </div>
+        <span id="breachTapCountText" class="breach-tap-count">0 / 5</span>
+      </div>
+      <button type="button" id="btnBreachZap" class="btn-hive btn-hive-zap">
+        ⚡ 連點發射高壓電擊掙脫！（還需 5 次）
       </button>
     </div>
   </div>
@@ -367,8 +388,8 @@
   <!-- 大廳一標準身分登入 / 教師預覽 / 三階段結算中介外殼 -->
   <script src="../score-submit-modal.js?v=20261226_v1"></script>
   <!-- 60fps 全螢幕實景氛圍、閃電弧與 UV 手電筒特效引擎 -->
-  <script src="renderer.js?v=hive5"></script>
+  <script src="renderer.js?v=hive6"></script>
   <!-- 全螢幕點選式密室逃脫主引擎 -->
-  <script src="game.js?v=hive5"></script>
+  <script src="game.js?v=hive6"></script>
 </body>
 </html>

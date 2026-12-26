@@ -97,6 +97,10 @@
     }
   ];
 
+  const SERUM_NEEDED = 2;
+  const REPAIR_COOLDOWN_SEC = 3;
+  const BREACH_TAPS_NEEDED = 5;
+
   const DOOR_SPLITS = {
     10: [3, 3, 2, 2],
     12: [3, 3, 3, 3],
@@ -241,6 +245,11 @@
     doorIndex: 0,
     doorStartGlobal: 0,
     activeClueIdx: -1,
+    totalTargetCount: DEFAULT_Q_COUNT,
+    sourcePool: [],
+    backupPool: [],
+    firstTryCorrect: 0,
+    breachCount: 0,
     correctCount: 0,
     alertCount: 0,
     ecgLevel: 0,
@@ -258,6 +267,9 @@
     bannerTimer: null,
     bubbleTimer: null,
     radarTimer: null,
+    repairCooldownTimer: null,
+    breachTaps: 0,
+    breachOnEscaped: null,
     quipIdx: 0,
     activeLockCleanup: null
   };
@@ -474,6 +486,7 @@
 
     const key = state.ecgLevel <= 0 ? 'fine' : (state.ecgLevel === 1 ? 'caution' : 'danger');
     zLayer.dataset.threat = key;
+    document.body.classList.toggle('in-danger-pulse', key === 'danger');
     fx?.setECGState(key);
 
     if (key === 'fine') {
@@ -510,8 +523,23 @@
     const tier = getClearanceTier(state.maxStreak);
     el('clearanceTierBadge').textContent = `${tier.icon} ${tier.name}`;
     el('serumBadge').textContent = state.ecgLevel > 0
-      ? `💉 抗體回復 ${state.serumProgress}/3`
+      ? `🌿 綠草回血 ${state.serumProgress}/${SERUM_NEEDED}`
       : (state.streak >= 2 ? `🔥 連勝 ${state.streak}` : '🛡️ 門鎖穩定');
+  }
+
+  function pullBackupQuestion(excludeStems) {
+    const blocked = excludeStems instanceof Set ? excludeStems : new Set();
+    for (let attempt = 0; attempt < 2; attempt++) {
+      while (state.backupPool.length > 0) {
+        const candidate = state.backupPool.pop();
+        if (!blocked.has(candidate.question)) {
+          return shuffleQuestionOptions(candidate);
+        }
+      }
+      state.backupPool = shuffle(state.sourcePool.slice());
+    }
+    const fallback = state.sourcePool[Math.floor(Math.random() * Math.max(1, state.sourcePool.length))] || FALLBACK_BANK[0];
+    return shuffleQuestionOptions(fallback);
   }
 
   /* =========================================================================
@@ -529,10 +557,15 @@
         ? String(Math.floor(Math.random() * 9) + 1)
         : letters[Math.floor(Math.random() * letters.length)];
       const spec = room.clues[idx % room.clues.length];
+      const q = state.questions[state.doorStartGlobal + idx] || pullBackupQuestion(new Set());
       return {
         code: isKeypad ? `${d}` : `${d}${tail}`,
         digit: d,
         status: 'locked',
+        attempts: 0,
+        firstTryFailed: false,
+        everScored: false,
+        question: q,
         spec
       };
     });
@@ -681,6 +714,8 @@
     }
 
     let pool = shuffle(sourcePool);
+    state.sourcePool = sourcePool.slice();
+    state.totalTargetCount = desiredCount;
     while (pool.length < desiredCount) pool = pool.concat(shuffle(sourcePool));
 
     state.started = true;
@@ -688,10 +723,13 @@
     state.paused = false;
     state.phase = 'room';
     state.questions = pool.slice(0, desiredCount).map(shuffleQuestionOptions);
+    state.backupPool = pool.slice(desiredCount);
     state.doorPlan = computeDoorPlan(desiredCount);
     state.doorIndex = 0;
     state.doorStartGlobal = 0;
     state.activeClueIdx = -1;
+    state.firstTryCorrect = 0;
+    state.breachCount = 0;
     state.correctCount = 0;
     state.alertCount = 0;
     state.ecgLevel = 0;
@@ -705,6 +743,10 @@
     state.startTimeMs = Date.now();
     state.pausedAccumMs = 0;
     state.pauseStartMs = 0;
+    state.breachTaps = 0;
+    state.breachOnEscaped = null;
+    clearInterval(state.repairCooldownTimer);
+    document.body.classList.remove('in-danger-pulse');
 
     if (state.activeLockCleanup) { state.activeLockCleanup(); state.activeLockCleanup = null; }
 
@@ -727,7 +769,7 @@
     const frag = state.fragmentCodes[idx];
     if (!frag || frag.status !== 'locked') return;
 
-    const q = state.questions[state.doorStartGlobal + idx];
+    const q = frag.question;
     if (!q) return;
 
     sfx.unlock();
@@ -737,9 +779,12 @@
     state.lockedInput = false;
     state.scannerUsedThisQ = false;
 
-    el('clueObjBadge').textContent = `${frag.spec.icon} ${frag.spec.name}`;
+    const autoAssist = frag.attempts >= 2;
+    el('clueObjBadge').textContent = `${frag.spec.icon} ${frag.spec.name}${frag.attempts > 0 ? `（重考第 ${frag.attempts} 次）` : ''}`;
     el('clueDiffBadge').textContent = q.difficulty || '標準';
-    el('clueFlavorText').textContent = frag.spec.flavor;
+    el('clueFlavorText').textContent = autoAssist
+      ? '⚡ RED-IRIS 緊急破譯輔助：已自動為你排除 2 個干擾選項！'
+      : (frag.attempts === 1 ? '🔁 密碼已重新加密刷新！請解開這題新題目以取得碎片。' : frag.spec.flavor);
     el('clueQuestionText').textContent = q.question;
     el('clueFeedbackBanner').classList.add('hidden');
     el('btnCloseClue').disabled = false;
@@ -760,13 +805,29 @@
       grid.appendChild(btn);
     });
 
+    if (autoAssist) {
+      const buttons = Array.from(grid.querySelectorAll('.option-btn'));
+      const wrongBtns = buttons.filter((b) => Number(b.dataset.index) !== q.answer);
+      shuffle(wrongBtns).slice(0, 2).forEach((btn) => {
+        btn.classList.add('eliminated');
+        btn.disabled = true;
+        const stamp = document.createElement('span');
+        stamp.className = 'elim-stamp';
+        stamp.textContent = '✗ 輔助排除';
+        btn.appendChild(stamp);
+      });
+      state.scannerUsedThisQ = true;
+    }
+
     updateScannerUI();
     el('clueModal').classList.add('active');
   }
 
   function handleScanner() {
     if (state.phase !== 'clue' || state.scannerLeft <= 0 || state.scannerUsedThisQ || state.lockedInput) return;
-    const q = state.questions[state.doorStartGlobal + state.activeClueIdx];
+    const frag = state.fragmentCodes[state.activeClueIdx];
+    const q = frag?.question;
+    if (!q) return;
     const buttons = Array.from(el('clueOptionsGrid').querySelectorAll('.option-btn'));
     const wrongBtns = buttons.filter((b) => Number(b.dataset.index) !== q.answer);
     const toEliminate = shuffle(wrongBtns).slice(0, 2);
@@ -794,6 +855,80 @@
     updateScannerUI();
   }
 
+  function openRepairModalWithCooldown(yourAnsText, rightAnsText, explanation) {
+    state.phase = 'repair';
+    el('repairYourAns').textContent = yourAnsText;
+    el('repairRightAns').textContent = rightAnsText;
+    el('repairExplanation').textContent = explanation;
+
+    const btn = el('confirmRepairBtn');
+    clearInterval(state.repairCooldownTimer);
+    let left = REPAIR_COOLDOWN_SEC;
+    btn.disabled = true;
+    btn.textContent = `⏳ 請閱讀漏洞解析（${left} 秒）…`;
+
+    state.repairCooldownTimer = setInterval(() => {
+      left -= 1;
+      if (left <= 0) {
+        clearInterval(state.repairCooldownTimer);
+        state.repairCooldownTimer = null;
+        btn.disabled = false;
+        btn.textContent = '⚡ 發射電擊震退喪屍・換新題重考';
+      } else {
+        btn.textContent = `⏳ 請閱讀漏洞解析（${left} 秒）…`;
+      }
+    }, 1000);
+
+    el('repairModal').classList.add('active');
+  }
+
+  function openBreachQteModal(victimFrag, onEscaped) {
+    state.phase = 'breach';
+    state.breachTaps = 0;
+    state.breachOnEscaped = onEscaped;
+
+    const room = SECTOR_ROOMS[state.doorIndex] || SECTOR_ROOMS[0];
+    el('breachZombieImg').src = room.frontZombie.src;
+    el('breachPenaltyNote').textContent = victimFrag
+      ? `💥 猛烈撞擊導致【${victimFrag.spec.icon} ${victimFrag.spec.name}】短路退回未解鎖！`
+      : '💥 快連點高壓電擊掙脫喪屍！';
+    el('breachChargeFill').style.width = '0%';
+    el('breachTapCountText').textContent = `0 / ${BREACH_TAPS_NEEDED}`;
+    el('btnBreachZap').textContent = `⚡ 連點發射高壓電擊掙脫！（還需 ${BREACH_TAPS_NEEDED} 次）`;
+    el('breachQteModal').classList.add('active');
+  }
+
+  function handleBreachZapTap() {
+    if (state.phase !== 'breach') return;
+    sfx.unlock();
+    sfx.playZap();
+    state.breachTaps += 1;
+
+    const img = el('breachZombieImg');
+    img.classList.remove('qte-hit');
+    void img.offsetWidth;
+    img.classList.add('qte-hit');
+    setTimeout(() => img.classList.remove('qte-hit'), 110);
+
+    const pct = Math.min(100, (state.breachTaps / BREACH_TAPS_NEEDED) * 100);
+    el('breachChargeFill').style.width = `${pct}%`;
+    el('breachTapCountText').textContent = `${state.breachTaps} / ${BREACH_TAPS_NEEDED}`;
+
+    const remain = BREACH_TAPS_NEEDED - state.breachTaps;
+    if (remain > 0) {
+      el('btnBreachZap').textContent = `⚡ 繼續連點電擊！（還需 ${remain} 次）`;
+    } else {
+      el('breachQteModal').classList.remove('active');
+      state.ecgLevel = 1; // Regroup to CAUTION after breaking free
+      updateECG();
+      renderRoom();
+      fx?.triggerLightningZap(22, 58, '#38bdf8');
+      const cb = state.breachOnEscaped;
+      state.breachOnEscaped = null;
+      if (typeof cb === 'function') cb();
+    }
+  }
+
   function handleAnswer(selectedIdx, btnEl) {
     if (state.phase !== 'clue' || state.lockedInput) return;
     state.lockedInput = true;
@@ -801,21 +936,25 @@
     updateScannerUI();
 
     const frag = state.fragmentCodes[state.activeClueIdx];
-    const q = state.questions[state.doorStartGlobal + state.activeClueIdx];
+    const q = frag.question;
     const buttons = Array.from(el('clueOptionsGrid').querySelectorAll('.option-btn'));
     buttons.forEach((b) => { b.disabled = true; });
 
     if (selectedIdx === q.answer) {
       btnEl.classList.add('correct');
       state.correctCount += 1;
+      if (!frag.firstTryFailed && !frag.everScored) {
+        state.firstTryCorrect += 1;
+      }
+      frag.everScored = true;
+      frag.status = 'unlocked';
       state.streak += 1;
       state.maxStreak = Math.max(state.maxStreak, state.streak);
-      frag.status = 'unlocked';
 
       let healed = false;
       if (state.ecgLevel > 0) {
         state.serumProgress += 1;
-        if (state.serumProgress >= 3) {
+        if (state.serumProgress >= SERUM_NEEDED) {
           state.serumProgress = 0;
           state.ecgLevel = Math.max(0, state.ecgLevel - 1);
           healed = true;
@@ -824,7 +963,7 @@
 
       const fb = el('clueFeedbackBanner');
       fb.textContent = healed
-        ? `💉 破譯成功取得 [${frag.code}]！連勝抗體震退喪屍，警戒下降一級！`
+        ? `🌿 綠草抗體血清生效！取得 [${frag.code}] 並震退喪屍，警戒下降一級！`
         : `✅ 破譯成功！取得防爆門密碼碎片 [${frag.code}]！`;
       fb.classList.remove('hidden');
 
@@ -850,20 +989,47 @@
       btnEl.classList.add('wrong');
       if (buttons[q.answer]) buttons[q.answer].classList.add('correct');
 
+      const missedQuestion = q;
+      const yourAnsText = `${LABELS[selectedIdx]}. ${missedQuestion.options[selectedIdx]}`;
+      const rightAnsText = `${LABELS[missedQuestion.answer]}. ${missedQuestion.options[missedQuestion.answer]}`;
+      const wasDanger = state.ecgLevel >= 2;
+
       state.alertCount += 1;
-      state.ecgLevel = Math.min(2, state.ecgLevel + 1);
       state.streak = 0;
       state.serumProgress = 0;
-      frag.status = 'patched';
+      frag.firstTryFailed = true;
+      frag.attempts += 1;
+      frag.status = 'locked'; // 答錯不給碎片！必須換新題答對！
+
+      // 替換成同單元另一題新題目（排除本題與本房間目前使用中的題幹）
+      const activeStems = new Set(state.fragmentCodes.map((f) => f.question?.question).filter(Boolean));
+      activeStems.add(missedQuestion.question);
+      frag.question = pullBackupQuestion(activeStems);
 
       state.wrongRecords.push({
-        question: q.question,
-        options: q.options,
-        answer: q.answer,
-        yourAns: `${LABELS[selectedIdx]}. ${q.options[selectedIdx]}`,
-        rightAns: `${LABELS[q.answer]}. ${q.options[q.answer]}`,
-        explanation: q.explanation
+        question: missedQuestion.question,
+        options: missedQuestion.options,
+        answer: missedQuestion.answer,
+        yourAns: yourAnsText,
+        rightAns: rightAnsText,
+        explanation: missedQuestion.explanation
       });
+
+      // DANGER 狀態再答錯 → 破防 QTE 並撞掉 1 個已解開的設備！
+      let victimFrag = null;
+      if (wasDanger) {
+        state.breachCount += 1;
+        const unlockedSlots = state.fragmentCodes.filter((f) => f.status === 'unlocked');
+        if (unlockedSlots.length > 0) {
+          victimFrag = unlockedSlots[unlockedSlots.length - 1];
+          victimFrag.status = 'locked';
+          victimFrag.attempts = 0;
+          const excludeForVictim = new Set(state.fragmentCodes.map((f) => f.question?.question).filter(Boolean));
+          victimFrag.question = pullBackupQuestion(excludeForVictim);
+        }
+      } else {
+        state.ecgLevel = Math.min(2, state.ecgLevel + 1);
+      }
 
       updateECG();
       updateClearanceBadge();
@@ -873,7 +1039,6 @@
         el('clueModal').classList.remove('active');
         renderRoom();
 
-        // 觸發前景喪屍撲擊＋碎裂玻璃＋紅光震動
         const ambush = el('zombieAmbushLayer');
         ambush.classList.remove('active');
         void ambush.offsetWidth;
@@ -889,12 +1054,14 @@
 
         setTimeout(() => {
           ambush.classList.remove('active');
-          state.phase = 'repair';
-          el('repairYourAns').textContent = `${LABELS[selectedIdx]}. ${q.options[selectedIdx]}`;
-          el('repairRightAns').textContent = `${LABELS[q.answer]}. ${q.options[q.answer]}`;
-          el('repairExplanation').textContent = q.explanation;
-          el('repairModal').classList.add('active');
-        }, 620);
+          if (wasDanger) {
+            openBreachQteModal(victimFrag, () => {
+              openRepairModalWithCooldown(yourAnsText, rightAnsText, missedQuestion.explanation);
+            });
+          } else {
+            openRepairModalWithCooldown(yourAnsText, rightAnsText, missedQuestion.explanation);
+          }
+        }, 600);
       }, 360);
     }
   }
@@ -1147,8 +1314,8 @@
    * 戰報、結算與事件綁定
    * ========================================================================= */
   function populateReportModal(showReplay = false) {
-    const total = Math.max(1, state.questions.length);
-    const acc = Math.round((state.correctCount / total) * 100);
+    const total = Math.max(1, state.totalTargetCount || state.questions.length);
+    const acc = Math.round((state.firstTryCorrect / total) * 100);
     const tier = getClearanceTier(state.maxStreak);
     let rank = 'B';
     if (acc === 100) rank = 'SS';
@@ -1157,12 +1324,12 @@
 
     el('reportStatsGrid').innerHTML = `
       <div class="rep-stat"><span>任務評級</span><strong>${rank} 級</strong></div>
-      <div class="rep-stat"><span>解碼準確率</span><strong>${acc}%</strong></div>
+      <div class="rep-stat"><span>首答準確率</span><strong>${acc}%</strong></div>
       <div class="rep-stat"><span>喪屍撲擊警報</span><strong>${state.alertCount} 次</strong></div>
+      <div class="rep-stat"><span>破防掙脫</span><strong>${state.breachCount} 次</strong></div>
+      <div class="rep-stat"><span>首答通過 / 題數</span><strong>${state.firstTryCorrect} / ${total}</strong></div>
       <div class="rep-stat"><span>最高連勝</span><strong>${state.maxStreak}</strong></div>
-      <div class="rep-stat"><span>答對 / 總題數</span><strong>${state.correctCount} / ${total}</strong></div>
       <div class="rep-stat"><span>最高權限</span><strong>${tier.icon} ${tier.name}</strong></div>
-      <div class="rep-stat"><span>藍光掃描剩餘</span><strong>${state.scannerLeft} / 2</strong></div>
       <div class="rep-stat"><span>通關狀態</span><strong>${state.finished ? '✅ 已逃脫' : '進行中'}</strong></div>
     `;
     const list = el('reportMistakesList');
@@ -1183,11 +1350,13 @@
   function finishGame() {
     state.phase = 'finished';
     state.finished = true;
+    document.body.classList.remove('in-danger-pulse');
+    clearInterval(state.repairCooldownTimer);
     fx?.stopLoop();
     sfx.playVictory();
 
-    const total = Math.max(1, state.questions.length);
-    const acc = Math.round((state.correctCount / total) * 100);
+    const total = Math.max(1, state.totalTargetCount || state.questions.length);
+    const acc = Math.round((state.firstTryCorrect / total) * 100);
     const tier = getClearanceTier(state.maxStreak);
     const durationStr = formatDuration(Date.now() - state.startTimeMs - state.pausedAccumMs);
     const keywords = Array.from(new Set(state.wrongRecords.map((m) => m.options[m.answer]).filter(Boolean))).slice(0, 5);
@@ -1202,7 +1371,7 @@
         score: acc,
         scoreDisplay: `${acc} 分（${tier.icon} ${tier.name} · 警報 ${state.alertCount} 次）`,
         duration: durationStr,
-        accuracy: `${state.correctCount}/${total} (${acc}%)`,
+        accuracy: `${state.firstTryCorrect}/${total} (${acc}%)`,
         errorCount: state.wrongRecords.length,
         keywords,
         onBonusChallenge: () => { el('reportModal').classList.remove('active'); startGame({ bonus: true }); },
@@ -1295,6 +1464,7 @@
     el('modalScannerBtn').addEventListener('click', handleScanner);
 
     el('confirmRepairBtn').addEventListener('click', () => {
+      if (el('confirmRepairBtn').disabled) return;
       sfx.unlock();
       sfx.playWeld();
       el('repairModal').classList.remove('active');
@@ -1303,8 +1473,10 @@
       const zf = el('zombieFront');
       zf.classList.add('zapped');
       setTimeout(() => zf.classList.remove('zapped'), 450);
-      checkAllCluesCollected();
+      setRadioStory('「電擊暫時壓制喪屍！剛剛那台設備已重新加密換成新題目，點開再挑戰一次！」');
     });
+
+    el('btnBreachZap').addEventListener('click', handleBreachZapTap);
 
     el('btnHelp').addEventListener('click', () => {
       el('btnCloseBriefing').classList.toggle('hidden', !state.started);
@@ -1324,7 +1496,10 @@
     window.addEventListener('keydown', (e) => {
       if (/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName || '')) return;
       if (e.repeat) return;
-      if (e.code === 'Space' && state.started && !state.finished && state.phase !== 'unlock' && state.phase !== 'transition') {
+      if (state.phase === 'breach' && (e.code === 'Space' || e.code === 'Enter')) {
+        e.preventDefault(); handleBreachZapTap(); return;
+      }
+      if (e.code === 'Space' && state.started && !state.finished && state.phase !== 'unlock' && state.phase !== 'transition' && state.phase !== 'repair') {
         e.preventDefault(); togglePause(); return;
       }
       if (state.paused || state.phase !== 'clue' || state.lockedInput) return;
