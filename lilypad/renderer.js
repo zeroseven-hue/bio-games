@@ -67,6 +67,9 @@
     2: { id: 'sassy', name: '傲嬌斜眼橘蛙', icon: '🧡', img: `art/frog-sassy.webp?v=${SPRITE_VER}`, lipYRatio: 0.22 },
     3: { id: 'darklip', name: '闇影紅唇酷蛙', icon: '🖤', img: `art/frog-darklip.webp?v=${SPRITE_VER}`, lipYRatio: 0.26 },
     4: { id: 'cute', name: '呆萌青蘋蛙', icon: '🍏', img: `art/frog-cute.webp?v=${SPRITE_VER}`, lipYRatio: 0.29 },
+    6: { id: 'ice', name: '冰藍厭世蛙', icon: '🧊', img: 'art/frog-ice.webp', lipYRatio: .29 },
+    7: { id: 'berry', name: '草莓臭美蛙', icon: '🍓', img: 'art/frog-berry.webp', lipYRatio: .29 },
+    8: { id: 'spot', name: '豹紋屁孩蛙', icon: '🐆', img: 'art/frog-spot.webp', lipYRatio: .29 },
     5: { id: 'king', name: '黃金冠厚唇蛙王', icon: '👑', img: `art/frog-king.webp?v=${SPRITE_VER}`, lipYRatio: 0.31 }
   };
 
@@ -96,6 +99,7 @@
   class LilypadRenderer {
     constructor(canvas, callbacks) {
       this.canvas = canvas;
+      this.motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
       this.ctx = canvas.getContext('2d');
       this.callbacks = callbacks || {};
       this.reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -218,7 +222,7 @@
       const doResize = () => {
         const parent = this.canvas.parentElement;
         if (!parent) return;
-        const rect = parent.getBoundingClientRect();
+        const rect = this.canvas.getBoundingClientRect();
         const w = Math.max(320, Math.round(rect.width));
         const h = Math.max(160, Math.round(rect.height));
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -291,8 +295,8 @@
     }
 
     initPads(labels, correctIdx) {
-      const nx = [0.155, 0.385, 0.615, 0.845];
-      const ny = [0.49, 0.41, 0.41, 0.49];
+      const nx = labels.length === 2 ? [.26, .74] : [0.155, 0.385, 0.615, 0.845];
+      const ny = labels.length === 2 ? [.45, .45] : [0.49, 0.41, 0.41, 0.49];
       this.pads = labels.slice(0, 4).map((text, i) => ({
         idx: i,
         label: LABELS[i],
@@ -315,7 +319,7 @@
     getPadRect(pad) {
       const compact = this.W < 640;
       const w = clamp(this.W * (compact ? 0.23 : 0.205), 112, 224) * pad.scale;
-      const h = w * 0.56;
+      const h = Math.min(w * 0.56, this.H * .32);
       const bob = Math.sin(this.elapsed * 2.0 + pad.bobPhase) * 3.5;
       // 第二幕起（急流溪谷以上）荷葉柔和順流微擺漂移
       const driftAmp = this.biomeIdx >= 1 && this.mode === 'play' && pad.state === 'normal'
@@ -337,7 +341,8 @@
         const r = this.getPadRect(pad);
         const dx = (px - r.x) / (r.rx * 1.12);
         const dy = (py - (r.y - 6)) / (r.ry * 1.38);
-        if (dx * dx + dy * dy <= 1) return i;
+        const badge = Math.abs(px - r.x) <= 23 && Math.abs(py - (r.y - r.h * .34 - 12)) <= 22;
+        if (badge || dx * dx + dy * dy <= 1) return i;
       }
       return -1;
     }
@@ -419,7 +424,7 @@
     }
 
     sprintStep() {
-      if (this.mode !== 'sprint' || this.sprint.chestOpened) return;
+      if (this.paused || this.mode !== 'sprint' || this.sprint.chestOpened) return;
       this.sprint.step = Math.min(this.sprint.total, this.sprint.step + 1);
       const ratio = this.sprint.step / this.sprint.total;
       const tx = 0.1 + ratio * 0.8;
@@ -493,17 +498,30 @@
       this.biomeIdx = ((idx % BIOMES.length) + BIOMES.length) % BIOMES.length;
     }
 
+    wearWing(id) {
+      this.wing = id;
+      const key = 'wing' + id;
+      if (id && !this.sprites[key]) this.loadImage(key, 'art/wing-' + id + '.webp');
+      this.salute();
+    }
+
+    salute() {
+      this.poseStart = this.elapsed;
+    }
+
     setFrogState({ tier, bruised, shield, evoFlash }) {
       if (typeof tier === 'number') {
         if (tier !== this.frog.tier) this.frog.evoFlash = 1.0;
-        this.frog.tier = clamp(tier, 1, 5);
+        const skin = FROG_TIERS[tier] || FROG_TIERS[1];
+        if (!this.sprites[skin.id]) this.loadImage(skin.id, skin.img);
+        this.frog.tier = FROG_TIERS[tier] ? tier : 1;
       }
       if (typeof bruised === 'boolean') {
         this.frog.bruised = bruised;
         if (bruised) this.frog.dizzyTimer = 1.6;
       }
       if (typeof shield === 'boolean') this.frog.shield = shield;
-      if (evoFlash) this.frog.evoFlash = 1.1;
+      if (evoFlash) { this.frog.evoFlash = 1.1; this.salute(); }
     }
 
     setAim(idx) {
@@ -776,7 +794,7 @@
           }
         }
       } else {
-        const aimTilt = this.frog.aimIdx >= 0 ? clamp((this.frog.aimIdx - 1.5) * 0.065, -0.1, 0.1) : 0;
+        const aimTilt = this.frog.aimIdx >= 0 ? clamp((this.frog.aimIdx - (this.pads.length - 1) / 2) * 0.065, -0.1, 0.1) : 0;
         const aimSquash = this.frog.aimIdx >= 0 ? 0.94 : 1;
         this.frog.tilt = lerp(this.frog.tilt, aimTilt, Math.min(1, rawDt * 9));
         this.frog.scaleX = lerp(this.frog.scaleX, this.frog.aimIdx >= 0 ? 1.05 : 1, Math.min(1, rawDt * 9));
@@ -886,6 +904,14 @@
         ctx.fillRect(0, 0, W, H);
       }
 
+      // Deepen the banks and keep the centre sunlit.
+      const light = ctx.createRadialGradient(W*.49,H*.32,0,W*.49,H*.32,W*.58);
+      light.addColorStop(0,'rgba(255,239,155,.12)');
+      light.addColorStop(.54,'rgba(0,76,74,.04)');
+      light.addColorStop(1,'rgba(0,40,48,.52)');
+      ctx.fillStyle = light;
+      ctx.fillRect(0,0,W,H);
+
       // 2. 動態水面微光與錦鯉剪影
       ctx.save();
       ctx.beginPath();
@@ -971,6 +997,28 @@
         ctx.restore();
       }
 
+      // 5. 起跳前暖金拋物線預瞄弧
+      if (this.mode === 'play' && !this.frog.jumping && this.frog.aimIdx >= 0 && this.pads[this.frog.aimIdx]) {
+        const target = this.getPadRect(this.pads[this.frog.aimIdx]);
+        const sx = this.frog.x * W;
+        const sy = this.frog.y * H - 48;
+        const cx = (sx + target.x) * 0.5;
+        const cy = Math.min(sy, target.y) - 72;
+        ctx.save();
+        ctx.strokeStyle = 'rgba(254, 240, 138, 0.92)';
+        ctx.lineWidth = 3.2;
+        ctx.setLineDash([7, 7]);
+        ctx.lineDashOffset = this.motionPreference.matches ? 0 : -this.elapsed * 42;
+        ctx.shadowColor = '#593a08';
+        ctx.shadowBlur = 4;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(sx, sy);
+        ctx.quadraticCurveTo(cx, cy, target.x, target.y + target.ry * .6);
+        ctx.stroke();
+        ctx.restore();
+      }
+
       // 4c. 荷葉極速連環跳 OR 四片 3D 荷葉
       if (this.mode === 'sprint') {
         this.drawSprintTrack(ctx);
@@ -983,32 +1031,13 @@
       // 幸運蓮花苞
       for (const l of this.lotusBuds) this.drawLotusBud(ctx, l);
 
-      // 5. 起跳前暖金拋物線預瞄弧
-      if (this.mode === 'play' && !this.frog.jumping && this.frog.aimIdx >= 0 && this.pads[this.frog.aimIdx]) {
-        const target = this.getPadRect(this.pads[this.frog.aimIdx]);
-        const sx = this.frog.x * W;
-        const sy = this.frog.y * H - 48;
-        const cx = (sx + target.x) * 0.5;
-        const cy = Math.min(sy, target.y) - 72;
-        ctx.save();
-        ctx.strokeStyle = 'rgba(254, 240, 138, 0.92)';
-        ctx.lineWidth = 3.2;
-        ctx.setLineDash([7, 7]);
-        ctx.lineDashOffset = -this.elapsed * 42;
-        ctx.beginPath();
-        ctx.moveTo(sx, sy);
-        ctx.quadraticCurveTo(cx, cy, target.x, target.y - 6);
-        ctx.stroke();
-        ctx.restore();
-      }
-
       // 6. 前景起跳 3D 荷葉底座（連環跳模式改由踏板顯示）
       if (this.mode !== 'sprint') {
         this.drawStartLilypad3D(ctx, W * 0.5, H * 0.865);
       }
 
       // 7. 吐舌光束
-      const frogH = clamp(H * 0.45, 108, 152);
+      const frogH = clamp(H * 0.41, 78, 152);
       if (this.frog.tongue) {
         const tg = this.frog.tongue;
         const p = tg.t / tg.dur;
@@ -1196,9 +1225,9 @@
 
       // 高對比 A/B/C/D 圓牌 + 差異關鍵字磨砂膠囊（懸於荷葉中央略上方，清晰零遮擋）
       const labelTxt = pad.text.length > 9 ? pad.text.slice(0, 8) + '…' : pad.text;
-      ctx.font = '900 12.5px "Noto Sans TC", sans-serif';
+      ctx.font = '900 14px "Noto Sans TC", sans-serif';
       const tw = ctx.measureText(labelTxt).width;
-      const pw = Math.min(r.w * 0.98, Math.max(66, tw + 22));
+      const pw = Math.min(Math.max(r.w * 0.98, this.W * .205), Math.max(66, tw + 22));
       const ph = 24;
       const pillY = -r.h * 0.34;
 
@@ -1212,7 +1241,7 @@
       ctx.fillStyle = oc.text;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(labelTxt, 0, pillY + ph / 2 + 0.5);
+      ctx.fillText(labelTxt, 0, pillY + ph / 2 + 0.5, pw - 10);
 
       const badgeY = pillY - 12;
       ctx.fillStyle = oc.badge;
@@ -1243,6 +1272,34 @@
       ctx.translate(x, y);
       ctx.rotate(this.frog.tilt + dizzyWobble);
       ctx.scale(sx, sy);
+
+      // Each pose ends on the same planted feet. Leave aiming and tongue geometry alone.
+      const f = this.frog;
+      const t = clamp((this.elapsed - (this.poseStart ?? -1)) / .59, 0, 1);
+      const moving = !this.motionPreference.matches && !f.bruised && !f.jumping && !f.tongue && t < 1;
+      const beat = moving ? Math.sin(Math.PI*t) : 0;
+      const bounce = Math.abs(Math.sin(2*Math.PI*t)) * beat;
+      if (moving) {
+        switch (tierCfg.id) {
+          case 'boss': ctx.scale(1+.12*beat,1-.1*beat); break;
+          case 'sassy': ctx.rotate(.19*beat); ctx.translate(-8*beat,-5*beat); break;
+          case 'darklip': ctx.rotate(.13*beat*Math.sin(t*Math.PI*4)); break;
+          case 'cute': ctx.translate(0,-17*bounce); break;
+          case 'king': ctx.translate(0,-12*beat); ctx.scale(1+.07*beat,1+.07*beat); break;
+          case 'ice': ctx.translate(-15*beat,0); ctx.rotate(-.09*beat); break;
+          case 'berry': ctx.rotate(.16*beat*Math.sin(t*Math.PI*2)); ctx.scale(1+.09*beat,1+.04*beat); break;
+          case 'spot': ctx.translate(10*beat,-17*beat); ctx.rotate(.16*beat); break;
+        }
+      }
+      const wings = this.sprites['wing' + this.wing];
+      if (wings?.ready && this.wing && !f.bruised) {
+        const span = targetH * (f.jumping ? 1.38 : 1.72);
+        ctx.save();
+        ctx.translate(0,-targetH*.46);
+        ctx.scale(1-.12*bounce, .84+.15*beat);
+        ctx.drawImage(wings.img,-span/2,-span*.57,span,span);
+        ctx.restore();
+      }
 
       // 浮力護盾氣泡
       if (this.frog.shield) {

@@ -213,7 +213,7 @@
   let currentUnitTitle = '精選快問快答';
   let targetQCount = Number.isFinite(urlQCount) && urlQCount >= 3 && urlQCount <= 50 ? urlQCount : DEFAULT_Q_COUNT;
   let selectedSpeed = 'normal';
-  let lockedFrogTier = 0; // 0 = 預設隨連擊變身，2~5 = 固定出戰愛蛙
+  let lockedFrogTier = 0; // 0 = 預設隨連擊變身，2~8 = 固定出戰愛蛙
   const cachedUnitPools = new Map();
 
   const state = {
@@ -299,6 +299,7 @@
 
   function getFrogTierFromCombo(combo) {
     const cfg = getCampaignConfig(state.totalQ || targetQCount);
+    if (lockedFrogTier >= 6) return lockedFrogTier;
     if (lockedFrogTier > 0) return combo >= Math.max(5, cfg.kingCombo - 1) ? 5 : lockedFrogTier;
     if (combo >= cfg.kingCombo) return 5;
     if (combo >= Math.max(4, cfg.kingCombo - 2)) return 4;
@@ -309,7 +310,7 @@
 
   function updateCampaignPreviewUI() {
     const cfg = getCampaignConfig(targetQCount);
-    const note = `🗺️ ${cfg.icon} ${cfg.name}：${cfg.kingCombo} 連擊登基蛙王 · ${cfg.bossQs.length} 場巨鱷守關（第 ${cfg.bossQs.join('、')} 題）· 開局配給 聲納×${cfg.startSonar} / 凝神×${cfg.startFocus}`;
+    const note = `🗺️ ${cfg.icon} ${cfg.name}：${cfg.kingCombo} 連擊登基蛙王 · ${cfg.bossQs.length} 場巨鱷守關（第 ${cfg.bossQs.join('、')} 題）· 凝神×${cfg.startFocus} · 四選一可用聲納`;
     const elNote = el('campaignPreviewNote');
     if (elNote) elNote.textContent = note;
     document.querySelectorAll('#campaignQuickPills .camp-pill').forEach((b) => {
@@ -385,7 +386,7 @@
     const valid = [];
     for (const q of rawList) {
       if (!q || typeof q.question !== 'string' || !q.question.trim()) continue;
-      if (!Array.isArray(q.options) || q.options.length !== 4) continue;
+      if (!Array.isArray(q.options) || ![2, 4].includes(q.options.length)) continue;
       if (q.options.some((o) => typeof o !== 'string' || !o.trim())) continue;
       let ans = -1;
       if (typeof q.answer === 'number' && q.answer >= 0 && q.answer <= 3) ans = q.answer;
@@ -395,7 +396,7 @@
         if (idx >= 0) ans = idx;
         else if (/^[0-3]$/.test(t)) ans = Number(t);
       }
-      if (ans < 0) continue;
+      if (!Number.isInteger(ans) || ans < 0 || ans >= q.options.length) continue;
       const stem = q.question.trim();
       if (seen.has(stem)) continue;
       seen.add(stem);
@@ -413,6 +414,8 @@
   }
 
   function shuffleQuestionOptions(q) {
+    // Keep two-choice explanations with their original A/B references.
+    if (q.options.length === 2) return q;
     const tagged = q.options.map((text, idx) => ({ text, isCorrect: idx === q.answer }));
     const mixed = shuffle(tagged);
     return {
@@ -503,6 +506,7 @@
       backBtn?.classList.remove('hidden');
     }
     el('timerWrap')?.classList.toggle('hidden', timerOff);
+    document.querySelector('.speed-row').classList.toggle('hidden', timerOff);
   }
 
   async function fetchUnitPool(file) {
@@ -520,7 +524,7 @@
         return valid;
       }
     } catch (_) {}
-    return sanitizeQuestions(FAST_BIOLOGY_QUESTIONS);
+    return [];
   }
 
   function showBanner(text, dur = 1900) {
@@ -544,6 +548,17 @@
   }
 
   function updateHUD() {
+    const progress = state.correctSinceFever;
+    const goal = el('stageHintTag');
+    goal.hidden = !['play', 'jumping'].includes(state.phase);
+    goal.dataset.progress = progress;
+    const lastQuestion = state.qIndex + 1 >= state.totalQ;
+    const finishRun = state.totalQ - state.qIndex - Number(state.answeredThisQ) <= 3 - progress;
+    el('bonusGoal').textContent = lastQuestion
+      ? '最後一跳，衝向對岸！'
+      : progress >= 3 ? '三連擊！小遊戲開啟'
+      : finishRun ? '對岸就在眼前，穩穩跳！' : `再答對 ${3 - progress} 題，開啟小遊戲`;
+    goal.classList.toggle('last-hop', lastQuestion || finishRun);
     const qShown = Math.min(state.qIndex + 1, Math.max(1, state.totalQ));
     el('qProgressBadge').textContent = `🪷 第 ${qShown} / ${state.totalQ} 題`;
     el('qNumberBadge').textContent = `第 ${qShown} / ${state.totalQ} 題`;
@@ -603,9 +618,21 @@
     return Math.max(0, Math.min(100, v));
   }
 
+  let loadId = 0;
   async function prepareAndStartGame({ bonus = false } = {}) {
     stopTimers();
+    const request = ++loadId;
+    state.phase = 'loading';
+    renderer.setPaused(true);
     const pool = await fetchUnitPool(currentUnitFile);
+    if (request !== loadId) return;
+    if (!pool.length) {
+      state.started = false;
+      el('btnCloseBriefing').classList.add('hidden');
+      el('btnLaunchGame').textContent = '題庫讀取失敗，點此重試';
+      el('briefingModal').classList.add('active');
+      return;
+    }
     state.pool = pool;
 
     let selected;
@@ -618,6 +645,8 @@
 
     const camp = getCampaignConfig(selected.length);
     state.questions = selected;
+    state.hasFour = selected.some(q => q.options.length === 4);
+    el('btnLaunchGame').textContent = '準備好了，起跳！ →';
     state.totalQ = selected.length;
     state.qIndex = 0;
     state.hearts = 3;
@@ -636,6 +665,7 @@
     state.skills = {};
     state.mistakes = [];
     state.bruised = false;
+    el('newFriend').hidden = true;
     state.started = true;
     state.finished = false;
     state.paused = false;
@@ -648,6 +678,7 @@
     el('btnSprintTap')?.classList.add('hidden');
     renderer.setPaused(false);
     renderer.setBossActive(false);
+    renderer.wearWing(worn);
     renderer.setFrogState({ tier: getFrogTierFromCombo(0), bruised: false, shield: false });
     updateHUD();
     enterQuestion();
@@ -663,10 +694,13 @@
     const baseQ = state.questions[state.qIndex];
     const q = shuffleQuestionOptions(baseQ);
     state.currentQ = q;
+    el('btnSonarHint').classList.toggle('hidden', q.options.length === 2);
+    document.querySelector('.main-stage').scrollTop = 0;
     state.answeredThisQ = false;
     state.sonarUsedThisQ = false;
     state.eliminatedIndices = [];
     state.phase = 'play';
+    if (document.hidden && !state.paused) togglePause();
     el('btnSprintTap')?.classList.add('hidden');
 
     const prevBiome = state.qIndex > 0 ? getBiomeIdxForQuestion(state.qIndex - 1, state.totalQ) : -1;
@@ -676,7 +710,7 @@
       showBanner('🐊 水域守關懸賞：潛水巨鱷出沒！（答對震飛享雙倍補給）', 2600);
     } else if (biomeIdx !== prevBiome && biomeIdx >= 0) {
       const b = (window.LILYPAD_BIOMES || [])[biomeIdx];
-      const tips = ['黃金晨露葉登場！', '荷葉微漂＋幸運蓮花苞！', '假荷葉冒泡預警！', '夜蓮燈 ×1.5 懸賞衝刺！'];
+      const tips = ['黃金晨露葉登場！', '荷葉微漂＋幸運蓮花苞！', q.options.length === 2 ? '看清兩片荷葉再起跳！' : '假荷葉冒泡預警！', '夜蓮燈 ×1.5 懸賞衝刺！'];
       if (b) showBanner(`${b.icon} ${b.name}：${tips[biomeIdx] || ''}`, 2300);
     }
 
@@ -708,7 +742,7 @@
     renderer.resetForQuestion(keywords, q.answer, biomeIdx);
     renderer.setBossActive(state.isBossWave);
     // 第一幕黃金晨露加分葉
-    state.dewdropIdx = biomeIdx === 0 ? Math.floor(Math.random() * 4) : -1;
+    state.dewdropIdx = biomeIdx === 0 ? Math.floor(Math.random() * q.options.length) : -1;
     renderer.setDewdropPad(state.dewdropIdx);
     renderer.setFrogState({
       tier: getFrogTierFromCombo(state.combo),
@@ -718,7 +752,7 @@
 
     // 第三幕冒泡鬆動假荷葉預警 OR 蛙王霸氣威壓秘技
     const hasAura = (state.skills.aura || 0) > 0;
-    if (biomeIdx >= 2 || hasAura) {
+    if (q.options.length === 4 && (biomeIdx >= 2 || hasAura)) {
       const delayMs = hasAura ? 3500 : 6000;
       state.wobbleTimer = setTimeout(() => {
         if (state.phase === 'play' && !state.paused && !state.answeredThisQ) {
@@ -736,7 +770,9 @@
       state.pendingTimer = setTimeout(() => {
         if (state.phase === 'play' && !state.paused) {
           renderer.spawnBug(false);
-          setTimeout(() => renderer.autoSnapBug(), 450);
+          setTimeout(() => {
+            if (state.currentQ === q && state.phase === 'play' && !state.paused) renderer.autoSnapBug();
+          }, 450);
         }
       }, 900);
     }
@@ -760,7 +796,7 @@
   }
 
   function submitAnswer(optIdx) {
-    if (state.phase !== 'play' || state.answeredThisQ || state.paused || !state.currentQ) return;
+    if (state.phase !== 'play' || state.answeredThisQ || state.paused || !state.currentQ || state.eliminatedIndices.includes(optIdx)) return;
     state.answeredThisQ = true;
     state.phase = 'jumping';
     clearInterval(state.qTimerInterval);
@@ -785,6 +821,7 @@
       state.combo += 1;
       state.maxCombo = Math.max(state.maxCombo, state.combo);
       state.firstTryCorrect += 1;
+      discoverFrog();
       state.correctSinceFever += 1;
       state.bruised = false;
 
@@ -799,12 +836,13 @@
       if (state.isBossWave) {
         renderer.triggerBossKnockout();
         state.score += 250;
-        if (Math.random() > 0.45) state.sonarCharges += 1;
+        if (state.hasFour && Math.random() > 0.45) state.sonarCharges += 1;
         else state.focusCharges += 1;
         if (state.hearts < state.maxHearts) state.hearts += 1;
       }
 
       const newTier = getFrogTierFromCombo(state.combo);
+      renderer.salute();
       renderer.setFrogState({ tier: newTier, bruised: false, shield: state.shieldCharges > 0 });
       updateHUD();
 
@@ -834,6 +872,9 @@
   }
 
   function handleMistake(optIdx, reason) {
+    streak = 0;
+    relay = 0;
+    refreshWings();
     const q = state.currentQ;
     let shielded = false;
     if (state.shieldCharges > 0) {
@@ -862,6 +903,7 @@
 
     updateHUD();
     state.phase = 'explain';
+    renderer.setPaused(true);
     el('expBadge').textContent = shielded
       ? '🛡️ 荷葉浮力泡抵擋落水！'
       : (reason === 'timeout' ? '⏱️ 時間到！荷葉沉下去啦' : '💦 噗通！荷葉沉下去啦');
@@ -878,6 +920,7 @@
     state.feverCount += 1;
     const isSprint = state.feverCount % 2 === 0;
     state.phase = isSprint ? 'sprint' : 'fever';
+    if (document.hidden && !state.paused) togglePause();
     state.feverLeft = FEVER_DURATION_SEC;
     el('feverOverlayBar').classList.remove('hidden');
     el('feverSecText').textContent = `${state.feverLeft.toFixed(1)}s`;
@@ -907,6 +950,8 @@
   }
 
   function finishFeverAndOpenDraft() {
+    if (!['fever', 'sprint'].includes(state.phase)) return;
+    clearTimeout(state.pendingTimer);
     clearInterval(state.feverInterval);
     state.feverInterval = null;
     el('feverOverlayBar').classList.add('hidden');
@@ -914,7 +959,7 @@
     renderer.setMode('play');
 
     state.phase = 'draft';
-    const choices = shuffle(SKILL_CATALOG).slice(0, 3);
+    const choices = shuffle(SKILL_CATALOG.filter(sk => state.hasFour || !['sonar', 'aura'].includes(sk.id))).slice(0, 3);
     const grid = el('draftCardsGrid');
     grid.innerHTML = choices.map((sk) => `
       <button type="button" class="draft-option-card" data-skill="${sk.id}">
@@ -951,6 +996,7 @@
 
   function activateSonarHint() {
     if (state.phase !== 'play' || state.paused || state.sonarCharges <= 0 || state.sonarUsedThisQ || !state.currentQ) return;
+    if (state.currentQ.options.length !== 4) return;
     const wrongs = [0, 1, 2, 3].filter((i) => i !== state.currentQ.answer && !state.eliminatedIndices.includes(i));
     if (wrongs.length < 1) return;
     const pick = shuffle(wrongs).slice(0, 2);
@@ -1020,9 +1066,13 @@
       const pct = state.totalQ > 0 ? Math.round((state.firstTryCorrect / state.totalQ) * 100) : 0;
       const knowledge = state.firstTryCorrect === state.totalQ ? '全對過河神' : pct >= 80 ? '濕地達人' : '池畔見習蛙';
       const tMeta = getTierMeta(getFrogTierFromCombo(state.maxCombo));
-      el('endLabel').textContent = 'BIO POND  /  雙成就結算戰報';
+      const nextUnlock = goals.findIndex(n => n > discoveries);
+      el('endLabel').textContent = nextUnlock < 0
+        ? '飛翼 ' + wings + ' / 3　' + mission()
+        : '隱藏圖鑑 ' + nextUnlock + ' / 3　同頁再玩，答對 ' + (goals[nextUnlock] - discoveries) + ' 題就能解鎖' + getTierMeta(nextUnlock + 6).name;
       el('endTitle').textContent = `${tMeta.icon} ${tMeta.name} · 最高連擊 ×${state.maxCombo}`;
       feedback.innerHTML = `
+        ${wings ? '<div class="flight-award"><img alt="" src="' + wingPath(wings) + '"><strong>' + styles[wings] + ' 已收藏</strong>' + (wings === 3 ? '再玩挑戰每連對 3 題跑一輪' : '同頁再玩可繼續換裝') + '</div>' : ''}
         <div class="medals-grid">
           <div class="medal-box">
             <div>📘 生物知識勳章</div>
@@ -1129,21 +1179,25 @@
     updateHUD();
   }
 
-  function togglePause() {
-    if (!state.started || state.finished || state.phase === 'retry' || state.phase === 'awards') return;
-    state.paused = !state.paused;
-    renderer.setPaused(state.paused);
-    if (state.paused) {
+  function holdPanel(opening) {
+    if (!state.started || state.finished) return;
+    if (opening && state.paused) return;
+    if (opening) {
+      state.paused = true;
       state.pauseStartMs = Date.now();
-      el('teacherPauseModal').classList.add('active');
-    } else {
-      if (state.pauseStartMs) {
-        state.pausedAccumMs += Date.now() - state.pauseStartMs;
-        state.pauseStartMs = 0;
-      }
-      el('teacherPauseModal').classList.remove('active');
+    } else if (state.paused) {
+      state.pausedAccumMs += Date.now() - state.pauseStartMs;
+      state.pauseStartMs = 0;
+      state.paused = false;
     }
+    renderer.setPaused(state.paused);
     updateHUD();
+  }
+
+  function togglePause() {
+    if (!state.started || state.finished || !['play','fever','sprint'].includes(state.phase)) return;
+    holdPanel(!state.paused);
+    el('teacherPauseModal').classList.toggle('active', state.paused);
   }
 
   function applyCountSelection(val, customInputEl) {
@@ -1176,7 +1230,117 @@
     renderRouteBar();
   }
 
+  // Page-local cosmetic collection. Replays keep progress on this page only.
+  let discoveries = 0;
+  const goals = [1, 3, 6];
+  const lines = ['我沒睡，我在想答案。', '先看我，再看題目。', '這一跳，給你個讚！'];
+
+  let wings = 0, worn = 0, streak = 0, relay = 0, laps = 0;
+  const styles = ['原貌', '冰晶翼', '蓮花翼', '金羽翼'];
+  const wingPath = i => 'art/wing-' + i + '.webp';
+  function mission() {
+    if (!wings) return '集齊 3 隻隱藏蛙，獲得冰晶翼';
+    if (wings === 1) return '再答對 ' + (8 - discoveries) + ' 題得蓮花翼';
+    if (wings === 2) return '連對 ' + streak + ' / 2 題得金羽翼';
+    return '連對 ' + relay + ' / 3・接力 ' + laps + ' 輪';
+  }
+
+  function wear(i) {
+    worn = i;
+    renderer?.wearWing(i);
+    const preview = el('heroWing');
+    preview.hidden = !i;
+    if (i) preview.src = wingPath(i);
+    refreshWings();
+  }
+
+  function refreshWings() {
+    const cycle = el('wingCycle');
+    cycle.hidden = !wings;
+    if (wings) {
+      cycle.querySelector('img').src = worn ? wingPath(worn) : getTierMeta(1).img;
+      cycle.querySelector('span').textContent = styles[worn] + ' ⇄ 換裝';
+      cycle.dataset.quest = mission();
+    }
+    el('wardrobe').querySelectorAll('button').forEach((b,i) => {
+      b.disabled = i > wings;
+      b.setAttribute('aria-pressed', String(i === worn));
+      b.querySelector('small').textContent = i > wings ? ['', '集齊隱藏蛙', '集齊後再對 2 題', '拿蓮花翼後連對 2 題'][i] : i === worn ? '穿戴中' : '點我換裝';
+    });
+    if (el('wingTab').getAttribute('aria-pressed') === 'true') el('squadTip').textContent = mission();
+  }
+
+  function showSquad(rare, dressing = false) {
+    el('wingTab').setAttribute('aria-pressed', String(dressing));
+    el('wardrobe').classList.toggle('hidden', !dressing);
+    el('mainSquad').setAttribute('aria-pressed', String(!rare && !dressing));
+    el('rareSquad').setAttribute('aria-pressed', String(rare));
+    el('frogSquadPicker').classList.toggle('hidden', rare || dressing);
+    el('rareCards').classList.toggle('hidden', !rare);
+    el('squadTip').textContent = dressing ? mission() : rare ? '答對就累積，答錯不扣。同頁再玩保留，重整歸零。' : '選一隻蛙，陪你過河！';
+  }
+
+  function refreshCollection() {
+    el('foundCount').textContent = goals.filter(n => discoveries >= n).length + ' / 3';
+    document.querySelectorAll('#rareCards button').forEach((card, i) => {
+      const left = goals[i] - discoveries;
+      card.disabled = left > 0;
+      card.querySelector('small').textContent = left > 0 ? '再答對 ' + left + ' 題' : lines[i];
+    });
+  }
+
+  function discoverFrog() {
+    const index = goals.indexOf(++discoveries);
+
+    if (wings === 3) {
+      relay++;
+      if (relay === 3) {
+        laps++;
+        relay = 0;
+        renderer.addFloat(renderer.W * .5, renderer.H * .52, '飛翼接力完成 ×' + laps, '#ffec94', '#134739');
+      }
+    }
+    if (wings === 2) streak++;
+    if (discoveries === 6 || discoveries === 8 || (wings === 2 && streak >= 2)) {
+      wear(++wings);
+    } else refreshWings();
+    refreshCollection();
+    if (index < 0) return;
+    const meta = getTierMeta(index + 6);
+    const notice = el('newFriend');
+    notice.querySelector('img').src = meta.img;
+    notice.querySelector('span').textContent = '解鎖 ' + meta.name + '　點我出戰';
+    notice.onclick = () => {
+      document.querySelectorAll('#rareCards button')[index].click();
+      notice.hidden = true;
+    };
+    notice.hidden = false;
+    notice.getAnimations().forEach(anim => { anim.currentTime = 0; });
+  }
+
   function bindEvents() {
+    styles.forEach((name,i) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.innerHTML = '<img alt="" src="' + (i ? wingPath(i) : getTierMeta(1).img) + '"><strong>' + name + '</strong><small></small>';
+      b.onclick = () => wear(i);
+      el('wardrobe').append(b);
+    });
+    refreshWings();
+    el('wingTab').onclick = () => showSquad(false,true);
+    el('wingCycle').onclick = () => wear((worn + 1) % (wings + 1));
+    el('mainSquad').onclick = () => showSquad(false);
+    el('rareSquad').onclick = () => showSquad(true);
+    goals.forEach((_, i) => {
+      const meta = getTierMeta(i + 6);
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'evo-pill evo-pick';
+      card.dataset.tier = i + 6;
+      card.innerHTML = '<img class="evo-img" alt="" src="' + meta.img + '"><strong>' + meta.name + '</strong><small></small>';
+      el('rareCards').append(card);
+    });
+    refreshCollection();
     document.querySelectorAll('#campaignQuickPills .camp-pill').forEach((btn) => {
       btn.addEventListener('click', () => {
         if (isLockedDispatch) return;
@@ -1184,10 +1348,12 @@
         syncCountControlsUI();
       });
     });
-    document.querySelectorAll('#frogSquadPicker .evo-pick').forEach((btn) => {
+    document.querySelectorAll('.briefing-card .evo-pick').forEach((btn) => {
       btn.addEventListener('click', () => {
-        document.querySelectorAll('#frogSquadPicker .evo-pick').forEach((b) => b.classList.remove('active'));
+        document.querySelectorAll('.briefing-card .evo-pick').forEach((b) => b.classList.remove('active'));
         btn.classList.add('active');
+        el('newFriend').hidden = true;
+        document.querySelector('.briefing-emblem').src = btn.querySelector('img').src;
         lockedFrogTier = parseInt(btn.dataset.tier || '0', 10) || 0;
         const t = getFrogTierFromCombo(state.combo);
         renderer?.setFrogState({ tier: t, bruised: false, evoFlash: true });
@@ -1209,10 +1375,11 @@
       el('btnCloseBriefing').classList.remove('hidden');
       prepareAndStartGame({ bonus: false });
     });
-    el('btnCloseBriefing').addEventListener('click', () => el('briefingModal').classList.remove('active'));
+    el('btnCloseBriefing').addEventListener('click', () => { el('briefingModal').classList.remove('active'); holdPanel(false); });
 
     el('btnAckExplanation').addEventListener('click', () => {
       el('explanationModal').classList.remove('active');
+      renderer.setPaused(false);
       state.qIndex += 1;
       enterQuestion();
     });
@@ -1262,19 +1429,29 @@
     });
 
     el('btnHelp').addEventListener('click', () => {
+      if (['jumping','loading'].includes(state.phase)) return;
+      holdPanel(true);
       el('btnCloseBriefing').classList.toggle('hidden', !state.started);
+      el('btnLaunchGame').textContent = state.started ? '重新開局' : '準備好了，起跳！ →';
+      el('btnCloseBriefing').textContent = '繼續本局';
+      showSquad(lockedFrogTier >= 6);
       el('briefingModal').classList.add('active');
     });
     el('btnReport').addEventListener('click', () => {
+      if (['jumping','loading'].includes(state.phase)) return;
+      holdPanel(true);
       populateReportModal(state.finished);
       el('reportModal').classList.add('active');
     });
-    el('btnCloseReport').addEventListener('click', () => el('reportModal').classList.remove('active'));
+    el('btnCloseReport').addEventListener('click', () => { el('reportModal').classList.remove('active'); holdPanel(false); });
     el('btnReplayFromReport').addEventListener('click', () => {
       el('reportModal').classList.remove('active');
       prepareAndStartGame({ bonus: false });
     });
 
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && !state.paused && ['play','sprint','fever'].includes(state.phase)) togglePause();
+    });
     el('btnPause').addEventListener('click', togglePause);
     el('btnResumeGame').addEventListener('click', togglePause);
     el('btnSound').addEventListener('click', () => {
@@ -1284,10 +1461,11 @@
     });
 
     window.addEventListener('keydown', (e) => {
+      if (document.querySelector('.pond-modal-overlay.active:not(#teacherPauseModal)')) return;
       if (/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName || '')) return;
       if (e.code === 'Space' && state.started && !state.finished && state.phase !== 'retry' && state.phase !== 'awards') {
         e.preventDefault();
-        if (state.phase === 'sprint') renderer?.sprintStep();
+        if (state.phase === 'sprint' && !state.paused) renderer?.sprintStep();
         else togglePause();
       } else if ((e.key === 'f' || e.key === 'F' || e.key === 'Shift') && state.phase === 'play') {
         activateFocusSlow();
@@ -1321,6 +1499,7 @@
     }
 
     await loadManifestUnits();
+    syncUnitSelects();
     syncCountControlsUI();
     el('briefingModal').classList.add('active');
   });
@@ -1346,7 +1525,7 @@
       onLotusCaught: () => {
         sfx.playLandGood(3);
         state.score += 45;
-        if (Math.random() > 0.5) state.sonarCharges += 1;
+        if (state.hasFour && Math.random() > 0.5) state.sonarCharges += 1;
         else state.focusCharges += 1;
         updateHUD();
       },
@@ -1364,7 +1543,7 @@
         sfx.playVictory();
         state.score += 200;
         updateHUD();
-        state.pendingTimer = setTimeout(finishFeverAndOpenDraft, 650);
+        state.feverLeft = Math.min(state.feverLeft, 0.65);
       }
     });
 

@@ -2,10 +2,10 @@
 <html lang="zh-TW">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>荷葉跳跳樂：厚唇蛙過河大冒險</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🐸</text></svg>" />
-  <link rel="stylesheet" href="style.css?v=hop4b" />
+  <link rel="stylesheet" href="style.css?v=pond8" />
   <script>window.BGS_THEME = 'nature';</script>
 </head>
 <body class="pond-body">
@@ -15,7 +15,7 @@
       <div class="hud-row hud-row-top">
         <div class="hud-identity">
           <div class="brand-chip">
-            <img src="art/frog-emblem.webp?v=hop3" alt="厚唇蛙王徽章" class="brand-avatar" width="38" height="38" />
+            <img src="art/frog-boss.webp?v=hop3" alt="" class="brand-avatar" width="38" height="38" />
             <div class="brand-text">
               <div class="brand-title">荷葉跳跳樂：厚唇蛙過河大冒險</div>
               <div class="brand-sub" id="studentBadge">準備登上青苔浮木…</div>
@@ -159,8 +159,10 @@
           <button type="button" id="btnSprintTap" class="sprint-tap-btn hidden">🪷 快點連跳！衝向黃金寶箱</button>
 
           <!-- 底部輕巧操作提示 -->
+          <button id="newFriend" type="button" hidden aria-live="polite"><img alt=""><span></span></button>
+          <button type="button" id="wingCycle" hidden title="點一下更換翅膀"><img alt=""><span></span></button>
           <div class="stage-hint-tag" id="stageHintTag">
-            👆 移到選項會斜眼瞄準 · 點荷葉直接起跳 · 點飛舞金蜻蜓吐舌捕獲
+            <span id="bonusGoal">連對 3 題開啟小遊戲</span> <span class="bonus-lights" aria-hidden="true"><i></i><i></i><i></i></span>
           </div>
         </div>
       </section>
@@ -177,16 +179,21 @@
   <!-- 1. 開局任務簡報彈窗（預設無 active，絕不提前閃屏） -->
   <div id="briefingModal" class="pond-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="briefingTitle">
     <div class="pond-modal-card briefing-card">
-      <div class="briefing-hero">
-        <img src="art/frog-emblem.webp?v=hop3" alt="厚唇蛙王徽章" class="briefing-emblem" width="92" height="92" />
+      <div class="briefing-hero"><img id="heroWing" hidden alt="">
+        <img src="art/frog-boss.webp?v=hop3" alt="" class="briefing-emblem" width="92" height="92" />
         <div>
-          <div class="modal-eyebrow">BIO POND  /  01  •  LILYPAD HOP ARENA</div>
-          <h2 id="briefingTitle" class="modal-title">荷葉跳跳樂：<span>厚唇蛙過河大冒險</span></h2>
-          <p class="modal-sub">3D 軟膠厚唇蛙族登場！跳對荷葉連擊進化成黃金冠蛙王，跳錯可是會頂著「紫眼大腫包」落水喔～</p>
+          <div class="modal-eyebrow">厚唇蛙過河大冒險</div>
+          <h2 id="briefingTitle" class="modal-title">荷葉跳跳樂</h2>
+          <p class="modal-sub">連對 3 題，解鎖獎勵小遊戲！</p>
         </div>
       </div>
 
-      <div class="squad-label">🐸 醜萌厚唇蛙天團（點選角色可固定出戰，或預設隨連擊變身！）</div>
+      <div class="frog-tabs">
+        <button type="button" aria-pressed="true" id="mainSquad">出戰隊伍</button>
+        <button type="button" aria-pressed="false" id="rareSquad">隱藏圖鑑 <span id="foundCount">0 / 3</span></button>
+        <button type="button" id="wingTab" aria-pressed="false">飛翼挑戰</button>
+        <span id="squadTip">選一隻蛙，陪你過河！</span>
+      </div>
       <div class="evo-strip" id="frogSquadPicker" aria-label="厚唇蛙天團角色選擇">
         <button type="button" class="evo-pill evo-pick active" data-tier="0">
           <img src="art/frog-boss.webp?v=hop3" alt="霸氣厚唇蛙哥" class="evo-img" />
@@ -194,40 +201,30 @@
         </button>
         <button type="button" class="evo-pill evo-pick" data-tier="2">
           <img src="art/frog-sassy.webp?v=hop3" alt="傲嬌斜眼橘蛙" class="evo-img" />
-          <strong>傲嬌斜眼橘蛙</strong><small>點我固定出戰</small>
+          <strong>傲嬌斜眼橘蛙</strong><small>固定出戰</small>
         </button>
         <button type="button" class="evo-pill evo-pick" data-tier="3">
           <img src="art/frog-darklip.webp?v=hop3" alt="闇影紅唇酷蛙" class="evo-img" />
-          <strong>闇影紅唇酷蛙</strong><small>點我固定出戰</small>
+          <strong>闇影紅唇酷蛙</strong><small>固定出戰</small>
         </button>
         <button type="button" class="evo-pill evo-pick" data-tier="4">
           <img src="art/frog-cute.webp?v=hop3" alt="呆萌青蘋蛙" class="evo-img" />
-          <strong>呆萌青蘋蛙</strong><small>點我固定出戰</small>
+          <strong>呆萌青蘋蛙</strong><small>固定出戰</small>
         </button>
         <button type="button" class="evo-pill evo-pick evo-gold" data-tier="5">
           <img src="art/frog-king.webp?v=hop3" alt="黃金冠厚唇蛙王" class="evo-img" />
-          <strong>黃金冠蛙王</strong><small>8+ 連擊加冕</small>
+          <strong>黃金冠蛙王</strong><small>蛙王出戰</small>
         </button>
       </div>
 
+      <div id="wardrobe" class="hidden"></div>
+      <div id="rareCards" class="hidden"></div>
       <div class="guide-steps">
-        <div class="guide-step">
-          <div class="step-num">1</div>
-          <h3>戰術道具與預瞄跳躍</h3>
-          <p>用<strong>🔍 聲納識破</strong>震沉 2 片假荷葉、<strong>⏳ 兩棲凝神</strong>放慢節奏，預瞄準確再躍出！</p>
-        </div>
-        <div class="guide-step">
-          <div class="step-num">2</div>
-          <h3>四大水域與巨鱷守關</h3>
-          <p>體驗晨露葉、急流微漂葉、幸運蓮花苞、冒泡預警與夜蓮 ×1.5；里程碑擊退<strong>🐊 潛水巨鱷</strong>享雙倍補給！</p>
-        </div>
-        <div class="guide-step">
-          <div class="step-num">3</div>
-          <h3>雙獎勵小遊戲與 6 秘技</h3>
-          <p>連對 3 題輪替「螢火蟲捕食潮」與「<strong>荷葉極速連環跳奪寶</strong>」，再從 6 大兩棲秘技三選一！</p>
-        </div>
+        <div class="guide-step"><b>選答案</b>　點荷葉或下方選項起跳</div>
+        <div class="guide-step"><b>卡關了？</b>凝神放慢時間，四選一可用聲納排除兩片假葉</div>
       </div>
 
+      <details class="pond-tips"><summary>過河攻略｜四大水域與獎勵</summary>留意晨露、漂移的荷葉與冒泡預警，點蓮花苞碰運氣。夜蓮水域得分 ×1.5，擊退巨鱷可獲雙倍補給。連對三題可輪流挑戰捕食和連跳奪寶，再從三項秘技中選一項。最後一題答完直接結算。</details>
       <!-- 教師預覽 / 未鎖定模式：直接在簡報頁設定單元、題數與節奏 -->
       <div class="briefing-setup hidden" id="briefingSetupBox">
         <div class="setup-title">🌿 生態溪流戰役設定</div>
@@ -280,7 +277,7 @@
 
       <div class="modal-actions-row">
         <button type="button" id="btnCloseBriefing" class="btn-pond btn-pond-ghost hidden">返回河道</button>
-        <button type="button" id="btnLaunchGame" class="btn-pond btn-pond-primary">🐸 起跳！開始過河大冒險</button>
+        <button type="button" id="btnLaunchGame" class="btn-pond btn-pond-primary">準備好了，起跳！ →</button>
       </div>
     </div>
   </div>
@@ -362,8 +359,8 @@
   <!-- 大廳一標準身分登入 / 教師預覽 / 三階段結算中介外殼 -->
   <script src="../score-submit-modal.js?v=20261225_v2"></script>
   <!-- 60fps 2.5D 動態溪流與 3D 軟膠厚唇蛙骨架渲染引擎 -->
-  <script src="renderer.js?v=hop4"></script>
+  <script src="renderer.js?v=pond8"></script>
   <!-- 共用題庫與遊戲主流程引擎 -->
-  <script src="game.js?v=hop4"></script>
+  <script src="game.js?v=pond8"></script>
 </body>
 </html>
