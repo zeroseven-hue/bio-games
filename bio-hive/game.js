@@ -1,12 +1,9 @@
 /**
- * 蜂巢實驗室：生化防爆門密室逃脫 (bio-hive) — 主遊戲核心引擎 (game.js)
- * 遵循大廳一 bio-games 標準架構：
- *  - 動態載入 ../questions/manifest.json ＋ 25 題七年級生物核心備援題庫
- *  - 支援 ?unit= / ?file= / ?qcount= / ?preview=teacher / ?student=1
- *  - 嚴守 Pre-Login Freeze 與 Post-Game Freeze（接聽 biogame:start、完賽呼叫 showScoreSubmitModal）
- *  - 零倒數壓力專注讀題 + 經典 ECG (FINE / CAUTION / DANGER) + 連對 3 題抗體回復
- *  - 4 道防爆門 × 4 種 iPad 觸控機關（密碼鍵盤 / 安全拉桿 / 生化轉盤 / 生物辨識長按）
- *  - 藍光抗體掃描儀（每場限用 2 次，50/50 排除干擾選項）
+ * 蜂巢實驗室：生化防爆門密室逃脫 V3.0 (bio-hive) — 全螢幕點選式喪屍密室逃脫引擎
+ *  - 真 16:9 點選式實景搜查：點擊房間發光物件 ➔ 彈出【機密檔案解碼視窗】
+ *  - 透明立繪喪屍互動（感染研究員 / 防護衣喪屍 / TYRANT-X 暴君）：點擊直接電擊互動＋爆笑台詞、答錯前景撲擊突襲
+ *  - 集齊密碼碎片後點擊實景防爆門 / 逃生列車 ➔ 親手操作四大 iPad 觸控機關逃離
+ *  - 100% 遵循大廳一 bio-games 標準：manifest.json 題庫、score-submit-modal.js 沙盒隔離與三階段結算
  */
 (function () {
   'use strict';
@@ -17,38 +14,86 @@
   const LABELS = ['A', 'B', 'C', 'D'];
   const KEY_TO_IDX = { '1': 0, '2': 1, '3': 2, '4': 3, a: 0, b: 1, c: 2, d: 3 };
 
-  const SECTORS = [
+  const SECTOR_ROOMS = [
     {
       code: 'SECTOR 01',
       name: '檢體冷藏庫',
       tag: 'SECTOR 01 // CRYO VAULT',
+      bg: 'art/sector1-cryo.webp?v=hive4',
       lockType: 'keypad',
-      title: '冷藏庫防爆門解鎖',
-      hint: '依序點擊破譯出的 4 位數電子密碼（可點擊或按鍵盤 1–9）'
+      lockTitle: '冷藏庫防爆門解鎖',
+      lockHint: '依序點擊破譯出的 4 位數電子密碼（可點擊或按鍵盤 1–9）',
+      frontZombie: { src: 'art/zombie-researcher.webp?v=hive4', name: '感染研究員', isBoss: false },
+      backZombie: { src: 'art/zombie-hazmat.webp?v=hive4', name: '防護衣喪屍' },
+      door: { left: 73, top: 18, width: 23, height: 63, cx: 84, cy: 50, label: '防爆門' },
+      intro: '「NOVA，這裡是 RED-IRIS！點擊冷凍庫裡發光的設備收集密碼碎片，小心左邊被雷射攔住的喪屍！」',
+      clues: [
+        { left: 34, top: 27, width: 12, height: 35, icon: '🧊', name: '冷凍培養艙', flavor: '液態氮冷凍艙螢幕閃爍著微弱藍光，裡面殘留一組生物密碼！' },
+        { left: 47, top: 44, width: 19, height: 24, icon: '💻', name: '低溫控制台', flavor: '研究員匆忙離開前未登出終端機，跳出待解密的實驗紀錄！' },
+        { left: 55, top: 21, width: 11, height: 21, icon: '🧪', name: '檢體高壓艙', flavor: '後方高壓培養艙感應器異常，需要解答生物原理以重啟鎖栓！' },
+        { left: 49, top: 69, width: 14, height: 14, icon: '🪑', name: '傾倒實驗椅', flavor: '你在翻倒的實驗椅下發現一枚遺落的加密記憶卡！' },
+        { left: 65, top: 22, width: 9, height: 28, icon: '📋', name: '管線安全閥', flavor: '防爆門旁的冷卻閥門貼著緊急手寫解密提示！' }
+      ]
     },
     {
       code: 'SECTOR 02',
       name: '病毒分析室',
       tag: 'SECTOR 02 // VIROLOGY LAB',
+      bg: 'art/sector2-virology.webp?v=hive4',
       lockType: 'lever',
-      title: '氣閘液壓安全栓釋放',
-      hint: '單指按住紅色拉桿向右拖曳到底（鍵盤可連按 → 釋放壓力）'
+      lockTitle: '氣閘液壓安全栓釋放',
+      lockHint: '單指按住紅色拉桿向右拖曳到底（鍵盤可連按 → 釋放壓力）',
+      frontZombie: { src: 'art/zombie-hazmat.webp?v=hive4', name: '防護衣感染體', isBoss: false },
+      backZombie: { src: 'art/zombie-researcher.webp?v=hive4', name: '感染研究員' },
+      door: { left: 74, top: 25, width: 22, height: 55, cx: 85, cy: 52, label: '隔離氣閘' },
+      intro: '「進入病毒分析室！隔離玻璃出現裂痕，快點開病毒全息儀和血清架，把門栓充電逃出去！」',
+      clues: [
+        { left: 45, top: 34, width: 13, height: 26, icon: '🦠', name: '病毒全息儀', flavor: '紫色病毒立體投影正高速旋轉，顯示一題關鍵分析檔案！' },
+        { left: 59, top: 27, width: 13, height: 22, icon: '🧪', name: '血清冷藏架', flavor: '藍紫色血清試管整齊排列，標籤背後藏有安全密碼碎片！' },
+        { left: 61, top: 53, width: 11, height: 21, icon: '🔬', name: '電子顯微鏡', flavor: '目鏡旁亮著綠色驗證燈，完成這題就能讀取顯微影像密碼！' },
+        { left: 46, top: 62, width: 13, height: 15, icon: '💉', name: '隔離培養台', flavor: '分析台螢幕鎖定中，解開觀念題即可解除封鎖！' },
+        { left: 37, top: 24, width: 11, height: 19, icon: '📟', name: '隔離對講機', flavor: '對講機傳來沙沙雜訊，是一段加密的生物求救題！' }
+      ]
     },
     {
       code: 'SECTOR 03',
       name: '基因定序核心',
       tag: 'SECTOR 03 // GENOME CORE',
+      bg: 'art/sector3-genome.webp?v=hive4',
       lockType: 'dial',
-      title: '生化轉盤鎖雷射校準',
-      hint: '點擊 3 組生化轉盤，讓所有發光缺口朝上對齊綠箭頭'
+      lockTitle: '生化轉盤鎖雷射校準',
+      lockHint: '點擊 3 組生化轉盤，讓所有發光缺口朝上對齊綠箭頭',
+      frontZombie: { src: 'art/zombie-researcher.webp?v=hive4', name: '異變研究員', isBoss: false },
+      backZombie: { src: 'art/zombie-hazmat.webp?v=hive4', name: '防護衣感染體' },
+      door: { left: 73, top: 24, width: 24, height: 54, cx: 85, cy: 50, label: '核心圓形閘' },
+      intro: '「抵達基因定序核心！巨大 DNA 雙股螺旋反應爐還在運轉，搜查核心設備解開圓形防爆門！」',
+      clues: [
+        { left: 49, top: 15, width: 15, height: 42, icon: '🧬', name: 'DNA 反應爐', flavor: '發光的雙股螺旋光柱正輸出定序密碼，快完成驗證！' },
+        { left: 44, top: 58, width: 17, height: 18, icon: '💻', name: '核心終端台', flavor: '環形主控螢幕閃爍青光，等待你輸入正確生物解答！' },
+        { left: 33, top: 28, width: 12, height: 30, icon: '📡', name: '遠端雙螺旋', flavor: '備援反應柱傳來穩定脈衝，點擊即可擷取碎片！' },
+        { left: 62, top: 56, width: 13, height: 19, icon: '⚡', name: '感應控制台', flavor: '高能感應板需要確認生物核心觀念才能開啟供電！' },
+        { left: 36, top: 15, width: 12, height: 15, icon: '🔐', name: '觀察天橋', flavor: '高處天橋的感測信標正對準核心大門鎖栓！' }
+      ]
     },
     {
       code: 'SECTOR 04',
       name: '地下列車逃生氣閘',
       tag: 'SECTOR 04 // EVAC AIRLOCK',
+      bg: 'art/sector4-train.webp?v=hive4',
       lockType: 'biometric',
-      title: '最終逃生生物辨識',
-      hint: '長按中央生物辨識區不放（或長按空白鍵 / Enter），直到授權達 100%'
+      lockTitle: '最終逃生列車生物辨識',
+      lockHint: '長按中央生物辨識區不放（或長按空白鍵 / Enter），直到授權達 100%',
+      frontZombie: { src: 'art/zombie-tyrant.webp?v=hive4', name: 'TYRANT-X 暴君', isBoss: true },
+      backZombie: { src: 'art/zombie-hazmat.webp?v=hive4', name: '防護衣感染體' },
+      door: { left: 63, top: 34, width: 28, height: 42, cx: 77, cy: 55, label: '逃生列車' },
+      intro: '「最終站——地下列車月台！警告！TYRANT-X 暴君現身！破譯所有啟動碎片後快點列車登車門！」',
+      clues: [
+        { left: 49, top: 48, width: 11, height: 22, icon: '🚆', name: '列車控制台', flavor: '啟動逃生磁浮列車的主控制台需要通過最後的生物驗證！' },
+        { left: 46, top: 20, width: 13, height: 27, icon: '⚡', name: '高壓動力柱', flavor: '高壓線圈正在為逃生列車充電，快解開安全鎖！' },
+        { left: 38, top: 44, width: 10, height: 20, icon: '🪪', name: '遠端登車台', flavor: '副控刷卡機亮起警告黃燈，等待解密授權！' },
+        { left: 56, top: 68, width: 18, height: 14, icon: '🚨', name: '月台引導燈', flavor: '月台地板的光導箭頭連著最後一段備援密碼！' },
+        { left: 28, top: 58, width: 9, height: 18, icon: '🛤️', name: '軌道警報燈', flavor: '隧道口橘色警示燈傳來最後一筆機密數據！' }
+      ]
     }
   ];
 
@@ -59,44 +104,6 @@
     20: [5, 5, 5, 5]
   };
 
-  const SECTOR_CLUES = [
-    [
-      { icon: '🧊', name: '冷凍培養艙' },
-      { icon: '💻', name: '低溫終端機' },
-      { icon: '💉', name: '抗體保險箱' },
-      { icon: '📋', name: '研究員手札' },
-      { icon: '🔬', name: '液態氮閥' }
-    ],
-    [
-      { icon: '🦠', name: '病毒全息儀' },
-      { icon: '🧪', name: '血清冷藏架' },
-      { icon: '📟', name: '隔離對講機' },
-      { icon: '🩸', name: '電子顯微鏡' },
-      { icon: '⚠️', name: '封鎖氣閥' }
-    ],
-    [
-      { icon: '🧬', name: '螺旋反應爐' },
-      { icon: '💾', name: '記憶晶體' },
-      { icon: '⚡', name: '雷射光柵' },
-      { icon: '🔐', name: '基因密碼櫃' },
-      { icon: '📡', name: '核心主機' }
-    ],
-    [
-      { icon: '🚆', name: '列車控制台' },
-      { icon: '🔋', name: '高壓動力芯' },
-      { icon: '🚨', name: '月台防爆閘' },
-      { icon: '🪪', name: '指揮通行證' },
-      { icon: '🛤️', name: '軌道轉轍器' }
-    ]
-  ];
-
-  const SECTOR_INTRO_LINES = [
-    '「NOVA，這裡是 RED-IRIS！後方感染體正被雷射柵欄攔截，快點擊房間發光線索破譯密碼！」',
-    '「進入病毒分析室！這區隔離玻璃出現裂痕，點擊病毒全息儀或冷藏架收集解鎖碎片！」',
-    '「抵達基因定序核心！雙股螺旋反應爐還在運轉，收集所有密碼碎片突破核心大門！」',
-    '「最終站——地下列車逃生月台！TYRANT-X 暴君正在逼近，快啟動控制台搭上逃生列車！」'
-  ];
-
   const TIER_CATALOG = [
     { min: 8, name: '幽靈級首席研究員', icon: '👑' },
     { min: 6, name: '阿爾法鎮壓隊長', icon: '🛡️' },
@@ -105,7 +112,15 @@
     { min: 0, name: '見習防疫員', icon: '🪪' }
   ];
 
-  // 25 題七年級生物核心備援題庫（離線或快速試玩秒開）
+  const ZOMBIE_QUIPS = [
+    '「嗷嗚……粒線體不是發電廠嗎……？！」',
+    '「嘶嘶……不要用藍光掃描我，護目鏡會霧掉！」',
+    '「好電！！我的細胞膜差點破掉啦！」',
+    '「別想拿走密碼碎片……欸我忘記密碼了……」',
+    '「嘎啊——考前複習居然這麼刺激！！」',
+    '「吼！TYRANT-X 說誰答錯他就撲誰！」'
+  ];
+
   const FALLBACK_BANK = [
     { question: '使用複式顯微鏡觀察玻片標本時，若視野中的影像位於右上方，應將玻片往哪個方向移動才能移至中央？', options: ['右上方', '左下方', '右下方', '左上方'], answer: 0, difficulty: '易', explanation: '複式顯微鏡成像是上下顛倒、左右相反，因此影像偏哪裡，玻片就要往同方向（右上方）移動。' },
     { question: '植物細胞與動物細胞相比，植物細胞通常多出哪一項構造，能提供保護與支持作用？', options: ['細胞膜', '細胞核', '細胞壁', '粒線體'], answer: 2, difficulty: '易', explanation: '植物細胞外層具有由纖維素構成的細胞壁，能保護並維持細胞固定形狀。' },
@@ -135,29 +150,21 @@
   ];
 
   /* =========================================================================
-   * Web Audio API 合成音效引擎（零外部音檔阻塞，iPad 友善）
+   * Web Audio API 合成音效引擎（iPad 友善，零外部音檔阻塞）
    * ========================================================================= */
   class BioHiveAudio {
     constructor() {
       this.ctx = null;
       this.muted = false;
     }
-
     unlock() {
       if (!this.ctx) {
         const AC = window.AudioContext || window.webkitAudioContext;
         if (AC) this.ctx = new AC();
       }
-      if (this.ctx && this.ctx.state === 'suspended') {
-        this.ctx.resume().catch(() => {});
-      }
+      if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
     }
-
-    toggle() {
-      this.muted = !this.muted;
-      return this.muted;
-    }
-
+    toggle() { this.muted = !this.muted; return this.muted; }
     tone(freq, dur, type = 'sine', gainVal = 0.12, delay = 0, endFreq = null) {
       if (this.muted || !this.ctx) return;
       const now = this.ctx.currentTime + delay;
@@ -165,9 +172,7 @@
       const gain = this.ctx.createGain();
       osc.type = type;
       osc.frequency.setValueAtTime(freq, now);
-      if (endFreq !== null) {
-        osc.frequency.exponentialRampToValueAtTime(Math.max(24, endFreq), now + dur);
-      }
+      if (endFreq !== null) osc.frequency.exponentialRampToValueAtTime(Math.max(24, endFreq), now + dur);
       gain.gain.setValueAtTime(0.001, now);
       gain.gain.linearRampToValueAtTime(gainVal, now + 0.008);
       gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
@@ -176,74 +181,36 @@
       osc.start(now);
       osc.stop(now + dur + 0.02);
     }
-
-    playClick() {
-      this.tone(720, 0.05, 'triangle', 0.09);
+    playClick() { this.tone(720, 0.05, 'triangle', 0.09); }
+    playZap() {
+      this.tone(860, 0.14, 'sawtooth', 0.11, 0, 210);
+      this.tone(1320, 0.09, 'square', 0.07, 0.03, 380);
     }
-
+    playZombieGroan() {
+      this.tone(138, 0.34, 'sawtooth', 0.16, 0, 74);
+      this.tone(92, 0.28, 'triangle', 0.14, 0.05, 58);
+    }
     playCorrect(combo = 1) {
-      const boost = Math.min(1.28, 1 + Math.floor(combo / 2) * 0.05);
-      this.tone(587.3 * boost, 0.09, 'sine', 0.12, 0);
-      this.tone(880 * boost, 0.12, 'triangle', 0.12, 0.06);
-      this.tone(1174.6 * boost, 0.2, 'sine', 0.13, 0.12);
+      const b = Math.min(1.28, 1 + Math.floor(combo / 2) * 0.05);
+      this.tone(587.3 * b, 0.09, 'sine', 0.12, 0);
+      this.tone(880 * b, 0.12, 'triangle', 0.12, 0.06);
+      this.tone(1174.6 * b, 0.2, 'sine', 0.13, 0.12);
     }
-
-    playHeal() {
-      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
-        this.tone(f, 0.18, 'sine', 0.11, i * 0.07);
-      });
-    }
-
+    playHeal() { [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => this.tone(f, 0.18, 'sine', 0.11, i * 0.07)); }
     playZombieBang() {
-      this.tone(118, 0.34, 'sawtooth', 0.28, 0, 32);
-      this.tone(72, 0.38, 'triangle', 0.22, 0.02, 26);
+      this.tone(118, 0.36, 'sawtooth', 0.28, 0, 30);
+      this.tone(72, 0.38, 'triangle', 0.22, 0.02, 24);
       this.tone(420, 0.16, 'sawtooth', 0.1, 0.09);
       this.tone(310, 0.22, 'sawtooth', 0.1, 0.26);
     }
-
-    playWeld() {
-      this.tone(920, 0.1, 'triangle', 0.08, 0, 1480);
-      this.tone(660, 0.16, 'sine', 0.1, 0.08, 880);
-    }
-
-    playScanner() {
-      for (let i = 0; i < 6; i++) {
-        this.tone(620 + i * 170, 0.07, 'sine', 0.08, i * 0.052);
-      }
-    }
-
+    playWeld() { this.tone(920, 0.1, 'triangle', 0.08, 0, 1480); this.tone(660, 0.16, 'sine', 0.1, 0.08, 880); }
+    playScanner() { for (let i = 0; i < 6; i++) this.tone(620 + i * 170, 0.07, 'sine', 0.08, i * 0.052); }
     playDoorUnlock() {
       this.tone(240, 0.12, 'square', 0.11, 0);
       this.tone(520, 0.14, 'triangle', 0.12, 0.1);
       this.tone(980, 0.26, 'sine', 0.13, 0.2);
-      if (this.muted || !this.ctx) return;
-      try {
-        const bufferSize = Math.floor(this.ctx.sampleRate * 0.42);
-        const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
-        const data = buffer.getChannelData(0);
-        for (let i = 0; i < bufferSize; i++) {
-          data[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize);
-        }
-        const noise = this.ctx.createBufferSource();
-        noise.buffer = buffer;
-        const filter = this.ctx.createBiquadFilter();
-        filter.type = 'bandpass';
-        filter.frequency.value = 1400;
-        const gain = this.ctx.createGain();
-        gain.gain.setValueAtTime(0.11, this.ctx.currentTime + 0.14);
-        gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.56);
-        noise.connect(filter);
-        filter.connect(gain);
-        gain.connect(this.ctx.destination);
-        noise.start(this.ctx.currentTime + 0.14);
-      } catch (_) {}
     }
-
-    playVictory() {
-      [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, idx) => {
-        this.tone(f, 0.28, 'triangle', 0.13, idx * 0.1);
-      });
-    }
+    playVictory() { [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => this.tone(f, 0.28, 'triangle', 0.13, i * 0.1)); }
   }
 
   const urlParams = new URLSearchParams(window.location.search);
@@ -255,7 +222,7 @@
   const sfx = new BioHiveAudio();
   const el = (id) => document.getElementById(id);
 
-  let renderer = null;
+  let fx = null;
   let manifestUnits = [];
   let manifestLoadPromise = null;
   const cachedUnitPools = new Map();
@@ -268,13 +235,12 @@
     started: false,
     finished: false,
     paused: false,
-    phase: 'idle',
+    phase: 'idle', // idle | room | clue | repair | unlock | transition | finished
     questions: [],
     doorPlan: [3, 3, 3, 3],
     doorIndex: 0,
-    qInDoor: 0,
     doorStartGlobal: 0,
-    globalIndex: 0,
+    activeClueIdx: -1,
     correctCount: 0,
     alertCount: 0,
     ecgLevel: 0,
@@ -290,6 +256,9 @@
     pausedAccumMs: 0,
     pauseStartMs: 0,
     bannerTimer: null,
+    bubbleTimer: null,
+    radarTimer: null,
+    quipIdx: 0,
     activeLockCleanup: null
   };
 
@@ -297,7 +266,6 @@
     const n = parseInt(val, 10);
     return Number.isFinite(n) ? Math.max(3, Math.min(50, n)) : DEFAULT_Q_COUNT;
   }
-
   function shuffle(arr) {
     const copy = arr.slice();
     for (let i = copy.length - 1; i > 0; i--) {
@@ -306,33 +274,20 @@
     }
     return copy;
   }
-
-  function escapeHtml(str) {
-    return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  }
-
-  function escapeAttr(str) {
-    return escapeHtml(str).replace(/"/g, '&quot;');
-  }
-
-  function cleanTitle(raw) {
-    return String(raw || '').replace(/^.*\//, '').replace(/\.json$/i, '').replace(/^bio\d+_/i, '').replace(/_/g, ' ').trim();
-  }
-
+  function escapeHtml(str) { return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  function escapeAttr(str) { return escapeHtml(str).replace(/"/g, '&quot;'); }
+  function cleanTitle(raw) { return String(raw || '').replace(/^.*\//, '').replace(/\.json$/i, '').replace(/^bio\d+_/i, '').replace(/_/g, ' ').trim(); }
   function formatDuration(ms) {
     const totalSec = Math.max(1, Math.round(ms / 1000));
     return `${String(Math.floor(totalSec / 60)).padStart(2, '0')}:${String(totalSec % 60).padStart(2, '0')}`;
   }
-
   function computeDoorPlan(total) {
     if (DOOR_SPLITS[total]) return DOOR_SPLITS[total].slice();
     if (total === 3) return [1, 1, 1];
-    const doors = 4;
-    const base = Math.floor(total / doors);
-    const rem = total % doors;
-    return Array.from({ length: doors }, (_, i) => Math.max(1, base + (i < rem ? 1 : 0)));
+    const base = Math.floor(total / 4);
+    const rem = total % 4;
+    return Array.from({ length: 4 }, (_, i) => Math.max(1, base + (i < rem ? 1 : 0)));
   }
-
   function getClearanceTier(maxStreak) {
     return TIER_CATALOG.find((t) => maxStreak >= t.min) || TIER_CATALOG[TIER_CATALOG.length - 1];
   }
@@ -421,16 +376,11 @@
       const sel = el(id);
       if (!sel) return;
       sel.innerHTML = optsHtml;
-      if (manifestUnits.some((u) => u.file === currentUnitFile)) {
-        sel.value = currentUnitFile;
-      } else {
+      if (manifestUnits.some((u) => u.file === currentUnitFile)) sel.value = currentUnitFile;
+      else {
         const match = manifestUnits.find((u) => u.file.includes(currentUnitFile));
-        if (match) {
-          currentUnitFile = match.file;
-          sel.value = match.file;
-        } else {
-          sel.value = 'FAST_DEFAULT';
-        }
+        if (match) { currentUnitFile = match.file; sel.value = match.file; }
+        else sel.value = 'FAST_DEFAULT';
       }
     });
     const found = manifestUnits.find((u) => u.file === currentUnitFile);
@@ -453,7 +403,7 @@
       backBtn?.classList.add('hidden');
       el('lockedUnitBadge').textContent = `🎯 ${currentUnitTitle}`;
       el('lockedCountBadge').textContent = `📝 共 ${targetQCount} 題`;
-      el('briefingLockedText').textContent = `🎯 課堂指定單元：${currentUnitTitle}（共 ${targetQCount} 題 · 自動切分 4 道防爆門）`;
+      el('briefingLockedText').textContent = `🎯 課堂指定單元：${currentUnitTitle}（共 ${targetQCount} 題 · 4 間密室點選逃脫）`;
     } else {
       unlocked?.classList.remove('hidden');
       locked?.classList.add('hidden');
@@ -494,22 +444,6 @@
     document.querySelectorAll('#countPills .count-pill').forEach((p) => {
       p.classList.toggle('active', Number(p.dataset.count) === targetQCount);
     });
-    if (!state.started) {
-      el('qProgressBadge').textContent = `📄 01 / ${String(targetQCount).padStart(2, '0')} 題`;
-    }
-  }
-
-  function showBanner(text, variant = 'normal', dur = 2000) {
-    const b = el('sectorBanner');
-    if (!b) return;
-    b.className = 'sector-banner show';
-    if (variant === 'heal') b.classList.add('banner-heal');
-    else if (variant === 'alert') b.classList.add('banner-alert');
-    b.textContent = text;
-    clearTimeout(state.bannerTimer);
-    state.bannerTimer = setTimeout(() => {
-      b.classList.remove('show');
-    }, dur);
   }
 
   function setRadioStory(text) {
@@ -517,163 +451,221 @@
     if (r) r.textContent = text;
   }
 
+  function showBanner(text, variant = 'normal', dur = 2100) {
+    const b = el('sectorBanner');
+    if (!b) return;
+    b.className = 'sector-banner show';
+    if (variant === 'heal') b.classList.add('banner-heal');
+    else if (variant === 'alert') b.classList.add('banner-alert');
+    b.textContent = text;
+    clearTimeout(state.bannerTimer);
+    state.bannerTimer = setTimeout(() => b.classList.remove('show'), dur);
+  }
+
   function updateECG() {
     const mod = el('ecgModule');
     const txt = el('ecgStatusText');
     const dot = el('vpLiveDot');
     const dist = el('zombieDistBadge');
+    const zLayer = el('zombieStageLayer');
     mod.classList.remove('status-fine', 'status-caution', 'status-danger');
     dot.classList.remove('caution', 'danger');
-    if (dist) dist.classList.remove('dist-fine', 'dist-caution', 'dist-danger');
+    dist.classList.remove('dist-fine', 'dist-caution', 'dist-danger');
 
-    if (state.ecgLevel <= 0) {
+    const key = state.ecgLevel <= 0 ? 'fine' : (state.ecgLevel === 1 ? 'caution' : 'danger');
+    zLayer.dataset.threat = key;
+    fx?.setECGState(key);
+
+    if (key === 'fine') {
       mod.classList.add('status-fine');
       txt.textContent = 'FINE';
-      if (dist) { dist.classList.add('dist-fine'); dist.textContent = '🧟 18m'; }
-      renderer?.setECGState('fine');
-    } else if (state.ecgLevel === 1) {
+      dist.classList.add('dist-fine');
+      dist.textContent = '🧟 18m';
+    } else if (key === 'caution') {
       mod.classList.add('status-caution');
       dot.classList.add('caution');
       txt.textContent = 'CAUTION';
-      if (dist) { dist.classList.add('dist-caution'); dist.textContent = '🧟 10m'; }
-      renderer?.setECGState('caution');
+      dist.classList.add('dist-caution');
+      dist.textContent = '🧟 10m';
     } else {
       mod.classList.add('status-danger');
       dot.classList.add('danger');
       txt.textContent = 'DANGER';
-      if (dist) { dist.classList.add('dist-danger'); dist.textContent = '🧟 3m!'; }
-      renderer?.setECGState('danger');
+      dist.classList.add('dist-danger');
+      dist.textContent = '🧟 3m!';
     }
   }
 
   function updateScannerUI() {
-    el('scannerCount').textContent = String(state.scannerLeft);
-    el('scannerBtn').disabled =
-      state.phase !== 'play' ||
+    el('scannerCountHud').textContent = String(state.scannerLeft);
+    el('modalScannerCount').textContent = String(state.scannerLeft);
+    el('modalScannerBtn').disabled =
+      state.phase !== 'clue' ||
       state.scannerLeft <= 0 ||
       state.scannerUsedThisQ ||
-      state.lockedInput ||
-      state.paused;
+      state.lockedInput;
   }
 
+  function updateClearanceBadge() {
+    const tier = getClearanceTier(state.maxStreak);
+    el('clearanceTierBadge').textContent = `${tier.icon} ${tier.name}`;
+    el('serumBadge').textContent = state.ecgLevel > 0
+      ? `💉 抗體回復 ${state.serumProgress}/3`
+      : (state.streak >= 2 ? `🔥 連勝 ${state.streak}` : '🛡️ 門鎖穩定');
+  }
+
+  /* =========================================================================
+   * 房間渲染、喪屍配置與物件熱點綁定
+   * ========================================================================= */
   function setupDoorFragments() {
+    const room = SECTOR_ROOMS[state.doorIndex] || SECTOR_ROOMS[0];
     const needed = state.doorPlan[state.doorIndex] || 3;
-    const isKeypad = SECTORS[state.doorIndex]?.lockType === 'keypad';
-    const cluePool = SECTOR_CLUES[state.doorIndex] || SECTOR_CLUES[0];
+    const isKeypad = room.lockType === 'keypad';
     const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+
     state.fragmentCodes = Array.from({ length: needed }, (_, idx) => {
       const d = Math.floor(Math.random() * 9) + 1;
       const tail = isKeypad
         ? String(Math.floor(Math.random() * 9) + 1)
         : letters[Math.floor(Math.random() * letters.length)];
-      const clue = cluePool[idx % cluePool.length];
+      const spec = room.clues[idx % room.clues.length];
       return {
         code: isKeypad ? `${d}` : `${d}${tail}`,
         digit: d,
         status: 'locked',
-        clueIcon: clue.icon,
-        clueName: clue.name
+        spec
       };
     });
-    renderLockConsole();
+    renderRoom();
   }
 
-  function renderLockConsole() {
-    const sector = SECTORS[state.doorIndex] || SECTORS[0];
-    el('sectorBadge').textContent = `🚪 ${sector.code} · ${sector.name}`;
-    el('vpSectorTag').textContent = sector.tag;
+  function renderRoom() {
+    const room = SECTOR_ROOMS[state.doorIndex] || SECTOR_ROOMS[0];
+    el('roomBgImg').src = room.bg;
+    el('sectorBadge').textContent = `🚪 ${room.code} · ${room.name}`;
+    el('vpSectorTag').textContent = room.tag;
 
+    // 喪屍角色切換
+    const frontBtn = el('zombieFront');
+    el('zombieFrontImg').src = room.frontZombie.src;
+    el('zombieFrontImg').alt = room.frontZombie.name;
+    el('zombieNameTag').textContent = room.frontZombie.name;
+    frontBtn.classList.toggle('is-boss', Boolean(room.frontZombie.isBoss));
+    el('zombieBackImg').src = room.backZombie.src;
+    el('zombieBackImg').alt = room.backZombie.name;
+    el('ambushZombieImg').src = room.frontZombie.src;
+
+    // 四門進度
     el('doorsStepper').querySelectorAll('.door-step').forEach((step, idx) => {
       step.classList.remove('active', 'cleared');
       if (idx < state.doorIndex) step.classList.add('cleared');
       else if (idx === state.doorIndex) step.classList.add('active');
     });
 
-    const totalInDoor = state.fragmentCodes.length;
-    const doneCount = state.fragmentCodes.filter((f) => f.status !== 'locked').length;
-    el('fragProgressText').textContent = `${doneCount}/${totalInDoor}`;
-    el('vpBoltStatus').textContent = `🔒 鎖栓 ${doneCount} / ${totalInDoor} 已充電`;
+    const total = state.fragmentCodes.length;
+    const done = state.fragmentCodes.filter((f) => f.status !== 'locked').length;
+    el('qProgressBadge').textContent = `🔍 線索 ${done} / ${total}`;
+    el('fragProgressText').textContent = `${done}/${total}`;
 
-    const slotsEl = el('fragmentSlots');
-    slotsEl.innerHTML = '';
-    state.fragmentCodes.forEach((frag) => {
-      const slot = document.createElement('div');
-      slot.className = `frag-slot ${frag.status !== 'locked' ? frag.status : ''}`;
-      slot.textContent = frag.status === 'locked' ? '??' : frag.code;
-      slotsEl.appendChild(slot);
+    // 碎片槽
+    const slots = el('fragmentSlots');
+    slots.innerHTML = '';
+    state.fragmentCodes.forEach((f) => {
+      const div = document.createElement('div');
+      div.className = `frag-slot ${f.status !== 'locked' ? f.status : ''}`;
+      div.textContent = f.status === 'locked' ? '??' : f.code;
+      slots.appendChild(div);
     });
 
-    // Clue selector pills next to RED-IRIS radio
-    const pillsEl = el('cluePillsBar');
-    if (pillsEl) {
-      pillsEl.innerHTML = '';
-      state.fragmentCodes.forEach((frag, idx) => {
-        const pill = document.createElement('button');
-        pill.type = 'button';
-        const isCurrent = idx === state.qInDoor && frag.status === 'locked';
-        pill.className = `clue-pill ${isCurrent ? 'active' : ''} ${frag.status !== 'locked' ? frag.status : ''}`;
-        pill.textContent = frag.status === 'unlocked'
-          ? `✅ ${frag.clueName}`
-          : (frag.status === 'patched' ? `⚡ ${frag.clueName}` : `${frag.clueIcon} ${frag.clueName}`);
-        pill.disabled = frag.status !== 'locked' || state.lockedInput || state.phase !== 'play';
-        pill.addEventListener('click', () => selectClueInDoor(idx));
-        pillsEl.appendChild(pill);
-      });
-    }
+    // 實景物件點選熱點
+    const hsWrap = el('roomHotspots');
+    hsWrap.innerHTML = '';
+    const conduits = [];
+    state.fragmentCodes.forEach((frag, idx) => {
+      const s = frag.spec;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `clue-hotspot ${frag.status !== 'locked' ? frag.status : ''}`;
+      btn.style.left = `${s.left}%`;
+      btn.style.top = `${s.top}%`;
+      btn.style.width = `${s.width}%`;
+      btn.style.height = `${s.height}%`;
+      btn.setAttribute('aria-label', `${s.name}`);
 
-    renderer?.setClueNodes(state.fragmentCodes, state.qInDoor);
+      const badgeText = frag.status === 'unlocked'
+        ? `✅ ${frag.code}`
+        : (frag.status === 'patched' ? `⚡ ${frag.code}` : `${s.icon} ${s.name}`);
+      btn.innerHTML = `<span class="hs-badge">${badgeText}</span>`;
+
+      if (frag.status === 'locked') {
+        btn.addEventListener('click', () => openClueModal(idx));
+      } else {
+        btn.disabled = true;
+      }
+      hsWrap.appendChild(btn);
+      conduits.push({ x: s.left + s.width / 2, y: s.top + s.height / 2, status: frag.status });
+    });
+
+    // 防爆門 / 逃生列車出口熱點
+    const doorBtn = el('exitDoorHotspot');
+    doorBtn.style.left = `${room.door.left}%`;
+    doorBtn.style.top = `${room.door.top}%`;
+    doorBtn.style.width = `${room.door.width}%`;
+    doorBtn.style.height = `${room.door.height}%`;
+
+    const allDone = done >= total;
+    doorBtn.classList.toggle('ready', allDone);
+    el('doorHsBadge').textContent = allDone
+      ? `🔓 密碼集齊！點擊解鎖${room.door.label}`
+      : `🔒 ${room.door.label}（尚缺 ${total - done} 碎片）`;
+
+    fx?.setSector(state.doorIndex, { x: room.door.cx, y: room.door.cy });
+    fx?.setConduits(conduits);
   }
 
-  function selectClueInDoor(idx) {
-    if (state.phase !== 'play' || state.lockedInput || state.paused) return;
-    if (!state.fragmentCodes[idx] || state.fragmentCodes[idx].status !== 'locked') return;
-    if (idx === state.qInDoor) return;
+  function clickZombieEasterEgg(whichBtn) {
+    if (!state.started || state.paused) return;
     sfx.unlock();
-    sfx.playClick();
-    state.qInDoor = idx;
-    state.globalIndex = state.doorStartGlobal + idx;
-    const clue = state.fragmentCodes[idx];
-    setRadioStory(`「已切換目標至【${clue.clueIcon} ${clue.clueName}】，掃描完成！請破譯機密題目。」`);
-    renderLockConsole();
-    renderQuestion();
+    sfx.playZap();
+    setTimeout(() => sfx.playZombieGroan(), 110);
+
+    whichBtn.classList.remove('zapped');
+    void whichBtn.offsetWidth;
+    whichBtn.classList.add('zapped');
+    setTimeout(() => whichBtn.classList.remove('zapped'), 450);
+
+    fx?.triggerLightningZap(whichBtn.id === 'zombieBack' ? 14 : 24, 58, '#38bdf8');
+
+    const bubble = el('zombieBubble');
+    bubble.textContent = ZOMBIE_QUIPS[state.quipIdx % ZOMBIE_QUIPS.length];
+    state.quipIdx += 1;
+    bubble.classList.remove('hidden');
+    clearTimeout(state.bubbleTimer);
+    state.bubbleTimer = setTimeout(() => bubble.classList.add('hidden'), 2400);
   }
 
-  function updateClearanceBadge() {
-    const tier = getClearanceTier(state.maxStreak);
-    el('clearanceTierBadge').textContent = `${tier.icon} ${tier.name}`;
-    el('streakBadge').textContent = `連勝 ${state.streak}`;
-    el('serumBadge').textContent = state.ecgLevel > 0
-      ? `💉 抗體回復 ${state.serumProgress}/3`
-      : `🛡️ 門鎖穩定`;
+  function triggerHintRadar() {
+    if (!state.started || state.phase !== 'room') return;
+    sfx.unlock();
+    sfx.playScanner();
+    const pending = el('roomHotspots').querySelectorAll('.clue-hotspot:not(.unlocked):not(.patched)');
+    if (pending.length === 0) {
+      el('exitDoorHotspot').classList.add('radar-ping');
+      setRadioStory('「所有線索都在你手上了！直接點擊右側發綠光的防爆門解鎖逃脫！」');
+      setTimeout(() => el('exitDoorHotspot').classList.remove('radar-ping'), 3000);
+      return;
+    }
+    pending.forEach((b) => b.classList.add('radar-ping'));
+    showBanner('💡 線索雷達啟動！黃色光框處藏有密碼碎片', 'normal', 2600);
+    clearTimeout(state.radarTimer);
+    state.radarTimer = setTimeout(() => {
+      pending.forEach((b) => b.classList.remove('radar-ping'));
+    }, 3400);
   }
 
-  function playDoorTransition(nextDoorIdx, callback) {
-    state.phase = 'transition';
-    const numStr = String(Math.min(4, nextDoorIdx + 1)).padStart(2, '0');
-    el('doorLeftNum').textContent = numStr;
-    el('doorRightStatus').textContent = 'UNLOCKING...';
-    const bd = el('blastDoors');
-    bd.classList.add('active', 'closed');
-    bd.classList.remove('unlocked');
-
-    sfx.playDoorUnlock();
-    renderer?.triggerDoorOpen();
-
-    setTimeout(() => {
-      el('doorRightStatus').textContent = 'ACCESS GRANTED';
-      bd.classList.add('unlocked');
-      if (callback) callback();
-    }, 520);
-
-    setTimeout(() => {
-      bd.classList.remove('closed');
-    }, 980);
-
-    setTimeout(() => {
-      bd.classList.remove('active', 'unlocked');
-    }, 1780);
-  }
-
+  /* =========================================================================
+   * 開局、點選物件解碼與答題流程
+   * ========================================================================= */
   async function startGame(opts = {}) {
     const isBonus = Boolean(opts.bonus);
     sfx.unlock();
@@ -682,7 +674,6 @@
     const rawPool = await fetchUnitPool(currentUnitFile);
     let sourcePool = rawPool;
     let desiredCount = targetQCount;
-
     if (isBonus) {
       const hardPool = rawPool.filter((q) => q.difficulty === '中' || q.difficulty === '難');
       sourcePool = hardPool.length >= 6 ? hardPool : rawPool;
@@ -690,20 +681,17 @@
     }
 
     let pool = shuffle(sourcePool);
-    while (pool.length < desiredCount) {
-      pool = pool.concat(shuffle(sourcePool));
-    }
+    while (pool.length < desiredCount) pool = pool.concat(shuffle(sourcePool));
 
     state.started = true;
     state.finished = false;
     state.paused = false;
-    state.phase = 'play';
+    state.phase = 'room';
     state.questions = pool.slice(0, desiredCount).map(shuffleQuestionOptions);
     state.doorPlan = computeDoorPlan(desiredCount);
     state.doorIndex = 0;
     state.doorStartGlobal = 0;
-    state.qInDoor = 0;
-    state.globalIndex = 0;
+    state.activeClueIdx = -1;
     state.correctCount = 0;
     state.alertCount = 0;
     state.ecgLevel = 0;
@@ -718,74 +706,68 @@
     state.pausedAccumMs = 0;
     state.pauseStartMs = 0;
 
-    if (state.activeLockCleanup) {
-      state.activeLockCleanup();
-      state.activeLockCleanup = null;
-    }
+    if (state.activeLockCleanup) { state.activeLockCleanup(); state.activeLockCleanup = null; }
 
-    renderer?.setPaused(false);
-    renderer?.setSector(0);
-    renderer?.preloadOtherSectors();
-    renderer?.startLoop();
+    fx?.setPaused(false);
+    fx?.startLoop();
+
+    // 背景預載後面三張場景與喪屍圖
+    SECTOR_ROOMS.slice(1).forEach((r) => { const im = new Image(); im.src = r.bg; });
 
     setupDoorFragments();
     updateECG();
     updateClearanceBadge();
-    setRadioStory(SECTOR_INTRO_LINES[0]);
-    renderQuestion();
-    showBanner(`🚪 進入 SECTOR 01 · ${SECTORS[0].name}`, 'normal', 2200);
+    updateScannerUI();
+    setRadioStory(SECTOR_ROOMS[0].intro);
+    showBanner(`🚪 進入 ${SECTOR_ROOMS[0].code} · ${SECTOR_ROOMS[0].name}`, 'normal', 2300);
   }
 
-  function renderQuestion() {
-    const q = state.questions[state.globalIndex];
-    if (!q) {
-      finishGame();
-      return;
-    }
+  function openClueModal(idx) {
+    if (state.phase !== 'room' || state.paused) return;
+    const frag = state.fragmentCodes[idx];
+    if (!frag || frag.status !== 'locked') return;
 
-    state.phase = 'play';
+    const q = state.questions[state.doorStartGlobal + idx];
+    if (!q) return;
+
+    sfx.unlock();
+    sfx.playClick();
+    state.phase = 'clue';
+    state.activeClueIdx = idx;
     state.lockedInput = false;
     state.scannerUsedThisQ = false;
 
-    const total = state.questions.length;
-    const curStr = String(state.globalIndex + 1).padStart(2, '0');
-    const totStr = String(total).padStart(2, '0');
+    el('clueObjBadge').textContent = `${frag.spec.icon} ${frag.spec.name}`;
+    el('clueDiffBadge').textContent = q.difficulty || '標準';
+    el('clueFlavorText').textContent = frag.spec.flavor;
+    el('clueQuestionText').textContent = q.question;
+    el('clueFeedbackBanner').classList.add('hidden');
+    el('btnCloseClue').disabled = false;
 
-    el('qProgressBadge').textContent = `📄 ${curStr} / ${totStr} 題`;
-    const activeClue = state.fragmentCodes[state.qInDoor];
-    el('qFileId').textContent = activeClue
-      ? `${activeClue.clueIcon} ${activeClue.clueName} // ${currentUnitTitle}`
-      : `FILE #${curStr} // ${currentUnitTitle}`;
-    el('qDiffBadge').textContent = q.difficulty || '標準';
-    el('questionText').textContent = q.question;
-    updateClearanceBadge();
-
-    if (document.activeElement && document.activeElement.classList?.contains('option-btn')) {
-      document.activeElement.blur();
-    }
-    const grid = el('optionsGrid');
+    const grid = el('clueOptionsGrid');
     grid.innerHTML = '';
-    q.options.forEach((optText, idx) => {
+    q.options.forEach((optText, oIdx) => {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'option-btn';
-      btn.dataset.index = String(idx);
+      btn.dataset.index = String(oIdx);
       btn.innerHTML = `
-        <span class="opt-key">${LABELS[idx]}</span>
+        <span class="opt-key">${LABELS[oIdx]}</span>
         <span class="opt-text">${escapeHtml(optText)}</span>
-        <span class="opt-shortcut">${idx + 1}</span>
+        <span class="opt-shortcut">${oIdx + 1}</span>
       `;
-      btn.addEventListener('click', () => handleAnswer(idx, btn));
+      btn.addEventListener('click', () => handleAnswer(oIdx, btn));
       grid.appendChild(btn);
     });
 
     updateScannerUI();
+    el('clueModal').classList.add('active');
   }
 
   function handleScanner() {
-    if (state.phase !== 'play' || state.scannerLeft <= 0 || state.scannerUsedThisQ || state.lockedInput || state.paused) return;
-    const q = state.questions[state.globalIndex];
-    const buttons = Array.from(el('optionsGrid').querySelectorAll('.option-btn'));
+    if (state.phase !== 'clue' || state.scannerLeft <= 0 || state.scannerUsedThisQ || state.lockedInput) return;
+    const q = state.questions[state.doorStartGlobal + state.activeClueIdx];
+    const buttons = Array.from(el('clueOptionsGrid').querySelectorAll('.option-btn'));
     const wrongBtns = buttons.filter((b) => Number(b.dataset.index) !== q.answer);
     const toEliminate = shuffle(wrongBtns).slice(0, 2);
 
@@ -793,8 +775,8 @@
     state.scannerUsedThisQ = true;
     sfx.unlock();
     sfx.playScanner();
+    fx?.triggerScannerSweep();
 
-    renderer?.triggerScannerSweep();
     const bar = el('laserScanBar');
     bar.classList.remove('scanning');
     void bar.offsetWidth;
@@ -809,54 +791,61 @@
       btn.appendChild(stamp);
     });
 
-    showBanner('🔬 藍光抗體掃描完成：已排除 2 個干擾選項！', 'normal', 2000);
-    setRadioStory('「藍光抗體掃描儀發射完畢！已幫你排除 2 個偽裝干擾選項，從剩下 2 項找出正解！」');
     updateScannerUI();
   }
 
   function handleAnswer(selectedIdx, btnEl) {
-    if (state.phase !== 'play' || state.lockedInput || state.paused) return;
+    if (state.phase !== 'clue' || state.lockedInput) return;
     state.lockedInput = true;
+    el('btnCloseClue').disabled = true;
     updateScannerUI();
 
-    const q = state.questions[state.globalIndex];
-    const buttons = Array.from(el('optionsGrid').querySelectorAll('.option-btn'));
+    const frag = state.fragmentCodes[state.activeClueIdx];
+    const q = state.questions[state.doorStartGlobal + state.activeClueIdx];
+    const buttons = Array.from(el('clueOptionsGrid').querySelectorAll('.option-btn'));
     buttons.forEach((b) => { b.disabled = true; });
 
-    const isCorrect = selectedIdx === q.answer;
-    if (isCorrect) {
+    if (selectedIdx === q.answer) {
       btnEl.classList.add('correct');
       state.correctCount += 1;
       state.streak += 1;
       state.maxStreak = Math.max(state.maxStreak, state.streak);
-      state.fragmentCodes[state.qInDoor].status = 'unlocked';
+      frag.status = 'unlocked';
 
+      let healed = false;
       if (state.ecgLevel > 0) {
         state.serumProgress += 1;
         if (state.serumProgress >= 3) {
           state.serumProgress = 0;
           state.ecgLevel = Math.max(0, state.ecgLevel - 1);
-          sfx.playHeal();
-          renderer?.triggerHealShield();
-          updateECG();
-          showBanner('💉 抗體穩定血清注入！防爆門警戒降低一級', 'heal', 2200);
-          setRadioStory('「太神了！連續 3 題破譯成功，抗體防護罩將喪屍群全部震退，防線穩定一級！」');
-        } else {
-          sfx.playCorrect(state.streak);
-          renderer?.triggerCorrectPulse();
-          setRadioStory(`「命中要害！抗體脈衝成功擊退感染體，繼續破譯下一個線索！」`);
+          healed = true;
         }
-      } else {
-        state.serumProgress = 0;
-        sfx.playCorrect(state.streak);
-        renderer?.triggerCorrectPulse();
-        setRadioStory(`「漂亮解碼！密碼碎片已充能防爆門鎖栓，繼續前進！」`);
       }
 
-      updateClearanceBadge();
-      renderLockConsole();
+      const fb = el('clueFeedbackBanner');
+      fb.textContent = healed
+        ? `💉 破譯成功取得 [${frag.code}]！連勝抗體震退喪屍，警戒下降一級！`
+        : `✅ 破譯成功！取得防爆門密碼碎片 [${frag.code}]！`;
+      fb.classList.remove('hidden');
 
-      setTimeout(() => advanceAfterQuestion(), 680);
+      healed ? sfx.playHeal() : sfx.playCorrect(state.streak);
+      updateECG();
+      updateClearanceBadge();
+
+      setTimeout(() => {
+        el('clueModal').classList.remove('active');
+        state.phase = 'room';
+        renderRoom();
+
+        const s = frag.spec;
+        fx?.triggerCorrectBurst(s.left + s.width / 2, s.top + s.height / 2);
+
+        const zf = el('zombieFront');
+        zf.classList.add('knocked-back');
+        setTimeout(() => zf.classList.remove('knocked-back'), 650);
+
+        checkAllCluesCollected();
+      }, 640);
     } else {
       btnEl.classList.add('wrong');
       if (buttons[q.answer]) buttons[q.answer].classList.add('correct');
@@ -865,7 +854,7 @@
       state.ecgLevel = Math.min(2, state.ecgLevel + 1);
       state.streak = 0;
       state.serumProgress = 0;
-      state.fragmentCodes[state.qInDoor].status = 'patched';
+      frag.status = 'patched';
 
       state.wrongRecords.push({
         question: q.question,
@@ -876,111 +865,125 @@
         explanation: q.explanation
       });
 
-      sfx.playZombieBang();
-      renderer?.triggerZombieSlam();
       updateECG();
       updateClearanceBadge();
-      renderLockConsole();
-
-      const alarm = el('alarmOverlay');
-      alarm.classList.remove('flash');
-      void alarm.offsetWidth;
-      alarm.classList.add('flash');
-      document.body.classList.add('shake-screen');
-      setTimeout(() => document.body.classList.remove('shake-screen'), 470);
-      showBanner('⚠️ 喪屍撞擊防爆門！請覆寫漏洞修復報告', 'alert', 2200);
-      setRadioStory('「糟糕！雷射柵欄被感染體突破逼近！立刻閱讀【緊急漏洞修復報告】並電弧加固！」');
+      sfx.playZombieBang();
 
       setTimeout(() => {
-        if (state.finished) return;
-        clearTimeout(state.bannerTimer);
-        el('sectorBanner')?.classList.remove('show');
-        state.phase = 'repair';
-        el('repairYourAns').textContent = `${LABELS[selectedIdx]}. ${q.options[selectedIdx]}`;
-        el('repairRightAns').textContent = `${LABELS[q.answer]}. ${q.options[q.answer]}`;
-        el('repairExplanation').textContent = q.explanation;
-        el('repairModal').classList.add('active');
-      }, 420);
+        el('clueModal').classList.remove('active');
+        renderRoom();
+
+        // 觸發前景喪屍撲擊＋碎裂玻璃＋紅光震動
+        const ambush = el('zombieAmbushLayer');
+        ambush.classList.remove('active');
+        void ambush.offsetWidth;
+        ambush.classList.add('active');
+        fx?.triggerZombieCrack();
+
+        const alarm = el('alarmOverlay');
+        alarm.classList.remove('flash');
+        void alarm.offsetWidth;
+        alarm.classList.add('flash');
+        document.body.classList.add('shake-screen');
+        setTimeout(() => document.body.classList.remove('shake-screen'), 470);
+
+        setTimeout(() => {
+          ambush.classList.remove('active');
+          state.phase = 'repair';
+          el('repairYourAns').textContent = `${LABELS[selectedIdx]}. ${q.options[selectedIdx]}`;
+          el('repairRightAns').textContent = `${LABELS[q.answer]}. ${q.options[q.answer]}`;
+          el('repairExplanation').textContent = q.explanation;
+          el('repairModal').classList.add('active');
+        }, 620);
+      }, 360);
     }
   }
 
-  function advanceAfterQuestion() {
-    if (state.finished) return;
-    const nextLocal = state.fragmentCodes.findIndex((f) => f.status === 'locked');
-    if (nextLocal === -1) {
-      setRadioStory('「本區密碼碎片已全數集齊！後方喪屍快到了，立刻親手解開防爆門！」');
-      openDoorUnlockGame(state.doorIndex);
+  function checkAllCluesCollected() {
+    const allDone = state.fragmentCodes.every((f) => f.status !== 'locked');
+    const room = SECTOR_ROOMS[state.doorIndex];
+    if (allDone) {
+      setRadioStory(`「太棒了！密碼碎片全部集齊！快點擊發綠光的【${room.door.label}】解鎖逃離本區！」`);
+      showBanner(`🔓 ${room.door.label} 已解鎖就緒，點擊進入解鎖機關！`, 'heal', 2800);
     } else {
-      state.qInDoor = nextLocal;
-      state.globalIndex = state.doorStartGlobal + nextLocal;
-      renderLockConsole();
-      renderQuestion();
+      setRadioStory('「抗體脈衝擊退了喪屍！繼續點擊房間內其他發光設備搜查碎片！」');
     }
+  }
+
+  /* =========================================================================
+   * 防爆門解鎖機關與雙開門轉場
+   * ========================================================================= */
+  function handleExitDoorClick() {
+    if (state.phase !== 'room' || state.paused) return;
+    const missing = state.fragmentCodes.filter((f) => f.status === 'locked').length;
+    if (missing > 0) {
+      sfx.unlock();
+      sfx.playClick();
+      showBanner(`🔒 門鎖尚未充電完成，還差 ${missing} 個密碼碎片！`, 'alert', 1900);
+      triggerHintRadar();
+      return;
+    }
+    openDoorUnlockGame(state.doorIndex);
   }
 
   function openDoorUnlockGame(doorIdx) {
     state.phase = 'unlock';
-    const totalDoors = state.doorPlan.length;
-    const isFinalDoor = doorIdx >= totalDoors - 1;
-    const visualIdx = isFinalDoor ? 3 : doorIdx;
-    const sector = SECTORS[visualIdx] || SECTORS[0];
+    const room = SECTOR_ROOMS[doorIdx] || SECTOR_ROOMS[0];
+    const isFinal = doorIdx >= state.doorPlan.length - 1;
 
-    el('unlockSectorTag').textContent = `${sector.code} // UNLOCK READY`;
-    el('unlockTitle').textContent = sector.title;
-    el('unlockHint').textContent = sector.hint;
+    el('unlockSectorTag').textContent = `${room.code} // UNLOCK READY`;
+    el('unlockTitle').textContent = room.lockTitle;
+    el('unlockHint').textContent = room.lockHint;
     el('unlockStage').innerHTML = '';
 
-    if (state.activeLockCleanup) {
-      state.activeLockCleanup();
-      state.activeLockCleanup = null;
-    }
+    if (state.activeLockCleanup) { state.activeLockCleanup(); state.activeLockCleanup = null; }
 
     const onUnlocked = () => {
-      if (state.activeLockCleanup) {
-        state.activeLockCleanup();
-        state.activeLockCleanup = null;
-      }
+      if (state.activeLockCleanup) { state.activeLockCleanup(); state.activeLockCleanup = null; }
       el('unlockModal').classList.remove('active');
-
-      // 先在舞台播放 NOVA 衝刺衝進防爆門（或逃生列車）的動態動畫，再接雙開門轉場！
-      if (isFinalDoor) {
-        setRadioStory('「最終氣閘開啟！NOVA 快衝上地下磁浮逃生列車！！」');
-        renderer?.playEscapeSprint(() => playDoorTransition(3, () => finishGame()));
-      } else {
-        const nextIdx = doorIdx + 1;
-        setRadioStory(`「防爆門打開了！快衝進 ${SECTORS[nextIdx].name}，甩開喪屍群！」`);
-        renderer?.playEscapeSprint(() => {
-          playDoorTransition(nextIdx, () => {
-            state.doorStartGlobal += state.doorPlan[state.doorIndex] || 0;
-            state.doorIndex = nextIdx;
-            state.qInDoor = 0;
-            state.globalIndex = state.doorStartGlobal;
-            renderer?.setSector(nextIdx);
-            setupDoorFragments();
-            setRadioStory(SECTOR_INTRO_LINES[nextIdx] || SECTOR_INTRO_LINES[0]);
-            renderQuestion();
-            showBanner(`🚪 進入 ${SECTORS[nextIdx].code} · ${SECTORS[nextIdx].name}`, 'normal', 2200);
-          });
-        });
-      }
+      playDoorTransition(isFinal ? 3 : doorIdx + 1, () => {
+        if (isFinal) finishGame();
+        else {
+          state.doorStartGlobal += state.doorPlan[state.doorIndex] || 0;
+          state.doorIndex += 1;
+          state.phase = 'room';
+          setupDoorFragments();
+          setRadioStory(SECTOR_ROOMS[state.doorIndex].intro);
+          showBanner(`🚪 進入 ${SECTOR_ROOMS[state.doorIndex].code} · ${SECTOR_ROOMS[state.doorIndex].name}`, 'normal', 2300);
+        }
+      });
     };
 
-    if (sector.lockType === 'keypad') buildKeypadLock(onUnlocked);
-    else if (sector.lockType === 'lever') buildLeverLock(onUnlocked);
-    else if (sector.lockType === 'dial') buildDialLock(onUnlocked);
+    if (room.lockType === 'keypad') buildKeypadLock(onUnlocked);
+    else if (room.lockType === 'lever') buildLeverLock(onUnlocked);
+    else if (room.lockType === 'dial') buildDialLock(onUnlocked);
     else buildBiometricLock(onUnlocked);
 
     el('unlockModal').classList.add('active');
   }
 
+  function playDoorTransition(nextIdx, callback) {
+    state.phase = 'transition';
+    el('doorLeftNum').textContent = String(Math.min(4, nextIdx + 1)).padStart(2, '0');
+    el('doorRightStatus').textContent = 'UNLOCKING...';
+    const bd = el('blastDoors');
+    bd.classList.add('active', 'closed');
+    bd.classList.remove('unlocked');
+    sfx.playDoorUnlock();
+
+    setTimeout(() => {
+      el('doorRightStatus').textContent = 'ACCESS GRANTED';
+      bd.classList.add('unlocked');
+      if (callback) callback();
+    }, 520);
+    setTimeout(() => bd.classList.remove('closed'), 980);
+    setTimeout(() => bd.classList.remove('active', 'unlocked'), 1760);
+  }
+
   function buildKeypadLock(onUnlocked) {
     const baseDigits = state.fragmentCodes.map((f) => f.digit);
-    const targetCode = [];
-    for (let i = 0; i < 4; i++) {
-      targetCode.push(baseDigits[i % baseDigits.length] || (Math.floor(Math.random() * 9) + 1));
-    }
-    let step = 0;
-    let done = false;
+    const targetCode = Array.from({ length: 4 }, (_, i) => baseDigits[i % baseDigits.length] || (Math.floor(Math.random() * 9) + 1));
+    let step = 0, done = false;
 
     const targetRow = document.createElement('div');
     targetRow.className = 'keypad-target';
@@ -995,15 +998,10 @@
     const grid = document.createElement('div');
     grid.className = 'keypad-grid';
     const btns = [];
-
     const highlightNext = () => {
       btns.forEach((b) => b.classList.remove('glow-hint'));
-      if (step < targetCode.length) {
-        const nextBtn = btns[targetCode[step] - 1];
-        if (nextBtn) nextBtn.classList.add('glow-hint');
-      }
+      if (step < targetCode.length && btns[targetCode[step] - 1]) btns[targetCode[step] - 1].classList.add('glow-hint');
     };
-
     const pressDigit = (n) => {
       if (done) return;
       if (n === targetCode[step]) {
@@ -1011,10 +1009,7 @@
         digitEls[step].classList.add('entered');
         step += 1;
         highlightNext();
-        if (step === targetCode.length) {
-          done = true;
-          setTimeout(onUnlocked, 260);
-        }
+        if (step === targetCode.length) { done = true; setTimeout(onUnlocked, 260); }
       } else {
         sfx.tone(180, 0.14, 'sawtooth', 0.12);
         digitEls.forEach((d) => { d.classList.remove('entered'); d.classList.add('error'); });
@@ -1023,7 +1018,6 @@
         highlightNext();
       }
     };
-
     for (let n = 1; n <= 9; n++) {
       const btn = document.createElement('button');
       btn.type = 'button';
@@ -1033,17 +1027,9 @@
       btns.push(btn);
       grid.appendChild(btn);
     }
-
-    const onKey = (e) => {
-      if (state.paused) return;
-      if (/^[1-9]$/.test(e.key)) {
-        e.preventDefault();
-        pressDigit(Number(e.key));
-      }
-    };
+    const onKey = (e) => { if (!state.paused && /^[1-9]$/.test(e.key)) { e.preventDefault(); pressDigit(Number(e.key)); } };
     window.addEventListener('keydown', onKey);
     state.activeLockCleanup = () => window.removeEventListener('keydown', onKey);
-
     highlightNext();
     el('unlockStage').append(targetRow, grid);
   }
@@ -1052,82 +1038,37 @@
     const psiEl = document.createElement('div');
     psiEl.className = 'lever-psi';
     psiEl.textContent = 'HYDRAULIC PRESSURE // 0%';
-
     const track = document.createElement('div');
     track.className = 'lever-track';
-    track.innerHTML = `
-      <div class="lever-fill" id="leverFill"></div>
-      <div class="lever-label">向右拖曳釋放安全栓 ➔➔➔</div>
-      <div class="lever-knob" id="leverKnob" role="slider" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0">➔</div>
-    `;
-
+    track.innerHTML = `<div class="lever-fill" id="leverFill"></div><div class="lever-label">向右拖曳釋放安全栓 ➔➔➔</div><div class="lever-knob" id="leverKnob">➔</div>`;
     const hint = document.createElement('div');
     hint.className = 'lever-a11y-hint';
     hint.textContent = '提示：iPad 請單指拖曳紅桿到底；電腦亦可連按方向鍵 →';
-
     el('unlockStage').append(psiEl, track, hint);
 
     const fill = track.querySelector('#leverFill');
     const knob = track.querySelector('#leverKnob');
-    let dragging = false;
-    let done = false;
-    let startX = 0;
-    let currentPct = 0;
-
+    let dragging = false, done = false, startX = 0, currentPct = 0;
     const getMaxX = () => Math.max(10, track.clientWidth - knob.clientWidth - 14);
-
     const applyPct = (pct) => {
       currentPct = Math.max(0, Math.min(100, pct));
-      const maxX = getMaxX();
-      const x = (currentPct / 100) * maxX;
-      knob.style.transform = `translateX(${x}px)`;
-      knob.setAttribute('aria-valuenow', String(Math.round(currentPct)));
+      knob.style.transform = `translateX(${(currentPct / 100) * getMaxX()}px)`;
       fill.style.width = `${Math.min(100, currentPct + 12)}%`;
       psiEl.textContent = `HYDRAULIC PRESSURE // ${Math.round(currentPct)}%`;
-
       if (currentPct >= 88 && !done) {
-        done = true;
-        dragging = false;
-        knob.style.transform = `translateX(${maxX}px)`;
-        fill.style.width = '100%';
+        done = true; dragging = false;
         psiEl.textContent = 'AIRLOCK SEAL RELEASED // 100%';
         psiEl.style.color = '#6ee7b7';
         sfx.playCorrect(3);
         setTimeout(onUnlocked, 250);
       }
     };
-
-    knob.addEventListener('pointerdown', (e) => {
-      if (done) return;
-      dragging = true;
-      startX = e.clientX - (currentPct / 100) * getMaxX();
-      knob.setPointerCapture(e.pointerId);
-      sfx.playClick();
-    });
-
-    knob.addEventListener('pointermove', (e) => {
-      if (!dragging || done) return;
-      const pct = ((e.clientX - startX) / getMaxX()) * 100;
-      applyPct(pct);
-    });
-
-    const resetKnob = () => {
-      if (!dragging || done) return;
-      dragging = false;
-      applyPct(0);
-    };
-
-    knob.addEventListener('pointerup', resetKnob);
-    knob.addEventListener('pointercancel', resetKnob);
-
-    const onKey = (e) => {
-      if (done || state.paused) return;
-      if (e.key === 'ArrowRight') {
-        e.preventDefault();
-        sfx.tone(420 + currentPct * 4, 0.05, 'triangle', 0.08);
-        applyPct(currentPct + 25);
-      }
-    };
+    knob.addEventListener('pointerdown', (e) => { if (done) return; dragging = true; startX = e.clientX - (currentPct / 100) * getMaxX(); knob.setPointerCapture(e.pointerId); sfx.playClick(); });
+    knob.addEventListener('pointermove', (e) => { if (dragging && !done) applyPct(((e.clientX - startX) / getMaxX()) * 100); });
+    const reset = () => { if (dragging && !done) { dragging = false; applyPct(0); } };
+    knob.addEventListener('pointerup', reset);
+    knob.addEventListener('pointercancel', reset);
+    const onKey = (e) => { if (!done && !state.paused && e.key === 'ArrowRight') { e.preventDefault(); applyPct(currentPct + 25); } };
     window.addEventListener('keydown', onKey);
     state.activeLockCleanup = () => window.removeEventListener('keydown', onKey);
   }
@@ -1135,49 +1076,33 @@
   function buildDialLock(onUnlocked) {
     const arena = document.createElement('div');
     arena.className = 'dial-arena';
-    const angleChoices = [90, 180, 270];
-    const angles = [
-      angleChoices[Math.floor(Math.random() * 3)],
-      angleChoices[Math.floor(Math.random() * 3)],
-      angleChoices[Math.floor(Math.random() * 3)]
-    ];
+    const picks = [90, 180, 270];
+    const angles = [picks[Math.floor(Math.random() * 3)], picks[Math.floor(Math.random() * 3)], picks[Math.floor(Math.random() * 3)]];
     let solved = false;
-
     angles.forEach((deg, idx) => {
       const unit = document.createElement('div');
       unit.className = 'dial-unit';
       unit.innerHTML = `<div class="dial-pointer">▼</div>`;
-
       const wheel = document.createElement('button');
       wheel.type = 'button';
       wheel.className = 'dial-wheel';
       wheel.style.transform = `rotate(${deg}deg)`;
-      wheel.setAttribute('aria-label', `旋轉鎖芯 ${idx + 1}`);
-
       const label = document.createElement('span');
       label.className = 'dial-label';
       label.textContent = `LOCK 0${idx + 1}`;
-
       wheel.addEventListener('click', () => {
         if (solved) return;
         angles[idx] += 90;
         wheel.style.transform = `rotate(${angles[idx]}deg)`;
-        const isAligned = angles[idx] % 360 === 0;
-        wheel.classList.toggle('aligned', isAligned);
-        label.classList.toggle('aligned', isAligned);
-        sfx.tone(isAligned ? 880 : 420, 0.08, 'triangle', 0.12);
-
-        if (angles.every((a) => a % 360 === 0)) {
-          solved = true;
-          sfx.playCorrect(4);
-          setTimeout(onUnlocked, 300);
-        }
+        const ok = angles[idx] % 360 === 0;
+        wheel.classList.toggle('aligned', ok);
+        label.classList.toggle('aligned', ok);
+        sfx.tone(ok ? 880 : 420, 0.08, 'triangle', 0.12);
+        if (angles.every((a) => a % 360 === 0)) { solved = true; sfx.playCorrect(4); setTimeout(onUnlocked, 300); }
       });
-
       unit.append(wheel, label);
       arena.appendChild(unit);
     });
-
     el('unlockStage').appendChild(arena);
   }
 
@@ -1185,93 +1110,46 @@
     const wrap = document.createElement('div');
     wrap.className = 'bio-hold-wrap';
     wrap.innerHTML = `
-      <button type="button" class="bio-pad" id="bioPad" aria-label="長按啟動生物辨識">
-        <span class="bio-pad-laser" aria-hidden="true"></span>
-        <svg class="bio-ring-svg" viewBox="0 0 158 158">
-          <circle class="bio-ring-bg" cx="79" cy="79" r="68"></circle>
-          <circle class="bio-ring-fill" id="bioRingFill" cx="79" cy="79" r="68"></circle>
-        </svg>
+      <button type="button" class="bio-pad" id="bioPad"><span class="bio-pad-laser"></span>
+        <svg class="bio-ring-svg" viewBox="0 0 158 158"><circle class="bio-ring-bg" cx="79" cy="79" r="68"></circle><circle class="bio-ring-fill" id="bioRingFill" cx="79" cy="79" r="68"></circle></svg>
         <span class="bio-finger-icon">🧬</span>
       </button>
       <div class="bio-percent" id="bioPercent">按住辨識：0%</div>
     `;
     el('unlockStage').appendChild(wrap);
-
     const pad = wrap.querySelector('#bioPad');
     const ring = wrap.querySelector('#bioRingFill');
     const pctEl = wrap.querySelector('#bioPercent');
-    const circumference = 427;
-    const holdDuration = 1350;
-    let holding = false;
-    let done = false;
-    let startTime = 0;
-    let rafId = null;
-
+    const C = 427, dur = 1350;
+    let holding = false, done = false, startTime = 0, rafId = null;
     const tick = (now) => {
       if (!holding || done) return;
-      const progress = Math.min(1, (now - startTime) / holdDuration);
-      ring.style.strokeDashoffset = String(circumference * (1 - progress));
-      pctEl.textContent = `生物辨識授權中：${Math.round(progress * 100)}%`;
-
-      if (progress >= 1) {
-        done = true;
-        holding = false;
-        pad.classList.remove('scanning');
-        pctEl.textContent = 'AUTHORIZATION CONFIRMED // 100%';
-        pctEl.style.color = '#6ee7b7';
-        sfx.playCorrect(5);
-        setTimeout(onUnlocked, 280);
-        return;
-      }
+      const p = Math.min(1, (now - startTime) / dur);
+      ring.style.strokeDashoffset = String(C * (1 - p));
+      pctEl.textContent = `生物辨識授權中：${Math.round(p * 100)}%`;
+      if (p >= 1) { done = true; holding = false; pad.classList.remove('scanning'); pctEl.textContent = 'AUTHORIZATION CONFIRMED // 100%'; pctEl.style.color = '#6ee7b7'; sfx.playCorrect(5); setTimeout(onUnlocked, 280); return; }
       rafId = requestAnimationFrame(tick);
     };
-
-    const startHold = (e) => {
-      if (e && e.cancelable) e.preventDefault();
-      if (done || holding) return;
-      holding = true;
-      startTime = performance.now();
-      pad.classList.add('scanning');
-      sfx.tone(360, 0.3, 'sine', 0.1, 0, 720);
-      rafId = requestAnimationFrame(tick);
-    };
-
-    const stopHold = () => {
-      if (done) return;
-      holding = false;
-      pad.classList.remove('scanning');
-      if (rafId) cancelAnimationFrame(rafId);
-      ring.style.strokeDashoffset = String(circumference);
-      pctEl.textContent = '按住辨識：0%';
-    };
-
+    const startHold = (e) => { if (e?.cancelable) e.preventDefault(); if (done || holding) return; holding = true; startTime = performance.now(); pad.classList.add('scanning'); sfx.tone(360, 0.3, 'sine', 0.1, 0, 720); rafId = requestAnimationFrame(tick); };
+    const stopHold = () => { if (done) return; holding = false; pad.classList.remove('scanning'); if (rafId) cancelAnimationFrame(rafId); ring.style.strokeDashoffset = String(C); pctEl.textContent = '按住辨識：0%'; };
     pad.addEventListener('pointerdown', startHold);
     pad.addEventListener('pointerup', stopHold);
     pad.addEventListener('pointerleave', stopHold);
     pad.addEventListener('pointercancel', stopHold);
-
-    const onKeyDown = (e) => {
-      if ((e.code === 'Space' || e.code === 'Enter') && !e.repeat && !state.paused) {
-        startHold(e);
-      }
-    };
-    const onKeyUp = (e) => {
-      if (e.code === 'Space' || e.code === 'Enter') stopHold();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    window.addEventListener('keyup', onKeyUp);
-    state.activeLockCleanup = () => {
-      if (rafId) cancelAnimationFrame(rafId);
-      window.removeEventListener('keydown', onKeyDown);
-      window.removeEventListener('keyup', onKeyUp);
-    };
+    const kd = (e) => { if ((e.code === 'Space' || e.code === 'Enter') && !e.repeat && !state.paused) startHold(e); };
+    const ku = (e) => { if (e.code === 'Space' || e.code === 'Enter') stopHold(); };
+    window.addEventListener('keydown', kd);
+    window.addEventListener('keyup', ku);
+    state.activeLockCleanup = () => { if (rafId) cancelAnimationFrame(rafId); window.removeEventListener('keydown', kd); window.removeEventListener('keyup', ku); };
   }
 
+  /* =========================================================================
+   * 戰報、結算與事件綁定
+   * ========================================================================= */
   function populateReportModal(showReplay = false) {
     const total = Math.max(1, state.questions.length);
     const acc = Math.round((state.correctCount / total) * 100);
     const tier = getClearanceTier(state.maxStreak);
-
     let rank = 'B';
     if (acc === 100) rank = 'SS';
     else if (acc >= 85) rank = 'S';
@@ -1280,17 +1158,16 @@
     el('reportStatsGrid').innerHTML = `
       <div class="rep-stat"><span>任務評級</span><strong>${rank} 級</strong></div>
       <div class="rep-stat"><span>解碼準確率</span><strong>${acc}%</strong></div>
-      <div class="rep-stat"><span>喪屍撞門警報</span><strong>${state.alertCount} 次</strong></div>
+      <div class="rep-stat"><span>喪屍撲擊警報</span><strong>${state.alertCount} 次</strong></div>
       <div class="rep-stat"><span>最高連勝</span><strong>${state.maxStreak}</strong></div>
       <div class="rep-stat"><span>答對 / 總題數</span><strong>${state.correctCount} / ${total}</strong></div>
       <div class="rep-stat"><span>最高權限</span><strong>${tier.icon} ${tier.name}</strong></div>
       <div class="rep-stat"><span>藍光掃描剩餘</span><strong>${state.scannerLeft} / 2</strong></div>
       <div class="rep-stat"><span>通關狀態</span><strong>${state.finished ? '✅ 已逃脫' : '進行中'}</strong></div>
     `;
-
     const list = el('reportMistakesList');
     if (state.wrongRecords.length === 0) {
-      list.innerHTML = `<div class="mistake-empty">🛡️ 本次行動零警報失誤，所有生物機密檔案皆一次完美破譯！</div>`;
+      list.innerHTML = `<div class="mistake-empty">🛡️ 本次行動零警報失誤，成功無傷甩開喪屍逃離蜂巢！</div>`;
     } else {
       list.innerHTML = state.wrongRecords.map((m, i) => `
         <div class="mistake-card">
@@ -1306,8 +1183,7 @@
   function finishGame() {
     state.phase = 'finished';
     state.finished = true;
-    state.lockedInput = true;
-    renderer?.stopLoop();
+    fx?.stopLoop();
     sfx.playVictory();
 
     const total = Math.max(1, state.questions.length);
@@ -1315,7 +1191,6 @@
     const tier = getClearanceTier(state.maxStreak);
     const durationStr = formatDuration(Date.now() - state.startTimeMs - state.pausedAccumMs);
     const keywords = Array.from(new Set(state.wrongRecords.map((m) => m.options[m.answer]).filter(Boolean))).slice(0, 5);
-
     populateReportModal(true);
 
     if (typeof window.showScoreSubmitModal === 'function') {
@@ -1330,14 +1205,8 @@
         accuracy: `${state.correctCount}/${total} (${acc}%)`,
         errorCount: state.wrongRecords.length,
         keywords,
-        onBonusChallenge: () => {
-          el('reportModal').classList.remove('active');
-          startGame({ bonus: true });
-        },
-        onRetry: () => {
-          el('reportModal').classList.remove('active');
-          startGame({ bonus: false });
-        }
+        onBonusChallenge: () => { el('reportModal').classList.remove('active'); startGame({ bonus: true }); },
+        onRetry: () => { el('reportModal').classList.remove('active'); startGame({ bonus: false }); }
       });
     } else {
       el('reportModal').classList.add('active');
@@ -1347,37 +1216,49 @@
   function togglePause() {
     if (!state.started || state.finished || state.phase === 'unlock' || state.phase === 'transition') return;
     state.paused = !state.paused;
-    renderer?.setPaused(state.paused);
+    fx?.setPaused(state.paused);
     if (state.paused) {
       state.pauseStartMs = Date.now();
       el('teacherPauseModal').classList.add('active');
     } else {
-      if (state.pauseStartMs) {
-        state.pausedAccumMs += Date.now() - state.pauseStartMs;
-        state.pauseStartMs = 0;
-      }
+      if (state.pauseStartMs) { state.pausedAccumMs += Date.now() - state.pauseStartMs; state.pauseStartMs = 0; }
       el('teacherPauseModal').classList.remove('active');
     }
-    updateScannerUI();
   }
 
   function bindEvents() {
+    // 指標 UV 手電筒追蹤
+    const sceneEl = el('escapeScene');
+    sceneEl.addEventListener('pointermove', (e) => {
+      const r = sceneEl.getBoundingClientRect();
+      fx?.setPointer((e.clientX - r.left) / Math.max(1, r.width), (e.clientY - r.top) / Math.max(1, r.height), true);
+    });
+    sceneEl.addEventListener('pointerleave', () => fx?.setPointer(0.5, 0.5, false));
+
+    // 喪屍直接點擊互動彩蛋
+    el('zombieFront').addEventListener('click', () => clickZombieEasterEgg(el('zombieFront')));
+    el('zombieBack').addEventListener('click', () => clickZombieEasterEgg(el('zombieBack')));
+
+    // 防爆門出口點擊
+    el('exitDoorHotspot').addEventListener('click', handleExitDoorClick);
+
+    // 提示雷達
+    el('btnHintRadar').addEventListener('click', triggerHintRadar);
+
+    // 簡報題數選擇
     document.querySelectorAll('#countPills .count-pill').forEach((pill) => {
       pill.addEventListener('click', () => {
-        sfx.unlock();
-        sfx.playClick();
+        sfx.unlock(); sfx.playClick();
         targetQCount = clampCount(pill.dataset.count);
         syncCountControlsUI();
       });
     });
-
     el('briefingUnitSelect').addEventListener('change', (e) => {
       currentUnitFile = e.target.value;
       el('unitSelect').value = currentUnitFile;
       const found = manifestUnits.find((u) => u.file === currentUnitFile);
       currentUnitTitle = found ? found.label : cleanTitle(currentUnitFile);
     });
-
     el('unitSelect').addEventListener('change', (e) => {
       if (isLockedDispatch) return;
       currentUnitFile = e.target.value;
@@ -1386,23 +1267,14 @@
       currentUnitTitle = found ? found.label : cleanTitle(currentUnitFile);
       if (state.started && !state.finished) startGame({ bonus: false });
     });
-
     el('qCountSelect').addEventListener('change', (e) => {
       if (isLockedDispatch) return;
-      if (e.target.value === 'custom') {
-        el('customQCountInput').classList.remove('hidden');
-        targetQCount = clampCount(el('customQCountInput').value);
-      } else {
-        targetQCount = clampCount(e.target.value);
-        syncCountControlsUI();
-        if (state.started && !state.finished) startGame({ bonus: false });
-      }
+      if (e.target.value === 'custom') { el('customQCountInput').classList.remove('hidden'); targetQCount = clampCount(el('customQCountInput').value); }
+      else { targetQCount = clampCount(e.target.value); syncCountControlsUI(); if (state.started && !state.finished) startGame({ bonus: false }); }
     });
-
     el('customQCountInput').addEventListener('change', (e) => {
       if (isLockedDispatch) return;
-      targetQCount = clampCount(e.target.value);
-      syncCountControlsUI();
+      targetQCount = clampCount(e.target.value); syncCountControlsUI();
       if (state.started && !state.finished) startGame({ bonus: false });
     });
 
@@ -1411,44 +1283,40 @@
       el('btnCloseBriefing').classList.remove('hidden');
       startGame({ bonus: false });
     });
+    el('btnCloseBriefing').addEventListener('click', () => el('briefingModal').classList.remove('active'));
 
-    el('btnCloseBriefing').addEventListener('click', () => {
-      el('briefingModal').classList.remove('active');
+    // 暫時關閉線索彈窗回到房間
+    el('btnCloseClue').addEventListener('click', () => {
+      if (state.lockedInput) return;
+      el('clueModal').classList.remove('active');
+      state.phase = 'room';
     });
 
-    el('scannerBtn').addEventListener('click', handleScanner);
+    el('modalScannerBtn').addEventListener('click', handleScanner);
 
     el('confirmRepairBtn').addEventListener('click', () => {
       sfx.unlock();
       sfx.playWeld();
       el('repairModal').classList.remove('active');
-      renderer?.triggerWeldRepair();
-      advanceAfterQuestion();
+      state.phase = 'room';
+      fx?.triggerLightningZap(20, 62, '#38bdf8');
+      const zf = el('zombieFront');
+      zf.classList.add('zapped');
+      setTimeout(() => zf.classList.remove('zapped'), 450);
+      checkAllCluesCollected();
     });
 
     el('btnHelp').addEventListener('click', () => {
       el('btnCloseBriefing').classList.toggle('hidden', !state.started);
       el('briefingModal').classList.add('active');
     });
-
-    el('btnReport').addEventListener('click', () => {
-      populateReportModal(state.finished);
-      el('reportModal').classList.add('active');
-    });
-
+    el('btnReport').addEventListener('click', () => { populateReportModal(state.finished); el('reportModal').classList.add('active'); });
     el('btnCloseReport').addEventListener('click', () => el('reportModal').classList.remove('active'));
-
-    el('btnReplayFromReport').addEventListener('click', () => {
-      el('reportModal').classList.remove('active');
-      startGame({ bonus: false });
-    });
-
+    el('btnReplayFromReport').addEventListener('click', () => { el('reportModal').classList.remove('active'); startGame({ bonus: false }); });
     el('btnPause').addEventListener('click', togglePause);
     el('btnResumeGame').addEventListener('click', togglePause);
-
     el('btnSound').addEventListener('click', () => {
-      sfx.unlock();
-      sfx.toggle();
+      sfx.unlock(); sfx.toggle();
       el('btnSound').textContent = sfx.muted ? '🔇' : '🔊';
       if (!sfx.muted) sfx.playClick();
     });
@@ -1456,25 +1324,16 @@
     window.addEventListener('keydown', (e) => {
       if (/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName || '')) return;
       if (e.repeat) return;
-
       if (e.code === 'Space' && state.started && !state.finished && state.phase !== 'unlock' && state.phase !== 'transition') {
-        e.preventDefault();
-        togglePause();
-        return;
+        e.preventDefault(); togglePause(); return;
       }
-      if (state.paused || state.phase !== 'play' || state.lockedInput) return;
-
+      if (state.paused || state.phase !== 'clue' || state.lockedInput) return;
       const key = String(e.key || '').toLowerCase();
-      if (key === 's') {
-        handleScanner();
-        return;
-      }
+      if (key === 's') { handleScanner(); return; }
       const idx = KEY_TO_IDX[key];
       if (idx !== undefined) {
-        const btn = el('optionsGrid').querySelector(`.option-btn[data-index="${idx}"]`);
-        if (btn && !btn.disabled && !btn.classList.contains('eliminated')) {
-          btn.click();
-        }
+        const btn = el('clueOptionsGrid').querySelector(`.option-btn[data-index="${idx}"]`);
+        if (btn && !btn.disabled && !btn.classList.contains('eliminated')) btn.click();
       }
     });
   }
@@ -1487,29 +1346,21 @@
       setTimeout(() => {
         const banner = document.getElementById('bgsTeacherPreviewBanner');
         if (banner) {
-          banner.querySelector('button')?.addEventListener('click', () => {
-            document.body.classList.remove('has-preview-banner');
-          }, { once: true });
+          banner.querySelector('button')?.addEventListener('click', () => document.body.classList.remove('has-preview-banner'), { once: true });
         }
       }, 200);
     } else if (detail.name) {
       const clsDisp = String(detail.class || '').replace(/^七([甲乙丙])$/, '7$1');
       el('studentBadge').textContent = `🎒 ${clsDisp} · ${detail.seat} ${detail.name}`;
     }
-
-    if (!urlUnit && detail.unit && detail.unit !== currentUnitFile) {
-      currentUnitFile = detail.unit;
-    }
-
+    if (!urlUnit && detail.unit && detail.unit !== currentUnitFile) currentUnitFile = detail.unit;
     await loadManifestUnits();
     syncCountControlsUI();
     el('briefingModal').classList.add('active');
   });
 
   window.addEventListener('DOMContentLoaded', async () => {
-    renderer = new window.BioHiveRenderer(el('hiveCanvas'), {
-      onSelectHotspot: (idx) => selectClueInDoor(idx)
-    });
+    fx = new window.BioHiveFX(el('fxCanvas'));
     bindEvents();
     await loadManifestUnits();
     syncCountControlsUI();

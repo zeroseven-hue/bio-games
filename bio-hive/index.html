@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>蜂巢實驗室：生化防爆門密室逃脫</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🧪</text></svg>" />
-  <link rel="stylesheet" href="style.css?v=hive3" />
+  <link rel="stylesheet" href="style.css?v=hive5" />
   <script>window.BGS_THEME = 'scifi'; window.BGS_GAME_ICON = '🧪';</script>
 </head>
 <body class="hive-body">
@@ -34,19 +34,18 @@
     </div>
     <div class="door-lock-hub">
       <div class="hub-ring"></div>
-      <img src="art/bio-hive-emblem.svg?v=hive3" alt="" class="hub-emblem" width="84" height="84" />
+      <img src="art/bio-hive-emblem.svg?v=hive4" alt="" class="hub-emblem" width="84" height="84" />
     </div>
   </div>
 
   <!-- 主應用程式框架 -->
   <div id="appShell" class="app-shell">
-    <!-- 頂部兩列緊湊清透鈦白戰術 HUD -->
+    <!-- 頂部緊湊戰術狀態列（不遮擋 16:9 密室畫面） -->
     <header class="hud-header" id="hudHeader">
-      <!-- 第一列：品牌、進度、題庫控制、工具按鈕 -->
       <div class="hud-row hud-row-top">
         <div class="hud-identity">
           <div class="brand-chip">
-            <img src="art/bio-hive-emblem.svg?v=hive3" alt="BIO-HIVE 蜂巢實驗室徽章" class="brand-avatar" width="38" height="38" />
+            <img src="art/bio-hive-emblem.svg?v=hive4" alt="BIO-HIVE 蜂巢實驗室徽章" class="brand-avatar" width="34" height="34" />
             <div class="brand-text">
               <div class="brand-title">蜂巢實驗室：生化防爆門密室逃脫</div>
               <div class="brand-sub" id="studentBadge">準備連線地下 B4 蜂巢終端…</div>
@@ -55,55 +54,58 @@
 
           <div class="progress-pills">
             <span class="pill pill-sector" id="sectorBadge">🚪 SECTOR 01 · 檢體冷藏庫</span>
-            <span class="pill pill-progress" id="qProgressBadge">📄 01 / 12 題</span>
+            <span class="pill pill-progress" id="qProgressBadge">🔍 線索 0 / 3</span>
             <span class="pill pill-tier" id="clearanceTierBadge">🪪 見習防疫員</span>
           </div>
         </div>
 
-        <!-- 共用題庫與題數控制區（教師預覽可切換；學生 QR 派卷自動鎖定） -->
-        <div class="hud-bank-controls" id="bankControls">
-          <div class="unlocked-controls" id="unlockedControls">
-            <label class="ctrl-group" for="unitSelect">
-              <span class="ctrl-label">📚 題庫</span>
-              <select id="unitSelect" class="ctrl-select" title="選擇共用生物題庫單元">
-                <option value="FAST_DEFAULT">🎯 精選快問快答 (25 題)</option>
-              </select>
-            </label>
-            <label class="ctrl-group" for="qCountSelect">
-              <span class="ctrl-label">📝 題數</span>
-              <select id="qCountSelect" class="ctrl-select ctrl-select-sm" title="選擇逃脫解碼題數">
-                <option value="5">5 題</option>
-                <option value="8">8 題</option>
-                <option value="10">10 題</option>
-                <option value="12" selected>12 題</option>
-                <option value="15">15 題</option>
-                <option value="20">20 題</option>
-                <option value="25">25 題</option>
-                <option value="custom">自訂…</option>
-              </select>
-              <input id="customQCountInput" class="ctrl-input-sm hidden" type="number" min="3" max="50" value="12" aria-label="自訂題數" />
-            </label>
+        <div class="hud-right-pack">
+          <!-- 共用題庫與題數控制區（教師預覽可切換；學生 QR 派卷自動鎖定） -->
+          <div class="hud-bank-controls" id="bankControls">
+            <div class="unlocked-controls" id="unlockedControls">
+              <label class="ctrl-group" for="unitSelect">
+                <span class="ctrl-label">📚</span>
+                <select id="unitSelect" class="ctrl-select" title="選擇共用生物題庫單元">
+                  <option value="FAST_DEFAULT">🎯 精選快問快答 (25 題)</option>
+                </select>
+              </label>
+              <label class="ctrl-group" for="qCountSelect">
+                <span class="ctrl-label">📝</span>
+                <select id="qCountSelect" class="ctrl-select ctrl-select-sm" title="選擇逃脫解碼題數">
+                  <option value="5">5 題</option>
+                  <option value="8">8 題</option>
+                  <option value="10">10 題</option>
+                  <option value="12" selected>12 題</option>
+                  <option value="15">15 題</option>
+                  <option value="20">20 題</option>
+                  <option value="25">25 題</option>
+                  <option value="custom">自訂…</option>
+                </select>
+                <input id="customQCountInput" class="ctrl-input-sm hidden" type="number" min="3" max="50" value="12" aria-label="自訂題數" />
+              </label>
+            </div>
+            <div class="locked-badges hidden" id="lockedBankBadges">
+              <span class="pill pill-locked" id="lockedUnitBadge">🎯 課堂指定單元</span>
+              <span class="pill pill-locked-count" id="lockedCountBadge">📝 共 12 題</span>
+            </div>
           </div>
-          <div class="locked-badges hidden" id="lockedBankBadges">
-            <span class="pill pill-locked" id="lockedUnitBadge">🎯 課堂指定單元</span>
-            <span class="pill pill-locked-count" id="lockedCountBadge">📝 共 12 題</span>
-          </div>
-        </div>
 
-        <div class="hud-actions">
-          <button type="button" id="btnHelp" class="icon-btn" title="任務簡報與操作說明" aria-label="任務簡報">📖</button>
-          <button type="button" id="btnReport" class="icon-btn" title="查看逃脫戰報與錯題修復紀錄" aria-label="逃脫戰報">📊</button>
-          <button type="button" id="btnPause" class="icon-btn" title="老師講解暫停 (空白鍵)" aria-label="暫停">⏸️</button>
-          <button type="button" id="btnSound" class="icon-btn" title="切換音效" aria-label="切換音效">🔊</button>
-          <a href="../index.html" id="btnBackLobby" class="icon-btn icon-btn-exit" title="返回大廳一" aria-label="返回大廳一">🚪</a>
+          <div class="hud-actions">
+            <button type="button" id="btnHintRadar" class="icon-btn icon-btn-hint" title="線索雷達：短暫標示房間內未解線索位置" aria-label="線索雷達">💡</button>
+            <button type="button" id="btnHelp" class="icon-btn" title="任務簡報與操作說明" aria-label="任務簡報">📖</button>
+            <button type="button" id="btnReport" class="icon-btn" title="查看逃脫戰報與錯題修復紀錄" aria-label="逃脫戰報">📊</button>
+            <button type="button" id="btnPause" class="icon-btn" title="老師講解暫停 (空白鍵)" aria-label="暫停">⏸️</button>
+            <button type="button" id="btnSound" class="icon-btn" title="切換音效" aria-label="切換音效">🔊</button>
+            <a href="../index.html" id="btnBackLobby" class="icon-btn icon-btn-exit" title="返回大廳一" aria-label="返回大廳一">🚪</a>
+          </div>
         </div>
       </div>
 
-      <!-- 第二列：經典心電圖狀態列 + 四道防爆門進度 + 密碼碎片 + 藍光抗體掃描儀 -->
+      <!-- 第二列：ECG 心電圖 + 四道防爆門步進 + 已收集碎片 + 藍光掃描剩餘 -->
       <div class="hud-row hud-row-tactical">
         <div class="ecg-module status-fine" id="ecgModule" aria-live="polite">
           <div class="ecg-meta">
-            <span class="ecg-label">防爆門警戒 // ECG</span>
+            <span class="ecg-label">警戒 // ECG</span>
             <strong id="ecgStatusText" class="ecg-status">FINE</strong>
           </div>
           <svg class="ecg-svg" viewBox="0 0 180 38" preserveAspectRatio="none" aria-hidden="true">
@@ -127,71 +129,76 @@
           <div id="fragmentSlots" class="fragment-slots"></div>
         </div>
 
-        <button type="button" id="scannerBtn" class="scanner-btn" title="藍光抗體掃描儀：刪除 2 個干擾選項 (50/50)" disabled>
-          <span class="scanner-icon">🔬</span>
-          <span class="scanner-label">藍光掃描儀</span>
-          <span id="scannerCount" class="scanner-count">2</span>
-        </button>
+        <div class="scanner-chip" id="scannerHudChip" title="點擊房間線索答題時可使用藍光掃描儀排除 2 個干擾選項">
+          <span>🔬</span>
+          <span class="sc-lbl">掃描儀</span>
+          <strong id="scannerCountHud" class="sc-num">2</strong>
+        </div>
       </div>
     </header>
 
-    <!-- 主密室逃脫舞台：3D 全景防爆門視窗 + 機密題卡 + 2×2 觸控鍵卡 -->
-    <main class="main-stage">
-      <!-- 60fps HiDPI 3D 蜂巢實驗室動態追擊與線索熱點視窗 -->
-      <section class="viewport-card" aria-label="蜂巢實驗室動態密室逃脫舞台">
-        <div class="viewport-frame" id="viewportFrame">
-          <canvas id="hiveCanvas" width="1120" height="310" aria-label="地下蜂巢實驗室：特務 NOVA、喪屍追擊群與互動線索熱點"></canvas>
+    <!-- 全螢幕 16:9 實景互動點選密室逃脫舞台（零常駐考卷表單！） -->
+    <main class="escape-scene-wrap" id="escapeSceneWrap" aria-label="蜂巢實驗室全螢幕點選式密室逃脫">
+      <div class="escape-scene" id="escapeScene">
+        <!-- 16:9 高清實景彩繪房間背景 -->
+        <img id="roomBgImg" class="room-bg-img" src="art/sector1-cryo.webp?v=hive4" alt="蜂巢實驗室密室逃脫場景" draggable="false" />
 
-          <div class="vp-corner-hud vp-tl">
-            <span class="vp-live-dot" id="vpLiveDot"></span>
-            <span id="vpSectorTag">SECTOR 01 // CRYO VAULT</span>
-          </div>
-          <div class="vp-corner-hud vp-tr">
-            <span id="vpBoltStatus">🔒 鎖栓 0 / 3 已充電</span>
-          </div>
+        <!-- 60fps 氛圍粒子 / UV 手電筒 / 導線 / 閃電弧 / 碎裂玻璃層 -->
+        <canvas id="fxCanvas" class="fx-canvas" width="1280" height="720" aria-hidden="true"></canvas>
 
-          <div class="sector-banner" id="sectorBanner" aria-live="polite"></div>
+        <!-- 活體喪屍立繪互動層（可點擊電擊彩蛋＋隨警戒等級逼近） -->
+        <div id="zombieStageLayer" class="zombie-stage-layer" aria-label="實驗室感染體">
+          <button type="button" class="zombie-actor zombie-back" id="zombieBack" title="點擊電擊感染體！">
+            <img id="zombieBackImg" src="art/zombie-hazmat.webp?v=hive4" alt="生化防護衣喪屍" draggable="false" />
+          </button>
+          <button type="button" class="zombie-actor zombie-front" id="zombieFront" title="點擊電擊感染體！">
+            <span class="zombie-name-tag" id="zombieNameTag">感染研究員</span>
+            <img id="zombieFrontImg" src="art/zombie-researcher.webp?v=hive4" alt="感染研究員喪屍" draggable="false" />
+          </button>
+          <div class="zombie-bubble hidden" id="zombieBubble" aria-live="polite"></div>
         </div>
-      </section>
 
-      <!-- RED-IRIS 戰術劇情通訊條 ＋ 房間線索切換膠囊 -->
-      <section class="radio-story-bar" id="radioStoryBar" aria-label="RED-IRIS 戰術劇情通訊與房間線索">
-        <div class="radio-left">
-          <img src="art/red-iris-ai.webp?v=hive3" alt="RED-IRIS AI 通訊員" class="radio-avatar" width="38" height="38" />
-          <div class="radio-meta">
-            <span class="radio-callsign">📡 RED-IRIS</span>
-            <span class="zombie-dist-pill dist-fine" id="zombieDistBadge">🧟 18m</span>
-          </div>
-        </div>
-        <div class="radio-text" id="radioStoryText">
-          「NOVA，這裡是 RED-IRIS！後方感染體正被雷射柵欄攔截，快點擊房間內的發光線索破譯密碼！」
-        </div>
-        <div class="clue-pills-bar" id="cluePillsBar" aria-label="切換當前區域調查線索"></div>
-      </section>
+        <!-- 房間物件點選熱點層（直接點實景中的冷凍艙 / 終端機 / 顯微鏡 / 防爆門） -->
+        <div id="roomHotspots" class="room-hotspots"></div>
 
-      <!-- 機密生物檔案題目卡（高對比鈦白抗眩光） -->
-      <section class="question-card" id="questionCard" aria-label="機密生物檔案試題">
-        <div class="q-header">
-          <div class="q-header-left">
-            <span class="q-tag" id="qFileId">FILE #01 // BIO-DATA</span>
-            <span class="q-diff" id="qDiffBadge">基礎</span>
-            <span class="q-zero-pressure">🛡️ 零倒數壓力 · 專注讀題</span>
-          </div>
-          <div class="q-header-right">
-            <span class="q-serum" id="serumBadge">抗體回復 0/3</span>
-            <span class="q-streak" id="streakBadge">連勝 0</span>
-          </div>
-        </div>
-        <h1 id="questionText" class="question-text">準備連線題庫，請先完成登入啟動蜂巢逃生協議…</h1>
-        <div class="laser-scan-bar" id="laserScanBar" aria-hidden="true"></div>
-      </section>
+        <!-- 可點擊的實景防爆門 / 逃生列車入口 -->
+        <button type="button" id="exitDoorHotspot" class="exit-door-hotspot" aria-label="防爆門出口">
+          <span class="door-hs-badge" id="doorHsBadge">🔒 尚缺 3 個碎片</span>
+        </button>
 
-      <!-- 2×2 立體感觸控選項鍵卡 -->
-      <section class="options-dock" aria-label="選項解密鍵卡">
-        <div id="optionsGrid" class="options-grid">
-          <!-- 由 game.js 動態渲染 A/B/C/D 立體鍵卡 -->
+        <!-- 答錯觸發前景喪屍突襲撲擊特效 -->
+        <div id="zombieAmbushLayer" class="zombie-ambush-layer" aria-hidden="true">
+          <img id="ambushZombieImg" src="art/zombie-researcher.webp?v=hive4" alt="" class="ambush-zombie-img" />
+          <div class="ambush-alert-text">⚠️ 感染體突破撲擊！</div>
         </div>
-      </section>
+
+        <!-- 右上角零倒數提示與操作導引徽章 -->
+        <div class="scene-top-pill scene-tl" id="sceneSectorPill">
+          <span class="live-dot" id="vpLiveDot"></span>
+          <span id="vpSectorTag">SECTOR 01 // CRYO VAULT</span>
+        </div>
+        <div class="scene-top-pill scene-tr" id="sceneHintPill">
+          👆 點擊發光物件搜查線索 · 也可點喪屍電擊互動！
+        </div>
+
+        <!-- 場景底部非阻塞劇情提示條 -->
+        <div class="sector-banner" id="sectorBanner" aria-live="polite"></div>
+
+        <!-- 懸浮於場景底緣的 RED-IRIS 戰術通訊條 -->
+        <div class="radio-overlay-bar" id="radioOverlayBar" aria-label="RED-IRIS 戰術通訊">
+          <div class="radio-left">
+            <img src="art/red-iris-ai.webp?v=hive4" alt="RED-IRIS AI 通訊員" class="radio-avatar" width="44" height="44" />
+            <div class="radio-meta">
+              <span class="radio-callsign">📡 RED-IRIS</span>
+              <span class="zombie-dist-pill dist-fine" id="zombieDistBadge">🧟 18m</span>
+            </div>
+          </div>
+          <div class="radio-text" id="radioStoryText">
+            「NOVA，這裡是 RED-IRIS！點擊房間裡發光的設備搜查密碼碎片，集齊後就能點擊右側防爆門逃脫！」
+          </div>
+          <div class="radio-serum-pill" id="serumBadge">🛡️ 門鎖穩定</div>
+        </div>
+      </div>
     </main>
   </div>
 
@@ -199,12 +206,18 @@
   <div id="briefingModal" class="hive-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="briefingTitle">
     <div class="hive-modal-card briefing-card">
       <div class="briefing-hero">
-        <img src="art/bio-hive-emblem.svg?v=hive3" alt="BIO-HIVE 蜂巢實驗室徽章" class="briefing-emblem" width="82" height="82" />
+        <img src="art/bio-hive-emblem.svg?v=hive4" alt="BIO-HIVE 蜂巢實驗室徽章" class="briefing-emblem" width="76" height="76" />
         <div>
-          <div class="modal-eyebrow">BIO-HIVE // CONTAINMENT BREACH · SECTOR B4</div>
+          <div class="modal-eyebrow">BIO-HIVE // POINT &amp; CLICK ZOMBIE ESCAPE</div>
           <h2 id="briefingTitle" class="modal-title">蜂巢實驗室：<span>生化防爆門密室逃脫</span></h2>
-          <p class="modal-sub">生化警報響起，4 道裝甲防爆門全面鎖死！解開生物機密檔案收集密碼碎片，親手操作觸控機關逃向地下列車。</p>
+          <p class="modal-sub">這是一場真正的點選式密室逃脫！搜查 4 間地下實驗室裡的發光設備收集密碼碎片、電擊逼近的喪屍群，集齊碎片後親手解開防爆門逃向地下逃生列車！</p>
         </div>
+      </div>
+
+      <div class="zombie-cast-strip" aria-label="登場喪屍角色">
+        <div class="cast-card"><img src="art/zombie-researcher.webp?v=hive4" alt="感染研究員" /><div><strong>感染研究員</strong><small>冷藏庫・病毒室</small></div></div>
+        <div class="cast-card"><img src="art/zombie-hazmat.webp?v=hive4" alt="生化防護衣喪屍" /><div><strong>防護衣感染體</strong><small>毒氣封鎖區</small></div></div>
+        <div class="cast-card cast-boss"><img src="art/zombie-tyrant.webp?v=hive4" alt="TYRANT-X 暴君" /><div><strong>TYRANT-X</strong><small>最終逃生月台</small></div></div>
       </div>
 
       <div class="sector-roadmap" aria-label="四道防爆門與觸控機關一覽">
@@ -212,12 +225,6 @@
         <div class="road-pill"><strong>02 病毒室</strong><small>🕹️ 氣閘安全拉桿</small></div>
         <div class="road-pill"><strong>03 定序核心</strong><small>🔄 生化轉盤對齊</small></div>
         <div class="road-pill road-final"><strong>04 逃生氣閘</strong><small>🧬 生物辨識長按</small></div>
-      </div>
-
-      <div class="briefing-features">
-        <div class="feat-item"><span>🛡️</span><div><strong>零倒數壓力</strong><small>專注讀題思考，不搶秒不慌亂</small></div></div>
-        <div class="feat-item"><span>💓</span><div><strong>動態心電圖警戒</strong><small>連對 3 題注入抗體穩定 ECG</small></div></div>
-        <div class="feat-item"><span>🔬</span><div><strong>藍光抗體掃描儀</strong><small>每場 2 次雷射排除 2 個干擾選項</small></div></div>
       </div>
 
       <!-- 教師預覽 / 未鎖定模式：單元與題數設定 -->
@@ -229,7 +236,7 @@
             <select id="briefingUnitSelect" class="hive-select"></select>
           </label>
           <div class="setup-field">
-            <span>逃脫解碼題數（自動切分 4 道門）</span>
+            <span>逃脫解碼題數（自動切分 4 間密室）</span>
             <div class="count-pills" id="countPills" role="radiogroup" aria-label="題數選擇">
               <button type="button" class="count-pill" data-count="10">10 題<small>3-3-2-2</small></button>
               <button type="button" class="count-pill active" data-count="12">12 題<small>3-3-3-3</small></button>
@@ -246,19 +253,49 @@
       </div>
 
       <div class="modal-actions-row">
-        <button type="button" id="btnCloseBriefing" class="btn-hive btn-hive-ghost hidden">返回實驗室</button>
-        <button type="button" id="btnLaunchGame" class="btn-hive btn-hive-primary">🔐 啟動蜂巢逃生協議</button>
+        <button type="button" id="btnCloseBriefing" class="btn-hive btn-hive-ghost hidden">返回密室</button>
+        <button type="button" id="btnLaunchGame" class="btn-hive btn-hive-primary">🔐 進入地下蜂巢・開始搜查！</button>
       </div>
     </div>
   </div>
 
-  <!-- 2. 答錯喪屍撞門警報 & 【緊急漏洞修復報告】彈窗 -->
+  <!-- 2. 點選物件彈出的【機密檔案解碼視窗】（高對比鈦白抗眩光） -->
+  <div id="clueModal" class="hive-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="clueQuestionText">
+    <div class="hive-modal-card clue-card">
+      <div class="clue-top-bar">
+        <div class="clue-top-left">
+          <span class="clue-obj-badge" id="clueObjBadge">🧊 冷凍培養艙</span>
+          <span class="q-diff" id="clueDiffBadge">基礎</span>
+          <span class="q-zero-pressure">🛡️ 零倒數壓力</span>
+        </div>
+        <div class="clue-top-right">
+          <button type="button" id="modalScannerBtn" class="scanner-btn" title="藍光抗體掃描儀：刪除 2 個干擾選項 (50/50)">
+            <span>🔬</span>
+            <span>藍光掃描儀</span>
+            <span id="modalScannerCount" class="scanner-count">2</span>
+          </button>
+          <button type="button" id="btnCloseClue" class="icon-btn" title="暫時返回房間搜查其他線索" aria-label="返回房間">✕</button>
+        </div>
+      </div>
+
+      <div id="clueFlavorText" class="clue-flavor">你在設備螢幕上發現一段加密的生物實驗紀錄……</div>
+      <div class="clue-q-wrap">
+        <h2 id="clueQuestionText" class="question-text">載入機密檔案中…</h2>
+        <div class="laser-scan-bar" id="laserScanBar" aria-hidden="true"></div>
+      </div>
+
+      <div id="clueOptionsGrid" class="options-grid"></div>
+      <div id="clueFeedbackBanner" class="clue-feedback hidden"></div>
+    </div>
+  </div>
+
+  <!-- 3. 答錯喪屍撲擊警報 & 【緊急漏洞修復報告】彈窗 -->
   <div id="repairModal" class="hive-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="repairTitle">
     <div class="hive-modal-card repair-card">
       <div class="repair-header">
-        <span class="warning-pill">⚠️ CONTAINMENT ALERT // 喪屍撞擊防爆門</span>
-        <h2 id="repairTitle">防爆門受到猛烈撞擊！偵測到系統漏洞</h2>
-        <p class="repair-sub">請閱讀下方修復報告並覆寫漏洞，門鎖將以緊急焊封狀態維持防護。</p>
+        <span class="warning-pill">⚠️ CONTAINMENT ALERT // 喪屍突破撲擊</span>
+        <h2 id="repairTitle">感染體逼近撲擊！系統出現漏洞</h2>
+        <p class="repair-sub">閱讀修復報告後發射高壓電擊，將喪屍震退並以焊封狀態保留密碼碎片！</p>
       </div>
 
       <div class="ans-compare">
@@ -278,27 +315,25 @@
       </div>
 
       <button type="button" id="confirmRepairBtn" class="btn-hive btn-hive-danger">
-        ⚡ 覆寫漏洞並加固防爆門（繼續）
+        ⚡ 發射電擊震退喪屍並焊封漏洞（返回房間）
       </button>
     </div>
   </div>
 
-  <!-- 3. 四道防爆門專屬 iPad 觸控解鎖機關彈窗 -->
+  <!-- 4. 四道防爆門專屬 iPad 觸控解鎖機關彈窗 -->
   <div id="unlockModal" class="hive-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="unlockTitle">
     <div class="hive-modal-card unlock-card">
       <div class="unlock-header">
-        <div class="unlock-chase-alert">🚨 後方感染體正在逼近撞擊隔艙！快完成手動解鎖衝出本區！</div>
+        <div class="unlock-chase-alert">🚨 後方喪屍群正在撞擊隔艙！快親手解鎖逃離本區！</div>
         <span id="unlockSectorTag" class="unlock-tag">DOOR 01 // READY</span>
         <h2 id="unlockTitle">密碼碎片集齊！請親手解鎖防爆門</h2>
         <p id="unlockHint" class="unlock-hint">依序操作機關解除防爆鎖栓</p>
       </div>
-      <div id="unlockStage" class="unlock-stage">
-        <!-- 由 game.js 動態渲染：密碼鍵盤 / 安全拉桿 / 生化轉盤 / 生物辨識 -->
-      </div>
+      <div id="unlockStage" class="unlock-stage"></div>
     </div>
   </div>
 
-  <!-- 4. 逃脫戰報與漏洞修復紀錄彈窗 -->
+  <!-- 5. 逃脫戰報與漏洞修復紀錄彈窗 -->
   <div id="reportModal" class="hive-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="reportTitle">
     <div class="hive-modal-card report-card">
       <div class="report-head">
@@ -319,21 +354,21 @@
     </div>
   </div>
 
-  <!-- 5. 教師空白鍵緊急暫停 -->
+  <!-- 6. 教師空白鍵緊急暫停 -->
   <div id="teacherPauseModal" class="hive-modal-overlay pause-overlay" role="dialog" aria-modal="true" aria-label="老師講解中">
     <div class="hive-modal-card pause-card">
       <div class="pause-emoji">👨‍🏫</div>
       <h2>老師講解中，請看黑板</h2>
-      <p>防爆門警戒系統、音效與實驗室畫面已凍結，準備好後再繼續逃脫！</p>
+      <p>防爆門警戒系統、音效與密室畫面已凍結，準備好後再繼續逃脫！</p>
       <button type="button" id="btnResumeGame" class="btn-hive btn-hive-primary">▶️ 繼續逃脫任務</button>
     </div>
   </div>
 
   <!-- 大廳一標準身分登入 / 教師預覽 / 三階段結算中介外殼 -->
   <script src="../score-submit-modal.js?v=20261226_v1"></script>
-  <!-- 60fps HiDPI 3D 惡靈古堡動態密室逃脫渲染引擎 -->
-  <script src="renderer.js?v=hive3"></script>
-  <!-- 共用題庫、Web Audio 合成音效與主遊戲流程引擎 -->
-  <script src="game.js?v=hive3"></script>
+  <!-- 60fps 全螢幕實景氛圍、閃電弧與 UV 手電筒特效引擎 -->
+  <script src="renderer.js?v=hive5"></script>
+  <!-- 全螢幕點選式密室逃脫主引擎 -->
+  <script src="game.js?v=hive5"></script>
 </body>
 </html>
