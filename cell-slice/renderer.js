@@ -169,6 +169,7 @@
 
     _bindPointer() {
       const canvas = this.canvas;
+      let travel = 0;
       const move = (e) => {
         if (!this.isPointerDown || this.paused || e.pointerId !== this.strokeId) return;
         const rect = canvas.getBoundingClientRect();
@@ -180,7 +181,9 @@
           if (!prev) return;
           const dist = Math.hypot(p.x - prev.x, p.y - prev.y);
           if (!dist || (dist < 1 && e.type !== 'pointerup')) return;
-          if (dist > 14 && now - this.lastWhooshAt > 95) {
+          travel += dist;
+          if (travel >= 24 && now - this.lastWhooshAt > 130) {
+            travel = 0;
             this.lastWhooshAt = now;
             this.callbacks.onWhoosh?.(this.bladeTier);
           }
@@ -201,6 +204,7 @@
       };
       canvas.addEventListener('pointerdown', (e) => {
         if (this.paused || this.isPointerDown) return;
+        travel = 0;
         this.strokeId = e.pointerId;
         canvas.setPointerCapture?.(e.pointerId);
         this.callbacks.onFirstGesture?.();

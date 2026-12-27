@@ -197,43 +197,117 @@
   class SoundEngine {
     constructor() {
       this.ctx = null;
-      this.muted = false;
+      this._muted = false;
+      this.voices = new Set();
+      this.lastOrb = -1;
+      this.lastStrike = -1;
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) this.stop();
+        else if (this.ctx && !this.muted) this.unlock();
+      });
+    }
+    get muted() { return this._muted; }
+    set muted(value) {
+      this._muted = value;
+      if (value) this.stop();
+      else this.unlock();
+    }
+    stop() {
+      for (const voice of this.voices) {
+        voice.stop();
+        voice.disconnect();
+      }
+      this.voices.clear();
     }
     unlock() {
+      if (this.muted) return;
       if (!this.ctx) {
         const AC = window.AudioContext || window.webkitAudioContext;
-        if (AC) this.ctx = new AC();
+        if (!AC) return;
+        try {
+          const ctx = new AC();
+          const bus = ctx.createGain();
+          bus.gain.value = .68;
+          const limiter = ctx.createDynamicsCompressor();
+          limiter.threshold.value = -13;
+          limiter.ratio.value = 8;
+          limiter.attack.value = .003;
+          limiter.release.value = .11;
+          bus.connect(limiter).connect(ctx.destination);
+          // One reusable mono air burst for blade, membrane and shell textures.
+          this.air = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * .42), ctx.sampleRate);
+          const data = this.air.getChannelData(0);
+          for (let i=0;i<data.length;i++) data[i] = Math.random()*2-1;
+          this.bus = bus;
+          this.ctx = ctx;
+        } catch { return; }
       }
-      if (this.ctx && this.ctx.state === 'suspended') {
-        this.ctx.resume().catch(() => {});
+      if (this.ctx.state !== 'running' && !this.resuming) {
+        this.resuming = this.ctx.resume().catch(() => {}).finally(() => { this.resuming = null; });
       }
     }
-    tone(freq, endFreq, dur, type = 'sine', vol = 0.14, delay = 0) {
-      if (!this.ctx || this.muted) return;
-      const now = this.ctx.currentTime + delay;
-      const osc = this.ctx.createOscillator();
-      const gain = this.ctx.createGain();
-      osc.type = type;
-      osc.frequency.setValueAtTime(freq, now);
-      if (endFreq !== freq) osc.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), now + dur);
-      gain.gain.setValueAtTime(0.001, now);
-      gain.gain.linearRampToValueAtTime(vol, now + 0.01);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
-      osc.connect(gain).connect(this.ctx.destination);
-      osc.start(now);
-      osc.stop(now + dur + 0.02);
+    tone(freq, endFreq, dur, type = 'sine', vol = .14, delay = 0) {
+      if (!this.ctx || this.muted || document.hidden || this.ctx.state !== 'running' || this.voices.size >= 16) return;
+      const ctx = this.ctx, now = ctx.currentTime + delay;
+      const noise = type === 'air';
+      const source = noise ? ctx.createBufferSource() : ctx.createOscillator();
+      const gain = ctx.createGain();
+      let pitch;
+      if (noise) {
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.Q.value = .85;
+        source.buffer = this.air;
+        source.connect(filter).connect(gain);
+        pitch = filter.frequency;
+      } else {
+        source.type = type;
+        source.connect(gain);
+        pitch = source.frequency;
+      }
+      pitch.setValueAtTime(freq, now);
+      pitch.exponentialRampToValueAtTime(endFreq, now+dur);
+      const peak = now + (noise ? Math.min(.025,dur*.18) : .004);
+      gain.gain.setValueAtTime(0, now);
+      gain.gain.linearRampToValueAtTime(vol, peak);
+      gain.gain.exponentialRampToValueAtTime(.0001,now+dur);
+      gain.connect(this.bus);
+      this.voices.add(source);
+      source.onended = () => {
+        this.voices.delete(source);
+        source.disconnect();
+        gain.disconnect();
+      };
+      source.start(now);
+      source.stop(now+dur);
     }
     playWhoosh(tier) {
-      this.tone(420 + tier * 55, 160 + tier * 15, 0.09, 'triangle', 0.055);
+      if (!this.ctx || this.ctx.currentTime-this.lastStrike < .085) return;
+      this.tone(2600+tier*280,370,.145,'air',.23);
+      this.tone(620+tier*53,145,.105,'triangle',.055);
     }
     playCorrect(combo) {
-      const notes = combo >= 5 ? [523.25, 659.25, 783.99, 1046.5, 1318.51] : [523.25, 659.25, 783.99];
-      notes.forEach((f, i) => this.tone(f, f * 1.03, 0.22, 'sine', 0.13, i * 0.042));
+      this.lastStrike = this.ctx?.currentTime ?? -1;
+      this.tone(3800,690,.098,'air',.28);
+      this.tone(310,83,.14,'sine',.25);
+      this.tone(580,1250,.077,'sine',.12,.022);
+      const f = 640 * Math.pow(1.08, Math.min(combo,8));
+      this.tone(f,f*1.015,.26,'sine',.13,.065);
+      if (combo >= 2) this.tone(f*1.5,f*1.52,.25,'sine',.09,.125);
+      if (combo >= 3) this.tone(f*2,f*2,.29,'sine',.06,.18);
+    }
+    playFeverStart() {
+      this.tone(270,3400,.4,'air',.38);
+      this.tone(110,460,.32,'triangle',.16);
+      for (let i=0;i<5;i++) this.tone(450+i*165,840+i*245,.12,'sine',.11,.06+i*.052);
     }
     playFeverOrb(multi) {
-      const scale = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66];
-      const f = scale[Math.min(multi, scale.length - 1)];
-      this.tone(f, f * 1.18, 0.11, 'triangle', 0.095);
+      if (!this.ctx || this.ctx.currentTime-this.lastOrb < .048) return;
+      this.lastOrb = this.lastStrike = this.ctx.currentTime;
+      const f = 450 + Math.min(10,multi)*79;
+      this.tone(f,f*1.65,.115,'sine',.16);
+      this.tone(1600,420,.065,'air',.19);
+      if (multi >= 3) this.tone(f*1.6,f*1.66,.13,'sine',.065,.025);
     }
     playAtp() {
       [880, 1174.66, 1318.51].forEach((f, i) => this.tone(f, f * 1.04, 0.22, 'triangle', 0.13, i * 0.05));
@@ -241,18 +315,32 @@
     playCryo() {
       [1046.5, 1318.51, 1567.98].forEach((f, i) => this.tone(f, f * 0.92, 0.26, 'sine', 0.11, i * 0.045));
     }
-    playBossHit() {
-      this.tone(240, 120, 0.09, 'sawtooth', 0.09);
-      this.tone(680, 920, 0.06, 'triangle', 0.07);
+    playBossStart() {
+      this.tone(260,66,.56,'triangle',.24);
+      this.tone(1500,180,.4,'air',.4);
+      this.tone(175,85,.35,'sine',.21,.17);
+    }
+    playBossHit(hp) {
+      this.lastStrike = this.ctx?.currentTime ?? -1;
+      this.tone(215,78,.12,'triangle',.28);
+      this.tone(4200,630,.105,'air',.32);
+      const f = 720 + (8-hp)*86;
+      this.tone(f,f*.82,.145,'sine',.12,.012);
+      if (hp <= 2) this.tone(f*1.55,f*1.4,.17,'sine',.075,.035);
     }
     playBossClear() {
-      [523.25, 659.25, 783.99, 1046.5, 1318.51, 1567.98].forEach((f, i) => this.tone(f, f, 0.28, 'triangle', 0.14, i * 0.06));
+      this.stop();
+      this.tone(225,57,.4,'sine',.34);
+      this.tone(4600,230,.41,'air',.46);
+      this.tone(750,2650,.24,'air',.2,.09);
+      [523.25,659.25,783.99,1046.5,1318.51,1567.98].forEach((f,i) =>
+        this.tone(f,f,.29,'sine',.14,.065+i*.056));
     }
     playWrong(shielded) {
       if (shielded) {
         this.tone(660, 880, 0.18, 'sine', 0.13);
       } else {
-        this.tone(185, 58, 0.34, 'sawtooth', 0.16);
+        this.tone(185, 68, 0.26, 'triangle', 0.15);
       }
     }
     playVictory() {
@@ -826,6 +914,7 @@
     el('feverBarTag').textContent = state.combo >= 3 ? '✦ 連對 ' + state.combo + ' 題！' : '✦ 狂熱噴泉';
     el('feverBarSub').textContent = '沒有病毒，盡情揮刀！';
     el('btnSkipFever').textContent = '跳過 →';
+    sfx.playFeverStart();
     renderer.startFeverStorm(state.combo);
 
     state.subModeInterval = setInterval(() => {
@@ -907,6 +996,7 @@
     el('feverBarTag').textContent = '👑 魔王核降臨';
     el('feverBarSub').textContent = '來回劃過魔王核，擊碎 8 層護盾！';
     el('btnSkipFever').textContent = '下一題 →';
+    sfx.playBossStart();
     renderer.startBossBattle(8);
 
     state.subModeInterval = setInterval(() => {
@@ -1112,6 +1202,8 @@
   function togglePause() {
     if (!state.started || state.finished || state.phase === 'retry' || state.phase === 'awards') return;
     state.paused = !state.paused;
+    if (state.paused) sfx.stop();
+    else sfx.unlock();
     renderer.setPaused(state.paused);
     if (state.paused) {
       state.pauseStartMs = Date.now();
@@ -1318,7 +1410,7 @@
         updateHUD();
       },
       onBossHit: (hp, maxHp) => {
-        sfx.playBossHit();
+        if (hp > 0) sfx.playBossHit(hp);
         state.score += 25;
         state.slashStreak += 1;
         state.maxSlashBurst = Math.max(state.maxSlashBurst, state.slashStreak);
