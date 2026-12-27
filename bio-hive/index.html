@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>蜂巢實驗室：生化防爆門密室逃脫</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🧪</text></svg>" />
-  <link rel="stylesheet" href="style.css?v=hive6" />
+  <link rel="stylesheet" href="style.css?v=hive13" />
   <script>window.BGS_THEME = 'scifi'; window.BGS_GAME_ICON = '🧪';</script>
 </head>
 <body class="hive-body">
@@ -163,11 +163,16 @@
 
         <!-- 可點擊的實景防爆門 / 逃生列車入口 -->
         <button type="button" id="exitDoorHotspot" class="exit-door-hotspot" aria-label="防爆門出口">
-          <span class="door-hs-badge" id="doorHsBadge">🔒 尚缺 3 個碎片</span>
+          <span id="iris" aria-hidden="true"></span><span class="door-hs-badge" id="doorHsBadge">🔒 尚缺 4 個碎片</span>
         </button>
 
         <!-- 答錯觸發前景喪屍突襲撲擊特效 -->
         <div id="zombieAmbushLayer" class="zombie-ambush-layer" aria-hidden="true">
+          <svg class="claws" viewBox="0 0 520 320" aria-hidden="true">
+            <path d="M390 5 Q300 120 35 270 Q260 169 390 5Z"/>
+            <path d="M450 20 Q320 192 80 310 Q334 208 450 20Z"/>
+            <path d="M494 58 Q391 206 185 315 Q395 230 494 58Z"/>
+          </svg>
           <img id="ambushZombieImg" src="art/zombie-researcher.webp?v=hive4" alt="" class="ambush-zombie-img" />
           <div class="ambush-alert-text">⚠️ 感染體突破撲擊！</div>
         </div>
@@ -238,10 +243,10 @@
           <div class="setup-field">
             <span>逃脫解碼題數（自動切分 4 間密室）</span>
             <div class="count-pills" id="countPills" role="radiogroup" aria-label="題數選擇">
-              <button type="button" class="count-pill" data-count="10">10 題<small>3-3-2-2</small></button>
-              <button type="button" class="count-pill active" data-count="12">12 題<small>3-3-3-3</small></button>
+              <button type="button" class="count-pill" data-count="10">10 題<small>4-2-2-2</small></button>
+              <button type="button" class="count-pill active" data-count="12">12 題<small>4-3-3-2</small></button>
               <button type="button" class="count-pill" data-count="15">15 題<small>4-4-4-3</small></button>
-              <button type="button" class="count-pill" data-count="20">20 題<small>5-5-5-5</small></button>
+              <button type="button" class="count-pill" data-count="20">20 題<small>4-5-5-6</small></button>
             </div>
           </div>
         </div>
@@ -279,7 +284,7 @@
       </div>
 
       <div id="clueFlavorText" class="clue-flavor">你在設備螢幕上發現一段加密的生物實驗紀錄……</div>
-      <div class="clue-q-wrap">
+      <div id="rankTrack"></div><div class="clue-q-wrap">
         <h2 id="clueQuestionText" class="question-text">載入機密檔案中…</h2>
         <div class="laser-scan-bar" id="laserScanBar" aria-hidden="true"></div>
       </div>
@@ -295,7 +300,7 @@
       <div class="repair-header">
         <span class="warning-pill">⚠️ CONTAINMENT ALERT // 喪屍突破撲擊</span>
         <h2 id="repairTitle">感染體逼近撲擊！系統出現漏洞</h2>
-        <p class="repair-sub">閱讀修復報告後發射高壓電擊，將喪屍震退並以焊封狀態保留密碼碎片！</p>
+        <p class="repair-sub">閱讀修復報告後發射高壓電擊震退喪屍！該設備已重新加密刷新題目，請再次破譯奪取碎片。</p>
       </div>
 
       <div class="ans-compare">
@@ -326,7 +331,7 @@
       <div class="breach-badge">🚨 CONTAINMENT BREACH // 防線失守危機！</div>
       <h2 id="breachTitle" class="breach-title">喪屍衝破防線抓住護盾！</h2>
       <div class="breach-zombie-stage">
-        <img id="breachZombieImg" src="art/zombie-researcher.webp?v=hive6" alt="突破防線的喪屍" class="breach-zombie-img" />
+        <img id="breachZombieImg" src="art/zombie-researcher.webp?v=hive13" alt="突破防線的喪屍" class="breach-zombie-img" />
       </div>
       <p id="breachPenaltyNote" class="breach-penalty-note">💥 快連點高壓電擊掙脫喪屍！</p>
       <div class="breach-progress-wrap">
@@ -388,8 +393,9 @@
   <!-- 大廳一標準身分登入 / 教師預覽 / 三階段結算中介外殼 -->
   <script src="../score-submit-modal.js?v=20261226_v1"></script>
   <!-- 60fps 全螢幕實景氛圍、閃電弧與 UV 手電筒特效引擎 -->
-  <script src="renderer.js?v=hive6"></script>
+  <script src="renderer.js?v=hive13"></script>
   <!-- 全螢幕點選式密室逃脫主引擎 -->
-  <script src="game.js?v=hive6"></script>
+  <script src="actors.js?v=hive13"></script>
+  <script src="game.js?v=hive13"></script>
 </body>
 </html>

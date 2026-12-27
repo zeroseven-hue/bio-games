@@ -374,11 +374,12 @@ body.hive-body.in-danger-pulse::after {
 
 .doors-stepper {
   flex: 1;
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  display: flex;
   gap: 5px;
 }
 .door-step {
+  flex: 1;
+  min-width: 0;
   background: rgba(30, 41, 59, 0.75);
   border: 1px solid rgba(148, 163, 184, 0.25);
   border-radius: 9px;
@@ -771,7 +772,7 @@ body.hive-body.in-danger-pulse::after {
 }
 @keyframes doorReadyPulse {
   from { box-shadow: 0 0 10px rgba(52, 211, 153, 0.5), inset 0 0 18px rgba(52, 211, 153, 0.25); }
-  to { box-shadow: 0 0 38px rgba(52, 211, 153, 0.95), inset 0 0 34px rgba(52, 211, 153, 0.45); transform: scale(1.02); }
+  to { box-shadow: 0 0 38px rgba(52, 211, 153, 0.95), inset 0 0 34px rgba(52, 211, 153, 0.45); }
 }
 
 /* ==================== 前景喪屍撲擊突襲層 ==================== */
@@ -1297,4 +1298,86 @@ body.hive-body.in-danger-pulse::after {
 @media (prefers-reduced-motion: reduce) {
   .zombie-actor, .clue-hotspot, .exit-door-hotspot.ready, .ecg-line, .hub-ring { animation: none !important; }
   body.hive-body.in-danger-pulse::after { animation: none !important; opacity: 0.55; }
+}
+
+.exit-door-hotspot { flex-direction:column; gap:6px; padding:0; }
+.door-hs-badge { white-space:normal; max-width:100%; line-height:1.3; padding:5px 8px; }
+#iris { position:relative; display:grid; place-items:center; width:min(74%,122px); aspect-ratio:1; max-height:58%; color:#ffbe68; pointer-events:none; }
+.ready #iris { color:#56ffd2; }
+#iris svg { position:absolute; width:100%; height:100%; filter:drop-shadow(0 5px 6px #020816aa); }
+.cipher-chip { position:absolute; padding:7px 18px; background:#99ffe1; color:#042338; font:bold 20px monospace; clip-path:polygon(15% 0,85% 0,100% 50%,85% 100%,15% 100%,0 50%); }
+#rankTrack { display:flex; align-items:center; flex-wrap:wrap; gap:9px; padding:6px 12px; background:#10293e; color:#cdfff4; font-size:13px; font-weight:800; margin-bottom:8px; border-left:4px solid #13bb99; border-radius:9px; }
+.cells { display:flex; flex:1; gap:3px; transform:skew(-18deg); }
+.cells i { flex:1; height:9px; background:#385369; }
+.cells .charged { background:#57ffd2; }
+.hud-row:has(.hud-identity), .hud-identity, .progress-pills, .hud-right-pack { flex-wrap: wrap; }
+.progress-pills, .hud-right-pack { max-width: 100%; }
+
+/* Infection stages and staggered entry */
+.claws { position:absolute; width:68%; height:95%; z-index:1; fill:#fff6dd; filter:drop-shadow(0 3px 3px #b01918); pointer-events:none; }
+.ambush-alert-text { z-index:2; }
+@media (prefers-reduced-motion:no-preference) {
+  .active .claws { animation:rake .57s both; }
+  @keyframes rake {
+    0%,23% { clip-path:inset(0 0 100% 100%); }
+    57% { clip-path:inset(0); opacity:1; }
+    100% { clip-path:inset(0); opacity:0; }
+  }
+  .zombie-stage-layer { --pace:4.8s; --reach:1.06; }
+  .zombie-stage-layer[data-threat=caution] { --pace:3.3s; --reach:1.16; }
+  .zombie-stage-layer[data-threat=danger] { --pace:2.2s; --reach:1.28; }
+  .zombie-stage-layer .zombie-front { animation:stalk var(--pace) infinite; }
+  .zombie-stage-layer .zombie-back { animation:stalk calc(var(--pace) * 1.32) -.9s infinite; }
+  .zombie-actor img { transform-origin:50% 93%; }
+  .arriving .zombie-actor img { animation:emerge 1.15s both; }
+  .arriving .zombie-back img { animation-delay:.29s; }
+  .arriving .is-boss img { animation-duration:1.6s; }
+  .zombie-stage-layer .knocked-back { animation:repel .64s ease-out both; transform:none !important; }
+  .zombie-stage-layer .stagger { animation:repel .45s .12s both; }
+  .zombie-stage-layer.frozen *, .zombie-stage-layer.frozen .zombie-actor { animation-play-state:paused !important; }
+  @keyframes emerge {
+    0% { opacity:0; transform:translate(-36%,-9%) scale(.54); }
+    42% { opacity:1; transform:translate(-19%,0) rotate(-7deg) scale(.79); }
+    66% { transform:translate(-12%,-4%) rotate(3deg) scale(.88); }
+    86% { transform:translateY(2%) scale(1.05,.96); }
+    100% { transform:none; }
+  }
+  @keyframes stalk {
+    0%,100% { transform:rotate(-3deg); }
+    23% { transform:translate(3%,-2%) rotate(2deg); }
+    34% { transform:translate(5%,1%) rotate(4deg) scale(1.03,.97); }
+    53% { transform:translate(-2%,-1%) rotate(-4deg); }
+    64% { transform:translate(6%,2%) rotate(6deg) scale(var(--reach)); }
+    72% { transform:translate(4%,1%) rotate(4deg) scale(1.04); }
+  }
+  @keyframes repel {
+    0%,100% { translate:0; rotate:0deg; scale:1; }
+    28% { translate:-26% -8%; rotate:-17deg; scale:.81; }
+    64% { translate:-16% 2%; rotate:-8deg; scale:.95 .87; }
+  }
+}
+@media (prefers-reduced-motion:reduce) { .claws { display:none; } }
+
+.joint-sprite { display:none; position:absolute; left:-50%; top:-54%; width:200%; height:160%; pointer-events:none; }
+@media (prefers-reduced-motion:no-preference) {
+  .zombie-stage-layer .articulated:not(.knocked-back):not(.stagger):not(.zapped) { animation:none; }
+  .zombie-stage-layer .articulated img { visibility:hidden; animation:none; }
+  .articulated .joint-sprite { display:block; }
+  .articulated .zombie-name-tag { z-index:1; top:-3%; }
+  [data-threat=caution] .articulated .zombie-name-tag { top:-15%; }
+  [data-threat=danger] .articulated .zombie-name-tag { top:-28%; }
+  .zombie-stage-layer[data-threat=caution] { --z-shift:2%; }
+  .zombie-stage-layer[data-threat=danger] { --z-shift:3%; }
+}
+
+@media (prefers-reduced-motion:no-preference) {
+  .zombie-stage-layer .articulated { transform-origin:50% 95%; }
+  .zombie-stage-layer[data-threat] { --z-shift:0%; }
+  .zombie-stage-layer[data-threat] .articulated .zombie-name-tag {
+    top:-4%; scale:var(--label-scale,1); transform-origin:50% 100%;
+  }
+  .joint-sprite { transform-origin:50% 51.875%; }
+  .zombie-stage-layer.lunging { z-index:24; }
+  .lunging .zombie-name-tag, .lunging ~ .zombie-ambush-layer .ambush-zombie-img { visibility:hidden; }
+  .zombie-stage-layer:has(.articulated.zombie-front) ~ .zombie-ambush-layer .ambush-zombie-img { display:none; }
 }
