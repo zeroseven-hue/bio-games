@@ -41,6 +41,8 @@
   let exitGuardEnabled = false;
   let pendingSubmission = false;
 
+  // Opt in per game, without changing other games' submission policies.
+  const pond = document.currentScript?.dataset.tabletFlow === 'lilypad';
   const TABLET_KEY = 'bio_hall1_tablet_session';
   const TABLET_TIMEOUT = 40 * 60 * 1000;
   const pageId = location.pathname.replace(/(?:index\.html)?$/, '').replace(/\/$/, '');
@@ -48,7 +50,7 @@
   const dispatchUnit = dispatchParams.get('unit') || dispatchParams.get('file') || '';
   const isTeacherPreview = dispatchParams.get('preview') === 'teacher' && dispatchParams.get('student') !== '1';
   let teacherPreviewLaunched = false;
-  let tabletSession = readStored(localStorage, TABLET_KEY) || legacyTabletSession();
+  let tabletSession = pond && isTeacherPreview ? null : readStored(localStorage, TABLET_KEY) || legacyTabletSession();
   let tabletVerified = false;
   let lastRoundSubmission;
   let expiryTimer;
@@ -113,7 +115,10 @@
   }
 
   function confirmNextStudent() {
-    if (confirm('確認清空本機的身分與作答資料，換下一位同學？')) resetTablet();
+    const warning = pond && tabletSession?.result?.synced === false
+      ? '尚未確認試算表收件。請先請老師核對，清除後無法補送。仍要清除並換人嗎？'
+      : '確認清空本機的身分與作答資料，換下一位同學？';
+    if ((!pond || !pendingSubmission) && confirm(warning)) resetTablet();
   }
 
   function checkBioSessionTimeout() {
@@ -190,6 +195,7 @@
       button.className = 'bgs-btn bgs-btn-primary';
       button.textContent = label;
       button.addEventListener('click', () => {
+        if (pond && !dialog.open) return;
         dialog.close();
         dialog.remove();
         action();
@@ -225,7 +231,15 @@
         touchTablet();
         afterVerification.splice(0).forEach(resume => resume());
       }],
-      ['🔄 不是我！我是新同學（一鍵清空上一位）', () => resetTablet()]
+      ['🔄 不是我！我是新同學（一鍵清空上一位）', () => {
+        if (pond && tabletSession?.result?.synced === false) {
+          if (!confirm('前一份成績尚未確認收件，清除後無法補送。請先交給老師核對。確定清除？')) {
+            verifyTablet(options, () => {});
+            return;
+          }
+        }
+        resetTablet();
+      }]
     ]);
   }
 
@@ -287,6 +301,17 @@
     }
   });
   window.addEventListener('storage', event => {
+    if (pond && isTeacherPreview) return;
+    if (pond && event.key === TABLET_KEY && event.newValue && tabletSession) {
+      // An older tab must not stamp a previous identity over a new student's login.
+      const latest = readStored(localStorage, TABLET_KEY);
+      if (latest && ['class', 'seat', 'name'].some(k => latest.student?.[k] !== tabletSession.student?.[k])) {
+        submissionController?.abort();
+        disableExitGuard();
+        location.reload();
+        return;
+      }
+    }
     if ((event.key === TABLET_KEY && !event.newValue) || event.key === null) {
       if (tabletSession) {
         clearTimeout(expiryTimer);
@@ -1361,8 +1386,10 @@
     teacherPreviewLaunched = true;
 
     const runLaunch = () => {
-      sessionStorage.setItem('bgs_active_session', JSON.stringify(currentStudent));
-      sessionStorage.setItem('bgs_authed_student', JSON.stringify(currentStudent));
+      if (!pond) {
+        sessionStorage.setItem('bgs_active_session', JSON.stringify(currentStudent));
+        sessionStorage.setItem('bgs_authed_student', JSON.stringify(currentStudent));
+      }
       syncStudentToDom(currentStudent);
       isGameActive = true;
       isScoreSubmitted = false;
@@ -1454,6 +1481,22 @@
 
     if (tabletSession && !tabletVerified) {
       verifyTablet(options, () => showLogin(options));
+      return;
+    }
+    // Resume a confirmed attempt only after identity verification. Never POST on reload.
+    const saved = tabletSession?.result;
+    if (pond && saved?.synced === false && saved.payload?.gameId === 'lilypad' &&
+        saved.payload.action === 'submitScore' && Number.isFinite(saved.payload.score) &&
+        DEFAULT_CLASSES.includes(tabletSession.student.class) &&
+        checkValidName(tabletSession.student.name) && /^\d{2}$/.test(tabletSession.student.seat) &&
+        ['class', 'seat', 'name'].every(key => saved.payload[key] === tabletSession.student[key])) {
+      if (document.getElementById('resultModal')) return;
+      currentStudent = { ...tabletSession.student };
+      renderThreeStageResult({
+        gameTitle: '荷葉跳跳樂', gameId: 'lilypad',
+        score: saved.payload.score, duration: String(saved.payload.duration || '').replace(/[^0-9:]/g, ''),
+        groupMode: saved.group, restored: true
+      });
       return;
     }
     if (!currentStudent.name && tabletSession) {
@@ -1873,8 +1916,15 @@
     identityDialog('identityConfirmModal', resolveTheme(options), '交卷前請再次核對身分', currentStudent, [
       ['✏️ 填錯了，去修正', () => promptIdentityBeforeResult(options)],
       ['✅ 確認無誤，正式交卷', () => {
+        if (pond && (pendingSubmission || document.getElementById("resultModal"))) return;
         tabletVerified = true;
         saveTablet(currentStudent, tabletSession?.result);
+        if (pond) {
+          for (const key of ['bgs_active_session','bgs_authed_student']) {
+            sessionStorage.setItem(key, JSON.stringify(currentStudent));
+          }
+          window.dispatchEvent(new CustomEvent('biogame:identity', { detail: currentStudent }));
+        }
         syncStudentToDom(currentStudent);
         renderThreeStageResult(options);
       }]
@@ -2071,14 +2121,24 @@
     const btnReturnTablet = overlay.querySelector('#bgsBtnReturnTablet');
     const btnLockAndReset = overlay.querySelector('#bgsBtnLockAndReset');
     const group = options.groupMode ?? dispatchParams.get('mode') === 'group-tablet';
-    stage2Box.appendChild(createNextStudentButton(group));
-    overlay.querySelector('#bgsViewAnswers').addEventListener('click', () => overlay.remove());
+    const nextStudent = createNextStudentButton(group);
+    stage2Box.appendChild(nextStudent);
+    if (pond) overlay.querySelector('.bgs-title').textContent = '過河成績';
+    const view = overlay.querySelector('#bgsViewAnswers');
+    view.addEventListener('click', () => {
+      overlay.remove();
+      options.onViewAnswers?.();
+    });
+    if (pond && options.restored) {
+      view.style.display = 'none';
+      btnExtra.style.display = 'none';
+    }
 
     const chosenGameTitle = options.gameTitle || '課堂生物挑戰';
     const chosenUnitTitle = cleanUnitTitle(currentStudent.unitTitle || currentStudent.unit || chosenGameTitle);
 
     // 階段一：身分核對完成後送出至 GAS
-    const payload = {
+    const payload = pond && options.restored ? tabletSession.result.payload : {
       action: 'submitScore',
       class: currentStudent.class,
       className: currentStudent.class,
@@ -2109,6 +2169,15 @@
     }
 
     async function submitResult() {
+      if (pond) {
+        if (submissionController || !tabletVerified || !tabletSession) return;
+        pendingSubmission = true;
+        stage2Box.style.display = 'none';
+        setNextStudentShortcut(false);
+        stage1Box.textContent = '成績傳送中，請稍候…';
+        // Save first so a reload, offline transition or timeout cannot lose the attempt.
+        saveTablet(currentStudent, { synced: false, payload, group });
+      }
       const controller = new AbortController();
       submissionController = controller;
       const record = tabletSession;
@@ -2146,16 +2215,38 @@
       pendingSubmission = false;
       isScoreSubmitted = true;
       disableExitGuard();
-      saveTablet(currentStudent, { synced, payload, group });
+      if (!(pond && options.restored && !synced)) saveTablet(currentStudent, { synced, payload, group });
       stage1Box.innerHTML = `<div class="bgs-badge-success">${synced
         ? '🎉 ✅ 挑戰紀錄已登錄試算表！'
         : '⚠️ 試算表尚未確認收件，成績已暫存於本機。'}</div>`;
       setNextStudentShortcut(true, theme, group);
       stage2Box.style.display = 'block';
+      if (pond) {
+        btnExtra.style.display = synced && !options.restored ? '' : 'none';
+        btnReturnTablet.style.display = synced ? '' : 'none';
+        nextStudent.textContent = synced
+          ? (group ? '清除並換下一組' : '清除並換下一位同學')
+          : '放棄本機暫存並清除身分';
+        if (!synced) {
+          stage1Box.firstElementChild.textContent = '尚未確認收件。請先讓老師核對，閒置 40 分鐘後暫存會清除。';
+          view.style.display = 'none';
+          const retry = document.createElement('button');
+          retry.className = 'bgs-btn bgs-btn-primary';
+          retry.id = 'bgsRetryUpload';
+          retry.textContent = '重新傳送本次成績';
+          retry.onclick = () => {
+            if (pendingSubmission || !tabletVerified) return;
+            if (confirm('上次可能已送達，請先請老師確認未收到。確定補送同一份成績？')) submitResult();
+          };
+          stage1Box.appendChild(retry);
+        } else if (!options.restored) view.style.display = '';
+        overlay.querySelector('.bgs-card').scrollTop = 0;
+      }
       if (synced) window.dispatchEvent(new CustomEvent('biogame:submitted', { detail: payload }));
     }
 
-    submitResult();
+    if (pond && options.restored) completeSubmission(false);
+    else submitResult();
 
     // 🔹 階段二雙軌按鈕控制
     btnExtra.addEventListener('click', () => {
@@ -2183,6 +2274,7 @@
 
     // 🔹 階段三交機鎖定控制
     btnLockAndReset.addEventListener('click', () => {
+      if (pond && (!tabletSession?.result?.synced || !confirm('確認交回平板並清除本機身分與作答資料？'))) return;
       clearTablet();
       setNextStudentShortcut(false);
 

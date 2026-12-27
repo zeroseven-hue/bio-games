@@ -1157,6 +1157,10 @@
         accuracy: `${state.firstTryCorrect}/${state.totalQ} (${accuracyPct}%)`,
         errorCount,
         keywords,
+        onViewAnswers: () => {
+          populateReportModal(false);
+          el('reportModal').classList.add('active');
+        },
         onBonusChallenge: () => {
           el('reportModal').classList.remove('active');
           prepareAndStartGame({ bonus: true });
@@ -1476,6 +1480,10 @@
   }
 
   // 接聽大廳一統一外殼登入完成事件
+  window.addEventListener('biogame:identity', ({ detail }) => {
+    el('studentBadge').textContent = '🎒 ' + detail.class.replace(/^七/, '7') + ' · ' + detail.seat + ' ' + detail.name;
+  });
+
   window.addEventListener('biogame:start', async (e) => {
     const detail = (e && e.detail) ? e.detail : {};
     if (detail.isTeacherPreview) {

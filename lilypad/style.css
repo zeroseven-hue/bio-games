@@ -1849,3 +1849,18 @@ body.has-preview-banner .app-shell {
   .briefing-card {scroll-padding-bottom:76px}
   .briefing-card .modal-actions-row {box-shadow:0 -5px 12px #18452d13}
 }
+
+/* Keep reset reachable without covering the score card or review controls. */
+body:has(#resultModal, #bgsLoginOverlay, #bgsConfirmOverlay, #bgsPromptIdOverlay) #bgsTabletFooter {display:none}
+body:has(#bgsTabletFooter:not([hidden])) #reportModal .pond-modal-card {max-height:calc(100dvh - 125px)}
+#bgsStage1Box {text-align:center;line-height:1.55}
+#bgsRetryUpload {margin-top:12px}
+#resultModal #bgsResultCard {width:min(560px,100%);max-width:100%;padding:18px 22px}
+#resultModal #bgsResultCard > div:first-child {display:none}
+#resultModal #bgsResultCard .bgs-title {margin:0 0 4px}
+#resultModal #bgsResultCard .bgs-subtitle {margin:0 0 8px}
+#resultModal #bgsStage2Box .bgs-btn {margin:6px 0 0;min-height:46px;padding:10px}
+#resultModal #bgsStage2Box > div:first-child {display:none}
+#resultModal #bgsStage2Box > div:nth-child(2) {margin-top:8px}
+#resultModal #bgsStage1Box:has(#bgsRetryUpload) .bgs-badge-success {background:#fff4d2;color:#754000;border-color:#dc9827}
+#resultModal #bgsStage1Box:has(#bgsRetryUpload) + #bgsStage2Box .bgs-btn:last-child {color:#88382c;background:#fff;border:1px solid #bd6758;box-shadow:none}
