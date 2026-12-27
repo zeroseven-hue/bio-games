@@ -649,6 +649,7 @@
       grid.appendChild(btn);
     });
 
+    fitLandscapeQuestion();
     const pattern = renderer.spawnQuestionWave(q.options, q.answer, {
       pillLabels: extractOptionKeywords(q.options),
       includeExtraBomb: state.qIndex >= 3 && Math.random() < 0.45,
@@ -659,6 +660,15 @@
     updateHUD();
     startQuestionTimer();
   }
+
+  function fitLandscapeQuestion() {
+    const shell = el('appShell');
+    shell.classList.remove('dense-question');
+    if (!matchMedia('(orientation:landscape) and (min-width:721px) and (max-width:1440px)').matches) return;
+    const bottom = el('specimenDock').getBoundingClientRect().bottom;
+    shell.classList.toggle('dense-question', bottom > shell.getBoundingClientRect().bottom - 5);
+  }
+  window.addEventListener('resize', fitLandscapeQuestion);
 
   function startQuestionTimer() {
     if (timerOff || state.finished) return;

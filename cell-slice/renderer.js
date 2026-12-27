@@ -74,7 +74,7 @@
       this.atlas.src = 'art/organelles.webp';
       this.bgImg = new Image();
       this.bgReady = false;
-      this.bgImg.onload = () => { this.bgReady = true; };
+      this.bgImg.onload = () => { this.bgReady = true; this.paintPending = true; };
       this.bgImg.src = 'art/cytoplasm.webp';
 
       this.rafId = null;
@@ -113,6 +113,7 @@
       this.boss = null;
       this.bossHitCooldown = 0;
 
+      this.touchDisplay = navigator.maxTouchPoints > 0;
       this._resize();
       this._initBokeh();
       if (typeof ResizeObserver === 'function' && this.canvas.parentElement) {
@@ -144,7 +145,8 @@
       const cssH = Math.max(155, Math.round(rect.height || DEFAULT_H));
       if (cssW === this.W && cssH === this.H && this.canvas.width > 0) return;
 
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = Math.min(window.devicePixelRatio || 1, this.touchDisplay ? 1.5 : 2);
+      this.paintPending = true;
       this.W = cssW;
       this.H = cssH;
       this.canvas.width = Math.round(this.W * dpr);
@@ -158,8 +160,7 @@
       }
     }
 
-    _toLogical(e) {
-      const rect = this.canvas.getBoundingClientRect();
+    _toLogical(e, rect = this.canvas.getBoundingClientRect()) {
       return {
         x: ((e.clientX - rect.left) / Math.max(1, rect.width)) * this.W,
         y: ((e.clientY - rect.top) / Math.max(1, rect.height)) * this.H
@@ -167,42 +168,54 @@
     }
 
     _bindPointer() {
-      this.canvas.addEventListener('pointerdown', (e) => {
-        if (this.paused) return;
+      const canvas = this.canvas;
+      const move = (e) => {
+        if (!this.isPointerDown || this.paused || e.pointerId !== this.strokeId) return;
+        const rect = canvas.getBoundingClientRect();
+        const now = performance.now();
+        const samples = e.getCoalescedEvents?.();
+        const trace = (sample) => {
+          const p = this._toLogical(sample, rect);
+          const prev = this.lastPointerPos;
+          if (!prev) return;
+          const dist = Math.hypot(p.x - prev.x, p.y - prev.y);
+          if (!dist || (dist < 1 && e.type !== 'pointerup')) return;
+          if (dist > 14 && now - this.lastWhooshAt > 95) {
+            this.lastWhooshAt = now;
+            this.callbacks.onWhoosh?.(this.bladeTier);
+          }
+          this.lastPointerPos = p;
+          this._checkSegmentSlice(prev.x, prev.y, p.x, p.y, false);
+          this.trail.push({ x:p.x, y:p.y, t:now });
+        };
+        if (samples?.length) samples.forEach(trace);
+        trace(e);
+      };
+      const end = (e) => {
+        if (e.type !== 'blur' && e.pointerId !== this.strokeId) return;
+        if (e.type === 'pointerup') move(e);
+        this.isPointerDown = false;
+        this.strokeId = null;
+        this.lastPointerPos = null;
+        this.swipeMultiCount = 0;
+      };
+      canvas.addEventListener('pointerdown', (e) => {
+        if (this.paused || this.isPointerDown) return;
+        this.strokeId = e.pointerId;
+        canvas.setPointerCapture?.(e.pointerId);
         this.callbacks.onFirstGesture?.();
         this.isPointerDown = true;
         this.swipeMultiCount = 0;
         const p = this._toLogical(e);
         this.lastPointerPos = p;
-        this.trail = [{ x: p.x, y: p.y, t: performance.now() }];
+        this.trail = [{ x:p.x, y:p.y, t:performance.now() }];
         this._checkSegmentSlice(p.x - 4, p.y - 4, p.x + 4, p.y + 4, true);
       });
-
-      this.canvas.addEventListener('pointermove', (e) => {
-        if (!this.isPointerDown || this.paused) return;
-        const p = this._toLogical(e);
-        const now = performance.now();
-        if (this.lastPointerPos) {
-          const dist = Math.hypot(p.x - this.lastPointerPos.x, p.y - this.lastPointerPos.y);
-          if (dist > 14 && now - this.lastWhooshAt > 95) {
-            this.lastWhooshAt = now;
-            this.callbacks.onWhoosh?.(this.bladeTier);
-          }
-          if (dist >= 3) {
-            this._checkSegmentSlice(this.lastPointerPos.x, this.lastPointerPos.y, p.x, p.y, false);
-          }
-        }
-        this.lastPointerPos = p;
-        this.trail.push({ x: p.x, y: p.y, t: now });
-      });
-
-      const endPointer = () => {
-        this.isPointerDown = false;
-        this.lastPointerPos = null;
-        this.swipeMultiCount = 0;
-      };
-      window.addEventListener('pointerup', endPointer);
-      window.addEventListener('pointercancel', endPointer);
+      canvas.addEventListener('pointermove', move);
+      canvas.addEventListener('lostpointercapture', end);
+      window.addEventListener('pointerup', end);
+      window.addEventListener('pointercancel', end);
+      window.addEventListener('blur', end);
     }
 
     setPaused(flag) {
@@ -268,6 +281,8 @@
     spawnQuestionWave(options, correctIdx, opts = {}) {
       this.clearRound();
       this.mode = 'wave';
+      // Measure after the new question and all four answers have wrapped.
+      this._resize();
       const pattern = WAVE_PATTERNS[this.patternIdx % WAVE_PATTERNS.length];
       this.patternIdx += 1;
 
@@ -691,8 +706,11 @@
       const tick = (now) => {
         const rawDt = Math.min(0.035, (now - this.lastTime) / 1000);
         this.lastTime = now;
-        this._update(rawDt, now);
-        this._render(now);
+        if (!this.paused || this.paintPending) {
+          this.paintPending = false;
+          this._update(rawDt, now);
+          this._render(now);
+        }
         this.rafId = requestAnimationFrame(tick);
       };
       this.rafId = requestAnimationFrame(tick);
@@ -1118,7 +1136,7 @@
       ctx.rotate(ent.angle);
       ctx.scale(1 - wobble, 1 + wobble);
       ctx.shadowColor = ent.theme.juice;
-      ctx.shadowBlur = 14;
+      ctx.shadowBlur = this.touchDisplay && ent.kind === 'feverOrb' ? 0 : 14;
       ctx.shadowOffsetY = 6;
 
       if (!this._sprite(ent.optIdx || 0, ent.r)) {

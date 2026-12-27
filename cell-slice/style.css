@@ -1523,3 +1523,41 @@ body.blade-body .blade-entry.bgs-overlay,#briefingModal {
 #bgsLoginOverlay #bgsNameInput:placeholder-shown + #bgsNameHint {color:#435f75!important}
 #bgsConfirmOverlay .entry-hero + div > div {color:#104261!important}
 #bgsLoginOverlay .bgs-btn:disabled {opacity:1!important;color:#fff;background:#526b7c;filter:none!important}
+
+/* Landscape tablets: reserve space for full answers before sizing the arena. */
+@media (orientation:landscape) and (min-width:721px) and (min-height:520px) and (max-width:1440px) {
+  body.blade-body {-webkit-text-size-adjust:100%;overscroll-behavior:none}
+  .app-shell {padding-inline:max(8px,env(safe-area-inset-left)) max(8px,env(safe-area-inset-right));padding-bottom:max(6px,env(safe-area-inset-bottom))}
+  .hud-header,.specimen-dock {flex:none}
+  .hud-row-top {flex-wrap:nowrap}
+  .hud-identity {flex:1 1 0}
+  .progress-pills .pill-progress,.q-hint,.specimen-btn .opt-slash-tag {display:none}
+  .hud-actions .icon-btn {width:40px;height:40px}
+  .question-text {font-size:clamp(19px,1.9vw,23px);line-height:1.36;overflow-wrap:anywhere}
+  .specimen-btn {font-size:clamp(17px,1.6vw,20px);line-height:1.32;min-height:54px;padding:6px 10px;gap:8px}
+  .specimen-btn .opt-letter {width:32px;height:32px;font-size:16px}
+  .specimen-btn .opt-text {overflow-wrap:anywhere}
+  #sliceCanvas {touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+  .arena-frame :is(.slice-hint-tag,.wave-banner) {pointer-events:none}
+  .arena-card {flex:1 1 0;min-height:165px}
+  .cryo-btn {min-height:38px}
+  .blade-modal-card,.bgs-card {max-height:96dvh}
+}
+@media (orientation:landscape) and (min-width:721px) and (max-width:1100px) {
+  .brand-title {font-size:14px}
+  .hud-header .ctrl-select:not(.ctrl-select-sm) {max-width:155px}
+  .hud-identity .progress-pills {gap:4px}
+  .hud-header .hud-actions {gap:3px}
+}
+@media (orientation:landscape) and (min-width:721px) and (max-height:670px) {
+  .app-shell,.main-stage {gap:3px}
+  .question-deck {padding-block:3px}
+  .question-text {font-size:18px}
+  .specimen-btn {min-height:46px;font-size:16px;padding-block:4px}
+  .briefing-card .guide-step:before {display:none}
+}
+.dense-question .question-text {font-size:17px;line-height:1.24}
+.dense-question .specimen-btn {font-size:15px;line-height:1.24;padding:3px 6px;min-height:44px}
+.dense-question .arena-card {min-height:165px}
+.dense-question .progress-pills {display:none}
+.dense-question .question-deck {padding-block:2px}
