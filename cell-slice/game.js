@@ -1021,6 +1021,31 @@
     };
   }
 
+  // Student identity confirmation can delay creation of the shared result card.
+  function watchBladeResult(accuracyPct) {
+    const observer = new MutationObserver(() => {
+      const card = document.querySelector('#resultModal #bgsResultCard');
+      if (!card) return;
+      observer.disconnect();
+      const tag = card.querySelector('.bgs-theme-tag');
+      const title = card.querySelector('.bgs-title');
+      const subtitle = card.querySelector('.bgs-subtitle');
+      if (tag) tag.textContent = '細胞流光斬　／　挑戰戰報';
+      if (title) title.textContent = '顯微戰場挑戰完成！';
+      if (subtitle) subtitle.textContent = '首答答對 ' + state.firstTryCorrect + ' / ' + state.totalQ + ' 題　·　魔王擊破 ' + state.bossKills + ' 次';
+      const summary = subtitle?.nextElementSibling;
+      if (!summary) return;
+      summary.classList.add('blade-summary');
+      const value = summary.children[1];
+      if (!value) return;
+      const detail = document.createElement('span');
+      detail.textContent = getBladeMeta(state.bladeTier).name + '　·　最高連斬 ×' + state.maxSlashBurst;
+      value.textContent = accuracyPct + ' 分';
+      value.appendChild(detail);
+    });
+    observer.observe(document.body, {childList:true});
+  }
+
   function finishGame() {
     if (state.finished) return;
     state.finished = true;
@@ -1040,8 +1065,9 @@
     populateReportModal(true);
 
     if (typeof window.showScoreSubmitModal === 'function') {
+      watchBladeResult(accuracyPct);
       window.showScoreSubmitModal({
-        theme: 'warm',
+        theme: 'scifi',
         gameTitle: GAME_TITLE,
         gameId: GAME_ID,
         score: accuracyPct,

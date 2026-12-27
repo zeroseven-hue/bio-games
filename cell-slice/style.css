@@ -1467,3 +1467,21 @@ body.blade-body {background:radial-gradient(ellipse at top,#164563,#071b35 74%)}
  .medal-box:last-child:before {animation-delay:.16s}
  @keyframes claimMedal {from{opacity:0;transform:scale(.45) rotate(-16deg)}70%{transform:scale(1.1)}}
 }
+
+/* 細胞流光斬專屬交卷戰報 */
+.blade-body #resultModal {background:#031328de}
+#resultModal #bgsResultCard {
+  background:linear-gradient(180deg,#03203b22 0,#031b35aa 126px,#effaff 127px),url(art/cytoplasm.webp) center top/100% 127px no-repeat,#effaff;
+  padding:16px 22px 20px;border:1px solid #68dfed;border-radius:22px;
+  box-shadow:0 18px 70px #0008;color:#103352;max-height:92dvh;overflow:auto
+}
+#bgsResultCard .bgs-theme-tag {background:#062540db;color:#8dfff0;border:1px solid #56d9e8;letter-spacing:.09em}
+#bgsResultCard .bgs-title {color:#fff;font-size:clamp(21px,5vw,27px);text-shadow:0 2px 5px #021328;margin:0;line-height:1.25;text-align:center}
+#bgsResultCard .bgs-subtitle {color:#fff1b2;text-align:center;font-weight:800;font-size:14px;margin:5px 0 23px;line-height:20px}
+#bgsResultCard .blade-summary {background:white!important;border-color:#98cfdc!important;box-shadow:0 4px 12px #07546e12}
+#bgsResultCard .blade-summary>div:nth-child(2) {color:#00637b!important;font-size:36px!important;line-height:1.25}
+#bgsResultCard .blade-summary span {display:block;color:#163359;font-size:16px;margin:4px 0 8px}
+#bgsResultCard .blade-summary>div:nth-child(2):before {content:"";display:inline-block;width:54px;height:54px;vertical-align:middle;background:url(art/skills.webp) 100% 100%/300% 200%;margin-right:10px}
+#bgsResultCard #bgsBtnPreviewRetry,#bgsResultCard #bgsBtnExtra {background:linear-gradient(#ffdf81,#ffac3a);color:#402007;border:1px solid #e79622;box-shadow:0 3px #bf690c}
+#bgsResultCard #bgsBtnPreviewClose {background:#daeff6;color:#144663}
+@media(max-width:400px){#resultModal #bgsResultCard{padding-inline:10px}#bgsResultCard .bgs-subtitle{font-size:12px}}
