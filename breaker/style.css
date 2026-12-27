@@ -1539,7 +1539,6 @@ body{background:#071932 radial-gradient(ellipse at top,#184663,transparent 80%);
 .arsenal-slots{flex-wrap:nowrap;white-space:nowrap}
 }
 @media(min-width:769px) and (max-width:1100px){
-.brand-text{max-width:124px}
 .brand-sub{max-width:123px}
 #unitSelect{max-width:100px}
 }
@@ -1551,7 +1550,6 @@ body{background:#071932 radial-gradient(ellipse at top,#184663,transparent 80%);
  .progress-pills{min-width:0}
  #waveNameBadge{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis}
  .hud-row-top .brand-chip,.pill-balls,.pill-progress{flex-shrink:0}
- .hud-row-top .brand-chip{max-width:148px}
  .brand-sub{max-width:127px}
  .ctrl-label{display:none}
  .hud-header .icon-btn{width:40px}
