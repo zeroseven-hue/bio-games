@@ -194,6 +194,145 @@
   ];
 
   // Web Audio 生物流光合成音效引擎
+  // Original score. Render mono loops once, then crossfade on the Web Audio clock.
+  class BattleMusic {
+    constructor() {
+      this.enabled = true;
+      this.buffers = new Map();
+      this.scene = '';
+      this.current = null;
+      this.offset = 0;
+      document.addEventListener('visibilitychange', () => this.sync());
+    }
+    attach(ctx, output) {
+      this.ctx = ctx;
+      this.output = output;
+      this.sync();
+    }
+    async render(scene) {
+      const calm = scene === 'wave', boss = scene === 'boss';
+      const beat = 60 / (calm ? 94 : boss ? 132 : 148);
+      const roots = calm ? [50,46,53,48,50,43,46,48] : boss ? [38,38,39,45] : [50,53,46,48];
+      const Offline = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+      const rate = 24000;
+      const mix = new Offline(1, Math.round(roots.length * beat * 4 * rate), rate);
+      const noise = mix.createBuffer(1, rate / 4, rate);
+      const samples = noise.getChannelData(0);
+      for (let i=0;i<samples.length;i++) samples[i]=Math.random()*2-1;
+      const note = (at, key, length, level, type='sine', attack=.006) => {
+        const t = at*beat, end = Math.min(t+length*beat, mix.length/rate-.001);
+        const gain = mix.createGain();
+        gain.gain.setValueAtTime(0,t);
+        gain.gain.linearRampToValueAtTime(level,t+attack);
+        gain.gain.exponentialRampToValueAtTime(.0001,end);
+        gain.connect(mix.destination);
+        let source;
+        if (type === 'hat') {
+          source = mix.createBufferSource();
+          source.buffer = noise;
+          const filter = mix.createBiquadFilter();
+          filter.type = 'highpass';
+          filter.frequency.value = 4300;
+          source.connect(filter).connect(gain);
+        } else {
+          source = mix.createOscillator();
+          source.type = type === 'kick' ? 'sine' : type;
+          source.frequency.value = 440 * 2**((key-69)/12);
+          if (type === 'kick') {
+            source.frequency.setValueAtTime(168,t);
+            source.frequency.exponentialRampToValueAtTime(55,t+.085);
+          }
+          source.connect(gain);
+        }
+        source.start(t);
+        source.stop(end);
+      };
+      const motifs = [
+        [76,81,74,77], [72,77,74,69], [81,79,76,72], [74,67,72,76],
+        [77,74,81,84], [82,79,74,69], [77,72,74,65], [67,76,79,74]
+      ];
+      roots.forEach((root,bar)=>{
+        const t=bar*4;
+        const third = [50,43].includes(root) ? 3 : 4;
+        if (calm) {
+          [root,root+third,root+7,root+14].forEach(k=>note(t,k,4,.035,'sine',.24));
+          note(t,root-12,3,.105,'triangle',.04);
+          note(t+2.5,root-5,1.5,.062,'triangle');
+          motifs[bar].forEach((k,i)=>{
+            const a=t+[0,1.5,2,3.25][i];
+            note(a,k,1.25,.075,'sine',.014);
+            note(a,k+12,.44,.014);
+            note(a+.375,k,.6,.018);
+          });
+          note(t+2,0,.21,.022,'hat');
+        } else {
+          const bass = boss ? root : root-12;
+          const pattern = boss ? [0,0,12,0,7,0,12,1] : [0,7,12,19,12,7,12,14];
+          pattern.forEach((interval,i)=>{
+            const a=t+i*.5;
+            note(a,bass+interval+(boss?0:12),.49,boss?.115:.065,'triangle');
+            note(a+.25,0,.12,i%2?.022:.04,'hat');
+          });
+          for (const pos of (boss?[0,1.5,2,2.75,3.5]:[0,1,2,3])) note(t+pos,0,.6,.17,'kick');
+          if (boss) {
+            [0,1.5,3].forEach(pos=>{
+              note(t+pos,root+19,.74,.053,'triangle');
+              note(t+pos,root+12,.86,.065,'triangle');
+            });
+            note(t+2,0,.4,.085,'hat');
+          } else {
+            motifs[bar].forEach((k,i)=>{
+              note(t+i+.5,k,.8,.099);
+              note(t+i+.75,k+12,.25,.024);
+            });
+          }
+        }
+      });
+      return mix.startRendering();
+    }
+    change(scene) {
+      this.scene = scene;
+      this.sync();
+    }
+    sync() {
+      const ctx = this.ctx;
+      if (!ctx) return;
+      const target = this.enabled && !this.paused && !document.hidden ? this.scene : '';
+      if (this.current?.scene === target) return;
+      const now = ctx.currentTime;
+      if (this.current) {
+        const {source,gain,start,scene} = this.current;
+        if (scene === 'wave') this.offset = (now-start)%source.buffer.duration;
+        const fade = target ? .23 : .055;
+        gain.gain.cancelScheduledValues(now);
+        gain.gain.setValueAtTime(gain.gain.value,now);
+        gain.gain.linearRampToValueAtTime(0,now+fade);
+        source.stop(now+fade+.01);
+        this.current = null;
+      }
+      if (!target) return;
+      if (!this.buffers.has(target)) {
+        this.buffers.set(target,null);
+        this.render(target).then(buffer=>{
+          this.buffers.set(target,buffer);
+          this.sync();
+        }).catch(()=>this.buffers.delete(target));
+      }
+      const buffer = this.buffers.get(target);
+      if (!buffer) return;
+      const source = ctx.createBufferSource(), gain = ctx.createGain();
+      source.buffer = buffer;
+      source.loop = true;
+      source.connect(gain).connect(this.output);
+      gain.gain.setValueAtTime(0,now);
+      gain.gain.linearRampToValueAtTime(target==='wave'?.62:.47,now+.19);
+      source.onended = () => { source.disconnect(); gain.disconnect(); };
+      const offset = target==='wave' ? this.offset : 0;
+      source.start(now,offset);
+      this.current = {source,gain,start:now-offset,scene:target};
+    }
+  }
+  const music = new BattleMusic();
   class SoundEngine {
     constructor() {
       this.ctx = null;
@@ -203,7 +342,7 @@
       this.lastStrike = -1;
       document.addEventListener('visibilitychange', () => {
         if (document.hidden) this.stop();
-        else if (this.ctx && !this.muted) this.unlock();
+        else if (this.ctx && (!this.muted || music.enabled)) this.unlock();
       });
     }
     get muted() { return this._muted; }
@@ -220,7 +359,7 @@
       this.voices.clear();
     }
     unlock() {
-      if (this.muted) return;
+      if (this.muted && !music.enabled) return;
       if (!this.ctx) {
         const AC = window.AudioContext || window.webkitAudioContext;
         if (!AC) return;
@@ -240,6 +379,7 @@
           for (let i=0;i<data.length;i++) data[i] = Math.random()*2-1;
           this.bus = bus;
           this.ctx = ctx;
+          music.attach(ctx, limiter);
         } catch { return; }
       }
       if (this.ctx.state !== 'running' && !this.resuming) {
@@ -676,6 +816,7 @@
     state.started = true;
     state.finished = false;
     state.paused = false;
+    music.paused = false;
     state.pausedAccumMs = 0;
     state.pauseStartMs = 0;
     state.startTimeMs = Date.now();
@@ -708,6 +849,7 @@
     }
 
     state.phase = 'wave';
+    music.change('wave');
     const q = state.questions[state.qIndex];
     const num = state.qIndex + 1;
     const isBossUpcoming = (num % 5 === 0) || (state.totalQ < 5 && num === state.totalQ);
@@ -854,6 +996,7 @@
     if (state.phase !== 'wave' || state.finished) return;
     stopTimers();
     state.phase = 'explain';
+    music.change('');
     const q = state.questions[state.qIndex];
     lockSpecimenButtons(q.answer, pickedIdx);
     renderer.clearRound();
@@ -901,6 +1044,7 @@
   function startFeverEncounter() {
     stopTimers();
     state.phase = 'fever';
+    music.change('fever');
     const dur = FEVER_DURATION_SEC + (state.skills.fever || 0) * 1.2;
     state.subModeLeft = dur;
     state.subModeTotal = dur;
@@ -943,6 +1087,7 @@
       return;
     }
     state.phase = 'draft';
+    music.change('');
     el('feverOverlayBar').classList.remove('surge');
     el('feverResult').textContent = state.feverHits
       ? '狂熱噴泉　斬開 ' + state.feverHits + ' 顆　+' + (state.score - state.feverStartScore) + ' 分'
@@ -986,6 +1131,7 @@
   function startBossEncounter() {
     stopTimers();
     state.phase = 'boss';
+    music.change('boss');
     state.subModeLeft = BOSS_DURATION_SEC;
     state.subModeTotal = BOSS_DURATION_SEC;
     el('sliceHintTag').classList.add('hidden');
@@ -1045,6 +1191,7 @@
     state.retryIndex = 0;
     state.recovered = 0;
     state.phase = 'retry';
+    music.change('');
     renderer.setPaused(true);
     el('missionEnd').classList.add('active');
     renderDebriefStep();
@@ -1150,6 +1297,7 @@
     if (state.finished) return;
     state.finished = true;
     state.phase = 'finished';
+    music.change('');
     stopTimers();
     renderer.setPaused(true);
     sfx.playVictory();
@@ -1202,6 +1350,8 @@
   function togglePause() {
     if (!state.started || state.finished || state.phase === 'retry' || state.phase === 'awards') return;
     state.paused = !state.paused;
+    music.paused = state.paused;
+    music.sync();
     if (state.paused) sfx.stop();
     else sfx.unlock();
     renderer.setPaused(state.paused);
@@ -1337,9 +1487,17 @@
 
     el('btnPause').addEventListener('click', togglePause);
     el('btnResumeGame').addEventListener('click', togglePause);
+    el('btnMusic').addEventListener('click', () => {
+      music.enabled = !music.enabled;
+      if (music.enabled) sfx.unlock();
+      music.sync();
+      el('btnMusic').setAttribute('aria-pressed', String(music.enabled));
+      el('btnMusic').title = music.enabled ? '關閉背景音樂' : '開啟背景音樂';
+    });
     el('btnSound').addEventListener('click', () => {
       sfx.unlock();
       sfx.muted = !sfx.muted;
+      el('btnSound').setAttribute('aria-pressed', String(!sfx.muted));
       el('btnSound').textContent = sfx.muted ? '🔇' : '🔊';
     });
 
@@ -1421,6 +1579,7 @@
         el('feverOverlayBar').dataset.battle = 'won';
         el('feverBarTag').textContent = '★ 挑戰成功';
         el('feverBarSub').textContent = '護盾全破！魔王核已擊敗';
+        music.change('');
         sfx.playBossClear();
         state.score += 300;
         state.bossKills += 1;

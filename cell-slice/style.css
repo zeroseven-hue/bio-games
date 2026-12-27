@@ -1561,3 +1561,7 @@ body.blade-body .blade-entry.bgs-overlay,#briefingModal {
 .dense-question .arena-card {min-height:165px}
 .dense-question .progress-pills {display:none}
 .dense-question .question-deck {padding-block:2px}
+#btnMusic {font:900 23px system-ui;color:#065572;background:#ddfbff;border-color:#76cbdf;position:relative}
+#btnMusic[aria-pressed=false] {background:#eef2f5;color:#627183;border-color:#b5c3cf}
+#btnMusic[aria-pressed=false]::after {content:"";position:absolute;inset:48% 12%;height:3px;background:#aa2042;transform:rotate(-45deg)}
+@media (max-width:1100px) and (orientation:landscape){.hud-header .ctrl-select:not(.ctrl-select-sm){max-width:140px}}
