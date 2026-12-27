@@ -59,11 +59,6 @@
       this.callbacks = callbacks || {};
       this.reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-      this.bgImg = new Image();
-      this.bgReady = false;
-      this.bgImg.onload = () => { this.bgReady = true; };
-      this.bgImg.src = 'art/prism-lab-bg.svg';
-
       this.rafId = null;
       this.lastTime = 0;
       this.elapsed = 0;
@@ -138,13 +133,14 @@
       };
 
       const onPointerMove = (e) => {
-        if (this.paused) return;
+        if (this.paused || !e.isPrimary) return;
         this.paddle.targetX = clamp(toLogicalX(e.clientX), this.paddle.width / 2 + 6, LOGICAL_W - this.paddle.width / 2 - 6);
       };
 
       this.canvas.addEventListener('pointermove', onPointerMove, { passive: true });
       this.canvas.addEventListener('pointerdown', (e) => {
-        if (this.paused) return;
+        if (this.paused || !e.isPrimary || e.button!==0) return;
+        this.canvas.setPointerCapture(e.pointerId);
         this.paddle.targetX = clamp(toLogicalX(e.clientX), this.paddle.width / 2 + 6, LOGICAL_W - this.paddle.width / 2 - 6);
         if (this.isFever && typeof this.callbacks.onCanvasShoot === 'function') {
           this.callbacks.onCanvasShoot();
@@ -152,13 +148,16 @@
       });
 
       this.canvas.addEventListener('contextmenu', (e) => {
-        if (this.isFever) {
+        if (this.isFever && !this.paused) {
           e.preventDefault();
           if (typeof this.callbacks.onCanvasShoot === 'function') this.callbacks.onCanvasShoot();
         }
       });
 
+      window.addEventListener('blur',()=>{this.keys.left=this.keys.right=false});
       this._onKeyDown = (e) => {
+        if(this.paused || e.target.matches?.('input,select,textarea'))return;
+        if(['ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();
         if (e.code === 'ArrowLeft' || e.code === 'KeyA') this.keys.left = true;
         if (e.code === 'ArrowRight' || e.code === 'KeyD') this.keys.right = true;
       };
@@ -180,6 +179,9 @@
       this.lastTime = performance.now();
       const tick = (now) => {
         const rawDt = Math.min(0.033, Math.max(0.001, (now - this.lastTime) / 1000));
+        this.frameMean=.94*(this.frameMean||16)+.06*(now-this.lastTime);
+        if(this.frameMean>24)this.lowFX=true;
+        if(this.frameMean<19)this.lowFX=false;
         this.lastTime = now;
         if (!this.paused) {
           this.update(rawDt);
@@ -199,6 +201,7 @@
 
     setPaused(flag) {
       this.paused = !!flag;
+      this.keys.left=this.keys.right=false;
       if (this.paused) {
         this.stopLoop();
         this.renderFrame();
@@ -229,7 +232,7 @@
 
     resetAll() {
       this.shieldTier = 1;
-      this.flare = null;
+      this.returnX=null;this.flare = null;
       this.waveIndex = 0;
       this.waveCycle = 0;
       this.balls = [];
@@ -262,6 +265,7 @@
     }
 
     loadWave(idx) {
+      this.waveBorn=this.elapsed;
       this.waveIndex = idx;
       this.waveCycle = Math.floor(idx / WAVE_META.length);
       this.bricks = [];
@@ -476,7 +480,7 @@
     // 答對瞬間：全場現有能量球 ×3 扇形分裂！
     triggerSplitBurst(extraSplitPerBall, tier = 1, evolved = false) {
       this.shieldTier = tier;
-      this.paddle.pulse = 1;
+      this.returnX=null;this.paddle.pulse = 1;
       if (!this.reducedMotion) {
         const origins = this.balls.slice(0, 5).map(({x,y}) => ({x,y}));
         origins.push({x:this.paddle.x, y:PADDLE_Y-8});
@@ -551,14 +555,15 @@
     }
 
     addFloatText(x, y, text, color) {
-      if (this.floatTexts.length > 24) this.floatTexts.shift();
+      if(this.floatTexts.some(f=>f.text===text && f.life>.36))return;
+      if(this.floatTexts.length>=3)this.floatTexts.shift();
       this.floatTexts.push({ x: clamp(x, 60, LOGICAL_W - 60), y, vy: -38, text, color, life: 0.95, maxLife: 0.95 });
     }
 
     emitParticles(x, y, color, count) {
-      const n = this.reducedMotion ? Math.min(4, count) : count;
+      const n = this.lowFX || this.reducedMotion ? Math.min(4, count) : count;
       for (let i = 0; i < n; i++) {
-        if (this.particles.length >= PARTICLE_CAP) this.particles.shift();
+        if (this.particles.length >= PARTICLE_CAP) break;
         const ang = Math.random() * Math.PI * 2;
         const spd = 65 + Math.random() * 190;
         this.particles.push({
@@ -577,6 +582,7 @@
 
     update(rawDt) {
       this.elapsed += rawDt;
+      if(this.rings.length>32)this.rings.splice(0,this.rings.length-32);
       const dt = rawDt * this.timeScale;
       if (this.overflowPulseCooldown > 0) this.overflowPulseCooldown -= rawDt;
       if (this.shakeTimer > 0) this.shakeTimer = Math.max(0, this.shakeTimer - rawDt);
@@ -601,7 +607,7 @@
       if (this.keys.left) this.paddle.targetX -= keySpd;
       if (this.keys.right) this.paddle.targetX += keySpd;
       this.paddle.targetX = clamp(this.paddle.targetX, this.paddle.width / 2 + 6, LOGICAL_W - this.paddle.width / 2 - 6);
-      this.paddle.x += (this.paddle.targetX - this.paddle.x) * Math.min(1, rawDt * 22);
+      this.paddle.x += (this.paddle.targetX - this.paddle.x) * (1-Math.exp(-rawDt * 78));
       if (this.paddle.pulse > 0) this.paddle.pulse = Math.max(0, this.paddle.pulse - rawDt * 4);
 
       // 背景泡泡
@@ -677,8 +683,8 @@
         }
 
         // 記錄流光拖尾
-        b.trail.push({ x: b.x, y: b.y });
-        if (b.trail.length > 7) b.trail.shift();
+        const sample=b.trail.length>=13?b.trail.shift():{};
+        sample.x=b.x;sample.y=b.y;b.trail.push(sample);
 
         // 引力漩渦武裝
         if (vortexLevel > 0 && this.isFever) {
@@ -764,7 +770,7 @@
               b.vx = Math.cos(ang) * spd;
               b.vy = Math.sin(ang) * spd;
               b.y = PADDLE_Y - PADDLE_H / 2 - b.r;
-              this.paddle.pulse = 0.7;
+              this.returnX=b.x; this.paddle.pulse = 1;
               if (this.isFever) this.callbacks.onReturn?.();
               this.emitParticles(b.x, PADDLE_Y - PADDLE_H / 2, '#38bdf8', 5);
             }
@@ -898,6 +904,10 @@
       br.hitScale = 1.24;
       br.hitFlash = 1;
 
+      if(br.type==='boss' && br.hp>0 && Math.ceil(br.hp*12/br.maxHp)<Math.ceil((br.hp+dmg)*12/br.maxHp)){
+        const a=this.elapsed*(br.hp/br.maxHp<=.4?.94:.33)+(1+Math.ceil(br.hp*12/br.maxHp))*Math.PI/6;
+        this.emitParticles(br.x+44*Math.cos(a),br.y+44*Math.sin(a),'#ffb1ff',9);
+      }
       if (br.hp > 0) {
         this.emitParticles(br.x, br.y, br.palette.glow, 4);
         if (typeof this.callbacks.onBrickHit === 'function') this.callbacks.onBrickHit(br, false);
@@ -912,7 +922,7 @@
       // 金色 ATP 爆破核：連鎖引爆鄰近晶磚！
       if (br.type === 'atp') {
         this.addShake(0.16, 6);
-        this.addFloatText(br.x, br.y - 10, '⚡ ATP 連鎖爆破!', '#d97706');
+        this.addFloatText(br.x, br.y - 10, 'ATP 連鎖', '#d97706');
         const blastR = 112;
         for (const other of this.bricks) {
           if (other.dead || other.id === br.id) continue;
@@ -935,7 +945,7 @@
             this.rings.push({x:br.x,y:br.y,r:14,maxR:90+i*49,color,alpha:1});
         }
         this.addShake(0.22, 5);
-        this.addFloatText(br.x, br.y, '💥 魔王晶核破壁！', '#7c3aed');
+        this.addFloatText(br.x, br.y, '晶核擊破！', '#7c3aed');
       }
 
       if (typeof this.callbacks.onBrickHit === 'function') this.callbacks.onBrickHit(br, true);
@@ -952,26 +962,26 @@
         ctx.translate((Math.random() - 0.5) * s * 2, (Math.random() - 0.5) * s * 2);
       }
 
-      // 1. 背景插畫 / 清透實驗艙底色
-      if (this.bgReady) {
-        ctx.drawImage(this.bgImg, 0, 0, LOGICAL_W, LOGICAL_H);
-        ctx.fillStyle = 'rgba(240, 249, 255, 0.24)';
-        ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
-      } else {
-        const bgGrad = ctx.createLinearGradient(0, 0, 0, LOGICAL_H);
-        bgGrad.addColorStop(0, '#e0f2fe');
-        bgGrad.addColorStop(0.55, '#f0f9ff');
-        bgGrad.addColorStop(1, '#ecfeff');
-        ctx.fillStyle = bgGrad;
-        ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
+      this._field(ctx);
+      if(this.isFever && this.balls.length>=30 && !this.lowFX && !this.reducedMotion){
+        ctx.save();
+        ctx.strokeStyle='rgba(119,224,255,.17)';
+        ctx.translate(480,182);
+        ctx.scale(2.5,1);
+        ctx.beginPath();
+        for(let i=0;i<54;i++){
+          const a=i*2.39996, d=140+(this.elapsed*96+i*111)%120;
+          ctx.moveTo(Math.cos(a)*d,Math.sin(a)*d);
+          ctx.lineTo(Math.cos(a)*(d+28),Math.sin(a)*(d+28));
+        }
+        ctx.stroke();ctx.restore();
       }
-
       // 2. 微觀散景泡泡
       for (const bb of this.bubbles) {
         ctx.save();
         ctx.beginPath();
         ctx.arc(bb.x, bb.y, bb.r, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(255, 255, 255, ${bb.alpha})`;
+        ctx.fillStyle = `rgba(167, 245, 255, ${bb.alpha*.26})`;
         ctx.fill();
         ctx.strokeStyle = `rgba(56, 189, 248, ${bb.alpha * 0.9})`;
         ctx.lineWidth = 1;
@@ -989,7 +999,7 @@
         ctx.save();
         ctx.strokeStyle = 'rgba(2, 132, 199, 0.28)';
         ctx.lineWidth = 2.5;
-        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle="#79eaff88";
         for (const ln of this.helixLinks) {
           const a = this.bricks[ln.idxA];
           const b = this.bricks[ln.idxB];
@@ -1045,10 +1055,10 @@
         ctx.save();
         const lg = ctx.createLinearGradient(l.x, l.y - 16, l.x, l.y + 12);
         lg.addColorStop(0, '#c4b5fd');
-        lg.addColorStop(0.5, '#7c3aed');
+        lg.addColorStop(0.5, '#ff73ff');
         lg.addColorStop(1, 'rgba(124, 58, 237, 0)');
         ctx.strokeStyle = lg;
-        ctx.lineWidth = 5;
+        ctx.lineWidth = 4+this.arsenal.laser*1.6;
         ctx.lineCap = 'round';
         ctx.beginPath();
         ctx.moveTo(l.x, l.y - 12);
@@ -1063,21 +1073,13 @@
         ctx.beginPath();
         ctx.arc(rg.x, rg.y, rg.r, 0, Math.PI * 2);
         ctx.strokeStyle = rg.color;
-        ctx.globalAlpha = Math.max(0, rg.alpha);
-        ctx.lineWidth = 3.5;
+        ctx.globalAlpha = Math.max(0, rg.alpha)*(this.balls.length>18?.54:1);
+        ctx.lineWidth = this.balls.length>18?1.5:3;
         ctx.stroke();
         ctx.restore();
       }
 
-      // 12. 繪製彗星流光分裂球海
-      for (const b of this.balls) {
-        this._drawBall(ctx, b);
-      }
-
-      // 13. 繪製懸浮磁力盾接球板
       this._drawFlare(ctx);
-      this._drawPaddle(ctx);
-
       // 14. 繪製碎晶粒子
       for (const p of this.particles) {
         ctx.save();
@@ -1086,7 +1088,7 @@
         ctx.rotate(p.rot);
         ctx.fillStyle = p.color;
         ctx.beginPath();
-        ctx.moveTo(0, -p.size);
+        ctx.moveTo(0, -p.size*1.85);
         ctx.lineTo(p.size * 0.85, 0);
         ctx.lineTo(0, p.size);
         ctx.lineTo(-p.size * 0.85, 0);
@@ -1095,6 +1097,8 @@
         ctx.restore();
       }
 
+
+
       // 15. 繪製浮動得分/觸發字
       for (const ft of this.floatTexts) {
         ctx.save();
@@ -1102,12 +1106,15 @@
         ctx.font = '900 15px system-ui, "Microsoft JhengHei", sans-serif';
         ctx.textAlign = 'center';
         ctx.lineWidth = 4;
-        ctx.strokeStyle = '#ffffff';
+        ctx.strokeStyle = '#04162d';
         ctx.strokeText(ft.text, ft.x, ft.y);
-        ctx.fillStyle = ft.color;
+        ctx.fillStyle = ft.color==='#d97706'?'#ffdf71':'#ecffff';
         ctx.fillText(ft.text, ft.x, ft.y);
         ctx.restore();
       }
+
+      this._drawSwarm(ctx);
+      this._drawPaddle(ctx);
 
       // 讀題期柔霧安全邊框（清楚暗示子彈時間保護中）
       if (this.safeNetActive && !this.isFever) {
@@ -1209,170 +1216,130 @@
       ctx.restore();
     }
 
-    _drawBrick(ctx, br) {
-      ctx.save();
-      ctx.translate(br.x, br.y);
-      ctx.scale(br.hitScale, br.hitScale);
+    // Cache the microscope field once per formation. Only the organisms move.
+    _field(ctx) {
+      const mode=this.waveIndex;
+      if(this.fieldMode!==mode){
+        this.fieldMode=mode;
+        const plate=this.plate=document.createElement('canvas');
+        plate.width=1440;plate.height=525;
+        const c=plate.getContext('2d');
+        c.scale(1.5,1.5);
+        const ink=['#39ebdb','#9a90ff','#52bbff','#50ffbe','#ff587b'][mode];
+        const g=c.createRadialGradient(480,90,20,480,90,510);
+        g.addColorStop(0,['#104460','#312566','#14386a','#074654','#591e4a'][mode]);
+        g.addColorStop(1,'#040f29');
+        c.fillStyle=g;c.fillRect(0,0,960,350);
+        c.strokeStyle=ink;
+        for(let i=0;i<180;i++){
+          c.globalAlpha=.12+(i%4)*.06;c.fillStyle=ink;
+          c.fillRect(i*229%960,i*i*71%349,i%3+1,1.5);
+        }
+        c.globalAlpha=.12;
+        for(let i=0;i<18;i++){
+          c.beginPath();
+          if(mode===0){
+            for(let j=0;j<6;j++){
+              const x=i*64+(j%2)*32,y=j*56;
+              for(let k=0;k<=6;k++)c[k?'lineTo':'moveTo'](x+37*Math.sin(k*Math.PI/3),y+37*Math.cos(k*Math.PI/3));
+            }
+          }else if(mode===1||mode===3){
+            for(let x=0;x<=960;x+=6)c.lineTo(x,mode===1?116+76*Math.sin(x/82+i*.04)+Math.floor(i/9)*12:12+i*16+34*Math.sin(x/112+i*.15));
+          }else c.ellipse(480,104,90+i*24,45+i*9,mode===4?i*.18:0,0,Math.PI*2);
+          c.stroke();
+        }
+        // Cross sections of cells at the edge of the slide
+        for(const [x,y,r] of [[20,66,68],[946,251,103],[112,334,54],[920,6,39],[-8,226,41]]){
+          c.save();c.translate(x,y);c.scale(r/100,r/100);
+          for(let k=0;k<3;k++){
+            c.beginPath();
+            for(let a=0;a<=6.32;a+=.04){
+              const d=95-k*5+6*Math.sin(a*5)+3*Math.cos(a*9);
+              c.lineTo(d*Math.cos(a),d*Math.sin(a));
+            }
+            c.stroke();if(!k)c.fill();
+          }
+          for(let k=0;k<14;k++){
+            c.beginPath();c.ellipse(67*Math.sin(k*.49),67*Math.cos(k*.49),10,4,-k*.49,0,6.29);c.stroke();
+          }
+          c.beginPath();c.arc(-10,6,38,0,6.29);c.fill();c.stroke();c.restore();
+        }
+        c.globalAlpha=.55;
+        for(let x=10;x<960;x+=10)c.fillRect(x,348,1,x%50?-3:-7);
+      }
+      ctx.drawImage(this.plate,0,0,960,350);
+    }
 
-      if (br.shape === 'boss') {
-        // 終極變異晶核魔王
-        ctx.save();
-        const rage = br.hp <= br.maxHp*.4;
-        const spin = this.reducedMotion ? 0 : this.elapsed;
-        ctx.rotate(spin * (rage ? .9 : .45));
-        ctx.shadowBlur=12;
-        ctx.shadowColor = rage ? '#ff4025' : '#6931ff';
-        for(let i=0;i<12;i++){
+    _drawBrick(ctx,br){
+      ctx.save();ctx.translate(br.x,br.y);
+      const boss=br.type==='boss', ratio=br.hp/br.maxHp;
+      const scale=this.reducedMotion?1:boss?1+br.hitFlash*.07:br.hitScale;
+      ctx.scale(scale,scale);
+      const w=br.w/2,h=br.h/2;
+      const poly=(color,...xy)=>{
+        ctx.beginPath();for(let i=0;i<xy.length;i+=2)ctx.lineTo(xy[i],xy[i+1]);
+        ctx.closePath();ctx.fillStyle=color;ctx.fill();
+      };
+      if(boss){
+        const t=this.reducedMotion?0:this.elapsed,hot=ratio<=.4;
+        const hue=hot?'#ff6736':'#ee499d';
+        if(!this.reducedMotion){
+          const age=Math.min(1,(this.elapsed-this.waveBorn)*2.6);
+          ctx.scale(1.35-age*.35,1.35-age*.35);
+        }
+        ctx.save();ctx.rotate(t*(hot?.94:.33));
+        for(let k=0;k<12;k++){
           ctx.rotate(Math.PI/6);
-          ctx.beginPath();ctx.moveTo(36,-11);ctx.lineTo(61+6*Math.sin(spin*4+i),0);ctx.lineTo(36,11);
-          ctx.closePath();ctx.fillStyle=rage?'#f95823':i%2?'#782fe8':'#2732a6';ctx.fill();
-          ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.stroke();
-        }
-        const rad = br.r;
-        const grad = ctx.createRadialGradient(-10, -12, 8, 0, 0, rad);
-        grad.addColorStop(0, '#fef08a');
-        grad.addColorStop(0.42, rage ? '#ff8f31' : '#38bdf8');
-        grad.addColorStop(0.85, '#4f46e5');
-        grad.addColorStop(1, '#312e81');
-        ctx.beginPath();
-        for (let i = 0; i < 8; i++) {
-          const a = (i / 8) * Math.PI * 2;
-          const px = Math.cos(a) * rad;
-          const py = Math.sin(a) * rad;
-          if (i === 0) ctx.moveTo(px, py);
-          else ctx.lineTo(px, py);
-        }
-        ctx.closePath();
-        ctx.fillStyle = grad;
-        ctx.fill();
-        ctx.lineWidth = 3;
-        ctx.strokeStyle = '#ffffff';
-        ctx.stroke();
-        ctx.restore();
-
-        // 魔王動態 HP 環
-        const hpRatio = clamp(br.hp / br.maxHp, 0, 1);
-        ctx.beginPath();
-        ctx.arc(0, 0, br.r + 9, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * hpRatio);
-        ctx.strokeStyle = hpRatio > 0.4 ? '#0284c7' : '#ef4444';
-        ctx.lineWidth = 5;
-        ctx.lineCap = 'round';
-        ctx.stroke();
-
-        ctx.font = '900 15px system-ui, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillStyle = '#ffffff';
-        ctx.fillStyle='#15113d';ctx.beginPath();ctx.roundRect(-32,-13,64,26,10);ctx.fill();
-        ctx.fillStyle='#fff';ctx.fillText(`HP ${br.hp}`, 0, 1);
-        ctx.restore();
-        return;
-      }
-
-      if (br.shape === 'circle' || br.type === 'atp') {
-        const rad = br.type === 'atp' ? 17 : br.r;
-        const grad = ctx.createRadialGradient(-4, -5, 2, 0, 0, rad);
-        if (br.type === 'atp') {
-          grad.addColorStop(0, '#fef9c3');
-          grad.addColorStop(0.55, '#fbbf24');
-          grad.addColorStop(1, '#d97706');
-        } else {
-          grad.addColorStop(0, '#ffffff');
-          grad.addColorStop(0.45, br.palette.fill1);
-          grad.addColorStop(1, br.palette.fill2);
-        }
-        ctx.beginPath();
-        ctx.arc(0, 0, rad, 0, Math.PI * 2);
-        ctx.fillStyle = grad;
-        ctx.fill();
-        ctx.lineWidth = 2;
-        ctx.strokeStyle = br.type === 'atp' ? '#92400e' : br.palette.stroke;
-        ctx.stroke();
-        if (br.type === 'atp') {
-          ctx.font = '900 10px system-ui, sans-serif';
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.fillStyle = '#78350f';
-          ctx.fillText('ATP', 0, 0.5);
+          const d=43+(k%2?8:17)+Math.sin(t*4+k)*3;
+          poly('#75104d',28,-9,d,0,28,9);
+          poly(hue,28,-9,d,0,34,1);
+          if(k<Math.ceil(ratio*12)){
+            poly('#7443cf',29,-7,42,-10,d+4,0,41,10,29,7);
+            poly('#d1edff',29,-7,42,-10,d+4,0,40,-4);
+            poly('#442487',40,-4,d+4,0,41,10);
+          }
         }
         ctx.restore();
-        return;
-      }
-
-      const hw = br.w / 2;
-      const hh = br.h / 2;
-      // 柔和陰影
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.1)';
-      this._hexOrCapsulePath(ctx, br.shape, hw, hh, 2.5);
-      ctx.fill();
-
-      // 主體漸層
-      const g = ctx.createLinearGradient(0, -hh, 0, hh);
-      if (br.hitFlash > 0.35) {
-        g.addColorStop(0, '#ffffff');
-        g.addColorStop(1, '#e0f2fe');
-      } else if (br.type === 'catalyst') {
-        g.addColorStop(0, '#f472b6');
-        g.addColorStop(0.5, '#a78bfa');
-        g.addColorStop(1, '#38bdf8');
-      } else if (br.type === 'armor') {
-        g.addColorStop(0, '#e2e8f0');
-        g.addColorStop(0.55, '#64748b');
-        g.addColorStop(1, '#334155');
-      } else {
-        g.addColorStop(0, br.palette.fill1);
-        g.addColorStop(1, br.palette.fill2);
-      }
-
-      this._hexOrCapsulePath(ctx, br.shape, hw, hh, 0);
-      ctx.fillStyle = g;
-      ctx.fill();
-      ctx.lineWidth = br.type === 'armor' ? 2.6 : 1.6;
-      ctx.strokeStyle = br.type === 'armor' ? '#0f172a' : (br.type === 'catalyst' ? '#db2777' : br.palette.stroke);
-      ctx.stroke();
-
-      // 琉璃高光切面
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
-      ctx.beginPath();
-      ctx.roundRect(-hw + 8, -hh + 3, br.w - 16, 6, 4);
-      ctx.fill();
-
-      // 裝甲裂紋
-      if (br.type === 'armor' && br.hp === 1) {
-        ctx.strokeStyle = '#fef08a';
-        ctx.lineWidth = 2;
+        const core=ctx.createRadialGradient(0,0,3,0,0,37);
+        ['#fffceb','#ffbf55',hue,'#340d42'].forEach((v,i)=>core.addColorStop(i/3,v));
+        ctx.fillStyle=core;ctx.beginPath();ctx.arc(0,0,36,0,6.29);ctx.fill();
+        poly('#280e3e',-27,0,-11,-10,10,-10,27,0,10,10,-11,10);
+        poly('#fffcd3',-10,0,0,-15,10,0,0,15);
+        poly(hue,-4,0,0,-10,4,0,0,10);
+        ctx.lineWidth=3;ctx.strokeStyle='#fff6bd';ctx.beginPath();ctx.arc(0,0,35,-1.57,ratio*6.283-1.57);ctx.stroke();
+        if(br.hitFlash){ctx.fillStyle='rgba(255,255,255,'+br.hitFlash*.5+')';ctx.fillRect(-12,-12,24,24)}
+      }else{
+        const type=br.type, armor=type==='armor';
+        const hue=({atp:38,catalyst:328,armor:225})[type]??([168,246,199,148,277][this.waveIndex]+PRISM_PALETTES.indexOf(br.palette)*10);
+        const color=l=>'hsl('+hue+' '+(armor?32:87)+'% '+l+'%)';
+        const cut=br.shape==='capsule'?h*.83:w*.2;
         ctx.beginPath();
-        ctx.moveTo(-6, -hh + 2);
-        ctx.lineTo(2, 0);
-        ctx.lineTo(-4, 5);
-        ctx.lineTo(7, hh - 2);
-        ctx.stroke();
-      } else if (br.type === 'catalyst') {
-        ctx.font = '900 11px system-ui, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillStyle = '#ffffff';
-        ctx.fillText('★', 0, 1);
+        if(br.shape==='circle')ctx.arc(0,0,w,0,6.29);
+        else if(br.shape==='capsule')ctx.roundRect(-w,-h,w*2,h*2,h);
+        else {ctx.moveTo(-w,0);ctx.lineTo(-w+cut,-h);ctx.lineTo(w-cut,-h);ctx.lineTo(w,0);ctx.lineTo(w-cut,h);ctx.lineTo(-w+cut,h);ctx.closePath()}
+        ctx.fillStyle=color(32);ctx.fill();ctx.strokeStyle=color(83);ctx.lineWidth=1.3;ctx.stroke();ctx.clip();
+        poly(color(66),-w,0,-w,-h,w,-h,w,0,w*.54,h*.52,-w*.6,h*.52);
+        poly(color(91),-w,-h,w,-h,w*.44,-h*.65,-w*.65,-h*.65);
+        poly(color(44),-w,0,-w*.58,-h*.58,w*.55,-h*.58,w,0,w*.44,h*.5,-w*.6,h*.5);
+        poly('#ffffff55',-w,0,-w*.6,-h,w*.1,-h,-w*.52,h);
+        poly('#061f5e55',w*.34,h,w*.6,-h,w,0);
+        poly(color(77),-w*.66,h,0,h*.43,w*.45,h);
+        if(type==='atp'||type==='catalyst'){
+          ctx.font='1000 13px system-ui';ctx.textAlign='center';ctx.fillStyle='#32112c';
+          ctx.fillText(type==='atp'?'ATP':'✦',0,5);
+        }else if(armor){
+          for(const x of [-8,0,8])poly('#e2efff',x-4,-6,x,-6,x+4,6,x,6);
+          if(ratio<1)poly('#130d3d',-7,-h,3,-2,-1,1,9,h,-6,1,-2,-3);
+        }else if(this.waveIndex===1){
+          ctx.fillStyle=color(88);ctx.fillRect(-8,-2,16,4);
+        }else if(this.waveIndex===3){
+          poly('#c5ffed',-6,-6,6,0,-6,6,-2,0);
+        }else poly(color(88),-9,0,0,-5,9,0,0,5);
+        if(br.hitFlash){ctx.globalAlpha=br.hitFlash*.74;ctx.fillStyle='#fff';ctx.fillRect(-w,-h,w*2,h*2)}
       }
-
       ctx.restore();
     }
 
-    _hexOrCapsulePath(ctx, shape, hw, hh, oy) {
-      ctx.beginPath();
-      if (shape === 'hex') {
-        const cut = 9;
-        ctx.moveTo(-hw + cut, -hh + oy);
-        ctx.lineTo(hw - cut, -hh + oy);
-        ctx.lineTo(hw, oy);
-        ctx.lineTo(hw - cut, hh + oy);
-        ctx.lineTo(-hw + cut, hh + oy);
-        ctx.lineTo(-hw, oy);
-        ctx.closePath();
-      } else {
-        ctx.roundRect(-hw, -hh + oy, hw * 2, hh * 2, hh);
-      }
-    }
 
     _drawCapsule(ctx, cap) {
       ctx.save();
@@ -1392,46 +1359,42 @@
       ctx.restore();
     }
 
-    _drawBall(ctx, b) {
-      // 彗星拖尾
-      if (b.trail.length > 1) {
-        for (let i = 0; i < b.trail.length - 1; i++) {
-          const t = (i + 1) / b.trail.length;
-          ctx.save();
-          ctx.globalAlpha = t * (this.isFever ? .56 : .34);
-          ctx.fillStyle = b.isPlasma ? '#f59e0b' : b.color;
-          ctx.beginPath();
-          ctx.arc(b.trail[i].x, b.trail[i].y, b.r * t * 0.85, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.restore();
+    _drawSwarm(c){
+      const count=this.balls.length, density=count>=30?2:count>=10?1:0;
+      c.save();
+      for(const b of this.balls){
+        const trail=b.trail;
+        if(!trail.length||this.reducedMotion)continue;
+        const len=Math.min(trail.length,this.lowFX?4:[7,10,13][density]);
+        c.strokeStyle=b.isPlasma?'#ff842d':['#37dfff','#59fddb','#85aaff'][density];
+        c.lineCap='round';
+        for(let j=0;j<2;j++){
+          c.globalAlpha=(j?.84:.32)*(this.isFever?1:.45);
+          c.lineWidth=b.r*(j?.62:1.42);
+          c.beginPath();c.moveTo(b.x,b.y);
+          for(let k=1;k<=(j?len:Math.ceil(len*.48));k++){
+            const pt=trail[trail.length-k];c.lineTo(pt.x,pt.y);
+          }
+          c.stroke();
         }
       }
-
-      // 球體主體（琉璃光暈＋鏡面點）
-      ctx.save();
-      if (b.isPlasma) {
-        ctx.shadowColor = '#f59e0b';
-        ctx.shadowBlur = 12;
+      c.globalAlpha=1;
+      for(const b of this.balls){
+        const {x,y,r}=b;
+        const plasma=b.isPlasma;
+        c.fillStyle=plasma?'#ff702a':density===2?'#23deff':'#1bbaff';
+        c.beginPath();c.arc(x,y,r,0,6.29);c.fill();
+        c.strokeStyle='#062550';c.lineWidth=1;c.stroke();
+        c.fillStyle=plasma?'#ffed85':'white';
+        c.beginPath();c.arc(x,y,r*.74,0,6.29);c.fill();
+        if(plasma||density===0){
+          c.fillStyle=plasma?'white':'#49e1ff';c.beginPath();
+          c.moveTo(x-r*.47,y);c.lineTo(x,y-r*.62);c.lineTo(x+r*.47,y);c.lineTo(x,y+r*.62);c.fill();
+        }
       }
-      const g = ctx.createRadialGradient(b.x - b.r * 0.32, b.y - b.r * 0.35, b.r * 0.1, b.x, b.y, b.r);
-      if (b.isPlasma) {
-        g.addColorStop(0, '#fefce8');
-        g.addColorStop(0.5, '#fbbf24');
-        g.addColorStop(1, '#ea580c');
-      } else {
-        g.addColorStop(0, '#ffffff');
-        g.addColorStop(0.45, '#7dd3fc');
-        g.addColorStop(1, b.color);
-      }
-      ctx.fillStyle = g;
-      ctx.beginPath();
-      ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.lineWidth = 1.4;
-      ctx.strokeStyle = b.isPlasma ? '#b45309' : '#0f172a33';
-      ctx.stroke();
-      ctx.restore();
+      c.restore();
     }
+
 
     _drawFlare(ctx) {
       if (!this.flare || !this.isFever || this.reducedMotion) return;
@@ -1451,7 +1414,7 @@
         ctx.arc(0,0,r,0,Math.PI*2);
         ctx.stroke();
         ctx.rotate(t*.6);
-        const n = crown ? 24 : 10;
+        const n = (crown ? 24 : 10)+this.arsenal.split*2;
         for(let j=0;j<n;j++) {
           ctx.rotate(Math.PI*2/n);
           const d = r*(j%2 ? .86 : 1.12);
@@ -1464,118 +1427,47 @@
       }
     }
 
-    _drawPaddle(ctx) {
-      const p = this.paddle;
-      const hw = p.width / 2;
-      const hh = PADDLE_H / 2;
-      const sy = 1 + p.pulse * 0.18;
-      ctx.save();
-      ctx.translate(p.x, PADDLE_Y);
-      ctx.scale(1, sy);
-
-      // 底部懸浮光影
-      ctx.fillStyle = 'rgba(2, 132, 199, 0.22)';
-      ctx.beginPath();
-      ctx.ellipse(0, hh + 7, hw * 0.85, 5, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      const gold = this.shieldTier === 3;
-      const level = this.shieldTier;
-      const hue = ['','#007cc9','#8635fa','#ed7600','#ee2434','#243dff','#009885'][level];
-      const cycle = this.reducedMotion ? 0 : this.elapsed;
-      if (level >= 4) {
-        ctx.save();
-        ctx.lineJoin='round';
-        ctx.shadowBlur=7; ctx.shadowColor=hue;
-        for (const side of [-1,1]) {
-          ctx.save(); ctx.scale(side,1);
-          if (level===4) {
-            for(let i=0;i<9;i++) {
-              const x=hw*i/9, h=12+7*Math.sin(i+cycle*9);
-              ctx.fillStyle=i%2?'#ffae00':'#fc3b21';
-              ctx.beginPath();ctx.moveTo(x,0);ctx.quadraticCurveTo(x+5,-7,x+13,-h-4);
-              ctx.lineTo(x+12,0);ctx.fill();
-            }
-          } else if(level===5) {
-            ctx.strokeStyle='#2941f1';ctx.lineWidth=5;
-            ctx.beginPath();ctx.moveTo(0,-5);
-            for(let i=1;i<=8;i++)ctx.lineTo(hw*i/8,-9-(i%2)*8+3*Math.sin(cycle*8+i));
-            ctx.stroke();ctx.strokeStyle='#aaffff';ctx.lineWidth=2;ctx.stroke();
-          } else {
-            for(let j=0;j<4;j++){
-              ctx.fillStyle=['#994bfd','#287aff','#00cda5','#ffbd24'][j];
-              ctx.beginPath();ctx.moveTo(12,0);
-              ctx.lineTo(hw+12-j*5,-26+j*7+3*Math.sin(cycle*5));
-              ctx.lineTo(hw-8,-14+j*5);ctx.closePath();ctx.fill();
-            }
-            ctx.strokeStyle='#00878b';ctx.lineWidth=2;ctx.beginPath();
-            ctx.ellipse(0,0,33,12,-.25,0,Math.PI*2);ctx.stroke();
-            ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(31*Math.cos(cycle*3),12*Math.sin(cycle*3),3,0,7);ctx.fill();
-          }
-          ctx.restore();
+    _drawPaddle(c){
+      const p=this.paddle,w=p.width/2,l=this.shieldTier||1;
+      const hue=['','#52ddff','#bf91ff','#ffd64f','#ff713a','#829bff','#4dffbf'][l];
+      c.save();c.translate(p.x,PADDLE_Y);
+      const facet=(color,...v)=>{
+        c.beginPath();for(let i=0;i<v.length;i+=2)c.lineTo(v[i],v[i+1]);
+        c.closePath();c.fillStyle=color;c.fill();
+      };
+      for(const s of [-1,1]){
+        c.save();c.scale(s,1);
+        if(l>=3)facet(hue,17,6,w,-3,w-8,14,w-22,9,23,16);
+        if(l>=4)facet('#fffce5',w-34,6,w-6,0,w,20,w-16,10);
+        if(l>=5)facet(hue,20,9,45,12,25,22,29,14);
+        facet('#abd7f4',0,-7,w,-7,w-8,7,0,11);
+        facet('#11204e',0,-4,w-3,-4,w-12,5,0,9);
+        facet(hue,0,-6,w,-6,w-6,-1,0,-1);
+        for(let i=0;i<l;i++)c.fillRect(18+i*5,1,3,4);
+        if(l>=2)facet(hue,w-16,-6,w,-11,w-7,8,w-18,6);
+        if(this.arsenal.net){
+          c.fillStyle='#63ffcd';
+          for(let i=0;i<this.arsenal.net;i++)c.fillRect(w-12-i*6,8,4,4);
         }
-        ctx.restore();
-      }
-      const upgraded = this.shieldTier > 1;
-      if (upgraded) {
-        ctx.shadowColor = hue;
-        ctx.shadowBlur = 14 + p.pulse*7;
-      }
-      // 磁力盾本體
-      const g = ctx.createLinearGradient(0, -hh, 0, hh);
-      g.addColorStop(0, '#e0f2fe');
-      g.addColorStop(.35, level>=4 ? hue : gold ? '#ffcf36' : upgraded ? '#b874ff' : '#0ea5e9');
-      g.addColorStop(1, level>=4 ? '#091748' : gold ? '#b13700' : upgraded ? '#4516ac' : '#0369a1');
-      ctx.fillStyle = g;
-      ctx.beginPath();
-      ctx.roundRect(-hw, -hh, p.width, PADDLE_H, 10);
-      ctx.fill();
-      ctx.lineWidth = 2;
-      ctx.strokeStyle = '#ffffff';
-      ctx.stroke();
-
-      if (upgraded) {
-        ctx.shadowBlur = 0;
-        ctx.fillStyle = gold ? '#843006' : '#34107a';
-        for(const side of [-1,1]) {
-          ctx.save(); ctx.scale(side,1);
-          for(let j=0;j<(gold ? 3 : 2);j++){
-            const x=hw-8-j*9;
-            ctx.beginPath();ctx.moveTo(x,-hh+2);ctx.lineTo(x-5,0);
-            ctx.lineTo(x,hh-2);ctx.lineTo(x-5,hh-2);ctx.lineTo(x-10,0);
-            ctx.lineTo(x-5,-hh+2);ctx.closePath();ctx.fill();
-          }
-          ctx.restore();
+        if(this.arsenal.laser||this.buffs.laserTimer>0){
+          c.fillStyle='#dedaff';c.fillRect(w*.68-4.5,-13,9,17);
+          c.fillStyle='#9826ff';c.fillRect(w*.68-2.5,-14,5,12);
         }
+        c.restore();
       }
-      // 雷射砲口指示
-      if ((this.arsenal.laser || 0) > 0 || this.buffs.laserTimer > 0) {
-        ctx.fillStyle = '#7c3aed';
-        ctx.beginPath();
-        ctx.roundRect(-hw * 0.72 - 5, -hh - 5, 10, 7, 3);
-        ctx.roundRect(hw * 0.72 - 5, -hh - 5, 10, 7, 3);
-        ctx.fill();
+      if(l===6){
+        c.strokeStyle=hue;c.lineWidth=2;c.beginPath();c.ellipse(0,0,31,17,0,0,6.29);c.stroke();
       }
-
-      if (upgraded) {
-        ctx.save();
-        ctx.rotate(Math.PI/4);
-        ctx.fillStyle = hue;
-        ctx.fillRect(-10,-10,20,20);
-        ctx.strokeStyle = 'white'; ctx.strokeRect(-10,-10,20,20);
-        ctx.fillStyle = gold ? '#fffadc' : '#92ffff';
-        ctx.fillRect(-5,-5,10,10); ctx.restore();
+      facet('#fcffff',-17,0,0,-13,17,0,0,16);
+      facet(hue,-13,0,0,-10,13,0,0,13);
+      facet('#142a62',-13,0,0,3,13,0,0,13);
+      if(p.pulse>0){
+        c.globalAlpha=p.pulse;c.fillStyle='white';c.fillRect(-w,-8,w*2,6);
+        c.strokeStyle=hue;c.lineWidth=3;c.beginPath();c.arc((this.returnX??p.x)-p.x,-8,8+30*(1-p.pulse),Math.PI,6.28);c.stroke();
       }
-      // 中央發光晶條
-      ctx.fillStyle = '#fef08a';
-      ctx.beginPath();
-      if (upgraded) {
-        ctx.roundRect(-25,-2,12,4,2); ctx.roundRect(13,-2,12,4,2);
-      } else ctx.roundRect(-20, -2.5, 40, 5, 3);
-      ctx.fill();
-
-      ctx.restore();
+      c.restore();
     }
+
 
     _roundRect(ctx, x, y, w, h, r) {
       ctx.beginPath();

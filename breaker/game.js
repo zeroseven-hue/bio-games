@@ -52,9 +52,9 @@
   // ==========================================================================
   const ARSENAL_CATALOG = [
     { id: 'split', icon: '🔵', name: '無限分裂風暴', tag: '球海流', desc: '每次答對額外多分裂能量球，儲備連發球 +2！', maxLv: 3 },
-    { id: 'plasma', icon: '🔥', name: '電漿巨無霸貫穿球', tag: '破壁流', desc: '球體放大並燃燒金焰，撞碎晶磚不反彈直接碾壓貫穿！', maxLv: 3 },
+    { id: 'plasma', icon: '🔥', name: '貫穿電漿', tag: '破壁流', desc: '球體放大並燃燒金焰，撞碎晶磚不反彈直接碾壓貫穿！', maxLv: 3 },
     { id: 'wide', icon: '🧲', name: '超寬磁力盾', tag: '操控流', desc: '懸浮磁力盾大幅加寬，輕鬆接住高速球海與掉落膠囊！', maxLv: 3 },
-    { id: 'laser', icon: '⚡', name: '雙管生醫雷射', tag: '火力流', desc: '狂熱期間磁力盾兩翼自動向上連射脈衝光束！', maxLv: 3 },
+    { id: 'laser', icon: '⚡', name: '雙管雷射', tag: '火力流', desc: '狂熱期間磁力盾兩翼自動向上連射脈衝光束！', maxLv: 3 },
     { id: 'vortex', icon: '🌀', name: '引力蟲洞漩渦', tag: '連鎖流', desc: '於晶陣核心展開引力場，將飛過的晶球吸回瘋狂連撞！', maxLv: 3 },
     { id: 'net', icon: '🛡️', name: '奈米反彈底網', tag: '防護流', desc: '鋪設底部防護光網自動彈回漏球，並回復 1 顆心核＋護盾！', maxLv: 3 }
   ];
@@ -96,6 +96,7 @@
     }
     playBrickHit(destroyed) {
       const now = performance.now();
+      if (now - this.lastHitAt < 55) return;
       if (now - this.lastHitAt > 900) this.hitStreak = 0;
       this.lastHitAt = now;
       if (destroyed) this.hitStreak = Math.min(this.hitStreak + 1, 10);
@@ -109,6 +110,8 @@
       });
     }
     playPortal() {
+      if(performance.now()<(this.portalUntil||0))return;
+      this.portalUntil=performance.now()+120;
       this.tone(360, 1120, 0.14, 'sine', 0.08, 0);
     }
     playWrong(blocked) {
@@ -424,6 +427,7 @@
     state.maxBalls = 1;
     state.reserveBalls = 0;
     state.arsenal = isBonus ? { split: 1, plasma: 1 } : {};
+    state.lab=false;
     state.draftsShown = 0;
     state.correctSinceDraft = 0;
     state.mistakes = [];
@@ -460,7 +464,7 @@
     if (!renderer || state.paused || state.finished) return;
     const liveBalls = renderer.getLiveBallCount();
     if (liveBalls > state.maxBalls) state.maxBalls = liveBalls;
-    el('ballCountBadge').textContent = `⚪ 晶球 ×${liveBalls}`;
+    el('ballCountBadge').textContent = `晶球 ×${liveBalls}`;
     el('ballsMaxDisplay').textContent = `${state.maxBalls} 顆`;
     if (state.phase === 'fever') {
       el('feverLiveBalls').textContent = String(liveBalls);
@@ -473,7 +477,7 @@
 
   function updateHUD() {
     const qNum = Math.min(state.qIndex + 1, state.totalQ);
-    el('qProgressBadge').textContent = `🎯 第 ${qNum} / ${state.totalQ} 題`;
+    el('qProgressBadge').textContent = `第 ${qNum} / ${state.totalQ} 題`;
     el('heartsDisplay').textContent = '💎'.repeat(Math.max(0, state.hearts)) + (state.shieldCharges > 0 ? `🛡️×${state.shieldCharges}` : '');
     el('comboDisplay').textContent = `×${state.combo}`;
     el('scoreDisplay').textContent = state.score.toLocaleString();
@@ -485,10 +489,10 @@
     const wrap = el('arsenalSlots');
     const owned = ARSENAL_CATALOG.filter((a) => (state.arsenal[a.id] || 0) > 0);
     if (!owned.length) {
-      wrap.innerHTML = '<span class="arsenal-empty">答對累積能量，解鎖分裂風暴／貫穿電漿／雙管雷射！</span>';
+      wrap.innerHTML = '<span class="arsenal-empty">每答對 2 題，可選一次強化</span>';
       return;
     }
-    wrap.innerHTML = owned.map((a) => `<span class="arsenal-pill">${a.icon} ${a.name} <span class="lv">Lv.${state.arsenal[a.id]}</span></span>`).join('');
+    wrap.innerHTML = owned.map((a) => `<span class="arsenal-pill">${weaponMark(a.id)} ${a.name.slice(0,4)} <span class="lv">Lv.${state.arsenal[a.id]}</span></span>`).join('');
   }
 
   function stopAllTimers() {
@@ -504,6 +508,8 @@
     }
     stopAllTimers();
     state.phase = 'quiz';
+    document.querySelector('.fever-badge').textContent='左右滑動接球';
+    if(el("lab"))el("lab").disabled=false;
     renderer.setMode({ fever: false, timeScale: 0.18, safeNet: true });
 
     el('quizPanel').classList.remove('hidden');
@@ -568,6 +574,7 @@
 
   function afterFeedback(action) {
     state.phase = 'feedback';
+    if(el("lab"))el("lab").disabled=true;
     state.pendingAnswer = action;
     function advance() {
       if (state.pendingAnswer !== action || state.finished || state.phase !== 'feedback') return;
@@ -719,10 +726,17 @@
   }
 
   function finishFeverAndAdvance() {
-    if (state.phase !== 'fever') return;
+    if (state.phase !== 'fever' || state.paused) return;
     el('feverPanel').classList.add('hidden');
     el('feverOverlayTag').classList.add('hidden');
     if (state.feverInterval) { clearInterval(state.feverInterval); state.feverInterval = null; }
+    if(state.lab){
+      state.lab=false;
+      renderer.balls.length=0;renderer.spawnInitialBall();
+      renderer.shieldTier=state.tier||1;
+      renderer.loadWave(0);
+      enterQuizRound();return;
+    }
     if (state.boss) {
       state.boss = false;
       renderer.loadWave(state.bossCount % 4);
@@ -745,8 +759,14 @@
     el('feverOverlayTag').classList.add('hidden');
 
     const available = ARSENAL_CATALOG.filter((a) => (state.arsenal[a.id] || 0) < a.maxLv);
-    const picks = shuffle(available.length >= 3 ? available : ARSENAL_CATALOG).slice(0, 3);
+    const picks = shuffle(available).slice(0,3);
+    if(!picks.length){
+      enterQuizRound();
+      showWaveBanner('全武裝已達 Lv.3');
+      return;
+    }
     const grid = el('draftGrid');
+    grid.dataset.count=picks.length;
     grid.innerHTML = '';
 
     picks.forEach((item) => {
@@ -754,9 +774,11 @@
       const card = document.createElement('button');
       card.type = 'button';
       card.className = 'upgrade-card';
+      card.dataset.weapon=item.id;
+      card.dataset.level=nextLv;
       card.innerHTML = `
         <span class="upgrade-tag">${item.tag}</span>
-        <div class="upgrade-icon">${item.icon}</div>
+        <div class="upgrade-icon">${weaponMark(item.id)}</div>
         <div class="upgrade-name">${item.name}</div>
         <div class="upgrade-lv">${nextLv === 1 ? '✨ 全新解鎖 Lv.1' : `⬆️ 升級至 Lv.${nextLv}`}</div>
         <div class="upgrade-desc">${item.desc}</div>
@@ -774,6 +796,7 @@
         updateHUD();
         el('powerDraftModal').classList.remove('active');
         enterQuizRound();
+        showWaveBanner(item.name+'　Lv.'+nextLv+' 已裝備');
       });
       grid.appendChild(card);
     });
@@ -1015,6 +1038,59 @@
     }
   }
 
+  const weaponPaths={
+    split:'M24 41V24M24 30L9 16M24 30L39 16M24 6l5 6-5 6-5-6ZM4 10l5-5 5 5-5 5ZM34 10l5-5 5 5-5 5Z',
+    plasma:'M28 4L9 27H22L19 44L40 19H26ZM5 34L13 34M34 11H43',
+    wide:'M5 18L24 12L43 18L37 30L24 36L11 30ZM5 18L24 24L43 18M24 24V36',
+    laser:'M12 4V26M36 4V26M8 24H16V38H8ZM32 24H40V38H32ZM16 32H32M24 24V10',
+    vortex:'M40 12C17 -7 -6 28 17 40C39 51 55 15 29 13C9 10 10 35 25 32C36 31 30 18 24 24',
+    net:'M6 10L24 5L42 10Q42 32 24 43Q6 32 6 10ZM9 17H39M12 28H36M24 6V41M15 9L19 36M33 9L29 36'
+  };
+  function weaponMark(id){
+    return '<svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="'+weaponPaths[id]+'"/></svg>';
+  }
+
+  // Preview-only sandbox. Always return to the current unanswered question.
+  function addLab(){
+    const menu=document.createElement('select');
+    menu.id='lab';menu.ariaLabel='教師試玩場景';
+    ['試玩','蜂巢','螺旋','星軌','風洞','魔王','球海','武裝'].forEach(t=>menu.add(new Option(t)));
+    document.querySelector('.hud-actions').prepend(menu);
+    menu.onchange=()=>{
+      const i=menu.selectedIndex;menu.selectedIndex=0;menu.blur();
+      if(!i||state.phase!=='quiz'||state.paused||state.finished)return;
+      stopAllTimers();
+      menu.disabled=true;
+      if(i===7){openPowerDraftModal();return}
+      if(i===5)renderer.bossHP=18;
+      renderer.loadWave((i-1)%5);
+      state.lab=true;
+      el('waveBanner').classList.remove('show');
+      state.reserveBalls=6;
+      renderer.shieldTier=i;
+      renderer.setMode({fever:true,timeScale:1,safeNet:false});
+      renderer.balls.length=0;
+      renderer.spawnFanFromPaddle(i===6?19:i===5?15:5);
+      renderer.triggerSplitBurst(0,i,true);
+      el('quizPanel').classList.add('hidden');
+      el('readingShieldTag').classList.add('hidden');
+      el('feverPanel').classList.remove('hidden');
+      el('feverPanel').classList.toggle('bossRound',i===5);
+      document.querySelector('.fever-badge').textContent='教師試玩 · '+menu.options[i].text;
+      el('evoTrack').textContent='Lv.'+i+' '+shieldNames[i];
+      el('btnNextQuestionNow').textContent='返回題目';
+      state.phase='fever';
+      state.feverLeft=FEVER_DURATION_SEC;
+      renderFeverTimer();syncLiveStats();
+      state.feverInterval=setInterval(()=>{
+        if(state.paused)return;
+        state.feverLeft=Math.max(0,state.feverLeft-.1);renderFeverTimer();
+        if(!state.feverLeft)finishFeverAndAdvance();
+      },100);
+    };
+  }
+
+
   function bindEvents() {
     el('btnLaunchGame').addEventListener('click', () => {
       sfx.unlock();
@@ -1104,7 +1180,8 @@
   window.addEventListener('biogame:start', async (e) => {
     const detail = (e && e.detail) ? e.detail : {};
     if (detail.isTeacherPreview) {
-      el('studentBadge').textContent = '👩‍🏫 教師預覽模式（自由選題・不登錄成績）';
+      if(isTeacherPreview && urlParams.get("lab")==="1" && !el("lab"))addLab();
+      el('studentBadge').textContent = '教師預覽 · 不登錄成績';
       document.body.classList.add('has-preview-banner');
       setTimeout(() => {
         const banner = document.getElementById('bgsTeacherPreviewBanner');
@@ -1134,7 +1211,7 @@
       onBrickHit: (br, destroyed) => {
         if (!state.started || state.finished) return;
         if (br.type === 'boss') {
-          document.querySelector('.fever-badge').textContent = destroyed ? '魔王擊破！' : '魔王戰 ' + state.bossCount + '　HP ' + br.hp + '/' + br.maxHp;
+          document.querySelector('.fever-badge').textContent = destroyed ? '魔王擊破！' : (state.lab?'試玩魔王':'魔王戰 ' + state.bossCount) + '　HP ' + br.hp + '/' + br.maxHp;
           if (destroyed) { state.kills++; sfx.playUpgrade(); }
         }
         if (destroyed) {
@@ -1143,12 +1220,13 @@
           el('scoreDisplay').textContent = state.score.toLocaleString();
         } else {
           state.score += 10;
+          el("scoreDisplay").textContent=state.score.toLocaleString();
         }
         sfx.playBrickHit(destroyed);
       },
       onWaveClear: (clearedIdx) => {
         if (!state.started || state.finished) return;
-        if (state.boss) return;
+        if (state.boss || state.lab) return;
         const wave = renderer.bricks;
         state.score += 250;
         el('scoreDisplay').textContent = state.score.toLocaleString();
@@ -1187,6 +1265,18 @@
       }
     });
 
+
+    // Reserve room for long prompts without resizing the playfield mid-volley.
+    const deck=document.querySelector('.deck-card');
+    const fitQuiz=()=>{
+      const fixed=deck.offsetHeight+el('hudHeader').offsetHeight+el('hudHeader').offsetTop+48;
+      el('appShell').style.setProperty('--quiz-room', Math.max(142,innerHeight-fixed)+'px');
+    };
+    const layoutObserver=new ResizeObserver(fitQuiz);
+    layoutObserver.observe(deck);
+    layoutObserver.observe(el('hudHeader'));
+    window.addEventListener('resize',fitQuiz);
+    fitQuiz();
     bindEvents();
     await loadManifestUnits();
     syncCountControlsUI();

@@ -1475,3 +1475,108 @@ body.has-preview-banner .app-shell {
 #feverOverlayTag[data-tier="6"]{background:linear-gradient(100deg,#6131b7,#094a99,#006758)}
 #appShell:has(.bossRound:not(.hidden)) .arena-frame{border:3px solid #7337cc;box-shadow:0 0 12px #6733ef77}
 .bossRound .fever-badge{background:linear-gradient(100deg,#5618ae,#a71855)}
+
+/* Microscope console */
+body{background:#071932 radial-gradient(ellipse at top,#184663,transparent 80%);overscroll-behavior:none}
+#appShell{max-width: min(1280px,142vh);gap:9px}
+.hud-header,.arena-card{background:#0d2545;border:1px solid #305579;box-shadow:none}
+.brand-title,.arsenal-label{color:#efffff}
+.brand-sub,.ctrl-label,.arsenal-empty{color:#bcdaef}
+.brand-sub{max-width:145px}
+.pill,.hud-header .stat-chip{border:0;background:#193857;color:#ddf5ff;border-radius:7px;font-size:14px}
+.hud-header .stat-chip .stat-k{color:#aecfe5}
+.hud-header .stat-chip .stat-v,.pill-balls{color:#60ffdb}
+.hud-header .stat-score .stat-v{color:#ffdb70;font-size:17px}
+#lab,.icon-btn{height:40px;background:#204468;color:#e0fbff;border:1px solid #497295;border-radius:10px;font-weight:800;touch-action:manipulation}
+#lab{width:64px}
+#unitSelect{max-width:130px}
+#qCountSelect{max-width:78px}
+.arena-card{padding:4px}
+.arena-frame{background:#06132b;border-color:#2e7795;max-height:43vh}
+#appShell:has(#quizPanel:not(.hidden)) #breakerCanvas{opacity:.66;filter:saturate(.72)}
+#appShell:has(#feverPanel:not(.hidden)) .arena-frame{max-height:49vh}
+#appShell .deck-card{border:none;box-shadow:0 5px 0 #36778b}
+#appShell:has(#feverPanel:not(.hidden)) .deck-card{background:#fff9ec;box-shadow:0 5px 0 #d88f28}
+#readingShieldTag{background:#07304d;color:#9effe5;border:1px solid #5ee2c1}
+#optionsGrid .opt-btn{border-radius:12px;box-shadow:0 3px 0 #cdddea}
+#optionsGrid .opt-btn:active{transform:translateY(2px)}
+.prism-modal-overlay{background-color:#04122ad9}
+.prism-modal-card{border:1px solid #92d7ff;border-radius:22px}
+.briefing-card .briefing-hero{border-bottom:4px solid #58efd0}
+.guide-step h3{color:#11335c}
+.guide-step p,.upgrade-desc{line-height:1.6}
+.upgrade-card{--gem:#53e8ff;background:#102845;color:white;border:2px solid #32567b;box-shadow:inset 0 -6px var(--gem);border-radius:18px}
+.upgrade-card:hover,.upgrade-card:focus-visible{background:#183959;border-color:var(--gem)}
+[data-weapon=plasma]{--gem:#ffc44e}
+[data-weapon=laser]{--gem:#ff90ec}
+[data-weapon=vortex]{--gem:#c6a2ff}
+[data-weapon=net]{--gem:#57ffa7}
+[data-weapon=wide]{--gem:#92b6ff}
+.upgrade-card .upgrade-icon{margin:12px auto;color:var(--gem);width:76px;height:76px;display:grid;place-items:center;background:#07182e;clip-path:polygon(50% 0,97% 25%,97% 75%,50% 100%,3% 75%,3% 25%)}
+.upgrade-icon svg{width:50px}
+.upgrade-card .upgrade-name{color:#fff}
+.upgrade-card .upgrade-lv{background:none;color:var(--gem)}
+.upgrade-card .upgrade-desc{color:#deedff}
+.arsenal-pill svg{width:18px;height:18px}
+.arsenal-pill{display:inline-flex;align-items:center}
+#expExplanationText,#endFeedback:not(:has(.medals)){padding:12px 16px;background:#ebf7ff;border-left:4px solid #098ba3;line-height:1.65}
+.medals article{border-radius:16px;border-bottom:5px solid #62eed5}
+.medals article+article{border-color:#bc99ff}
+#pauseTitle{color:#143458}
+@media(min-width:769px) and (max-height:820px){
+.arena-frame{max-height:36vh}
+#appShell:has(#feverPanel:not(.hidden)) .arena-frame{max-height:44vh}
+}
+@media(min-width:769px) and (max-width:1450px){
+.hud-row-top .ctrl-label,.brand-avatar{display:none}
+.pill{padding:5px 6px;font-size:13px}
+.hud-identity{gap:5px}
+}
+@media(min-width:769px){
+.hud-row-stats{flex-wrap:nowrap}
+.stat-cards{flex-shrink:0}
+.arsenal-bar{min-width:0;overflow:auto}
+.arsenal-slots{flex-wrap:nowrap;white-space:nowrap}
+}
+@media(min-width:769px) and (max-width:1100px){
+.brand-text{max-width:124px}
+.brand-sub{max-width:123px}
+#unitSelect{max-width:100px}
+}
+
+
+@media(min-width:960px){
+ .hud-row-top,.hud-identity,.progress-pills{flex-wrap:nowrap}
+ .hud-identity{flex:1 1 0}
+ .progress-pills{min-width:0}
+ #waveNameBadge{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis}
+ .hud-row-top .brand-chip,.pill-balls,.pill-progress{flex-shrink:0}
+ .hud-row-top .brand-chip{max-width:148px}
+ .brand-sub{max-width:127px}
+ .ctrl-label{display:none}
+ .hud-header .icon-btn{width:40px}
+}
+@media(min-width:960px) and (max-width:1100px){
+ .hud-row-top .brand-avatar{display:none}
+ .hud-header .pill{padding:5px;font-size:12px}
+}
+#lab:disabled{opacity:.6}
+#appShell:has(#feverPanel:not(.hidden)) .arena-frame{height:min(49vh,49vw);aspect-ratio:auto}
+#appShell .wave-banner{top:4px;padding:4px 14px;font-size:14px}
+#appShell .arena-frame{touch-action:none}
+.arsenal-bar .arsenal-pill{flex-shrink:0}
+#missionEnd .medals article:before{content:"✦";display:block;font-size:24px;color:#ffda79}
+#missionEnd .medals article+article:before{content:"◈"}
+
+@media(min-width:761px){
+ .briefing-card .briefing-hero{background:url(art/reef-core.svg) right 10px center / auto 100% no-repeat,linear-gradient(110deg,#071b39 42%,#16497a)}
+ .briefing-hero .briefing-emblem{display:none}
+ .briefing-card #briefingTitle{font-size:40px}
+ #appShell:has(#quizPanel:not(.hidden)) .arena-frame{max-height:min(42vh,var(--quiz-room,36vh))}
+ #draftGrid[data-count="1"]{grid-template-columns:minmax(0,260px);justify-content:center}
+ #draftGrid[data-count="2"]{grid-template-columns:repeat(2,minmax(0,260px));justify-content:center}
+}
+#feverPanel .fever-tip{font-size:15px}
+#evoTrack{font-weight:900}
+#appShell .stat-v,.fever-stats-inline{font-variant-numeric:tabular-nums}
+#appShell .arsenal-bar{max-width:100%}
