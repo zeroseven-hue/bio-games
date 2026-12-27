@@ -1,10 +1,8 @@
 /**
- * 極速生物超跑：生態環島大獎賽 BIO-GT — 核心遊戲邏輯引擎 (game.js)
- * 遵循大廳一（bio-games）共用題庫與外殼沙盒隔離標準：
- *  - 動態載入 ../questions/manifest.json ＋ 25 題內建精選生物題庫備援
- *  - 支援 ?unit= / ?file= / ?qcount= / ?timer=off / ?preview=teacher / ?student=1
- *  - 接聽 biogame:start 唯一入口（開局前完全凍結），完賽呼叫 window.showScoreSubmitModal
- *  - 雙視角切換（追尾超跑 ⇄ 座艙方向盤）、雙底盤調校、5 段超跑進化、黃金尾流狂熱超車賽、維修站改裝晶片三選一
+ * 極速生物超跑：生態環島大獎賽 BIO-GT — v3.0 商業街機核心與動態音響引擎 (game.js)
+ *  - 多層次 Web Audio：防破音壓縮器 + 五階車款動態雙振盪器引擎 + 換檔渦輪洩壓聲 + Horizon Synthwave 輕快 BGM
+ *  - 教室友善三段音訊模式：🔊 全開（音樂+引擎+音效） / 🎵 純音效（無音樂） / 🔇 靜音
+ *  - 進化進度提示、三格黃金狂熱充能燈、新車進化光環動畫、尾流超車爆發與改裝晶片嵌入動畫
  */
 (function () {
   'use strict';
@@ -17,6 +15,13 @@
   const FEVER_DURATION_SEC = 4.5;
   const DEFAULT_Q_COUNT = 10;
   const LABELS = ['A', 'B', 'C', 'D'];
+  const TIER_THRESHOLDS = [
+    { tier: 1, minCombo: 0, name: '溪谷巡航吉普', icon: '🚙' },
+    { tier: 2, minCombo: 2, name: '疾風敞篷跑車', icon: '🏎️' },
+    { tier: 3, minCombo: 4, name: '獵豹碳纖超跑', icon: '⚡' },
+    { tier: 4, minCombo: 6, name: '電漿渦輪概念車', icon: '🔥' },
+    { tier: 5, minCombo: 8, name: '黃金聖光磁浮車', icon: '👑' }
+  ];
 
   // 智慧選項差異關鍵字濃縮（給賽道龍門看板顯示，免上下眼跳）
   function extractOptionKeywords(options) {
@@ -129,62 +134,269 @@
     { id: 'engine', icon: '🔥', name: '雙渦輪增壓器', tag: '極速改裝', desc: '疾風破門加分窗口延長 3 秒，氮氣衝破爆發更高分！' }
   ];
 
-  // Web Audio 超跑渦輪合成音效
+  // ---------- 商業街機級多層次 Web Audio 引擎 ----------
   class GTAudio {
     constructor() {
       this.ctx = null;
-      this.muted = false;
+      this.master = null;
+      this.mode = 'all'; // 'all' | 'sfx' | 'mute'
+      this.engineOsc1 = null;
+      this.engineOsc2 = null;
+      this.engineFilter = null;
+      this.engineGain = null;
+      this.bgmTimer = null;
+      this.bgmStep = 0;
+      this.bgmActive = false;
+      this.bgmFever = false;
+      this.lastGear = 1;
     }
+
     unlock() {
       if (!this.ctx) {
         const AC = window.AudioContext || window.webkitAudioContext;
-        if (AC) this.ctx = new AC();
+        if (!AC) return;
+        this.ctx = new AC();
+        // 防破音 DynamicsCompressor 總匯流排
+        const comp = this.ctx.createDynamicsCompressor();
+        comp.threshold.value = -16;
+        comp.knee.value = 18;
+        comp.ratio.value = 8;
+        this.master = this.ctx.createGain();
+        this.master.gain.value = 0.85;
+        this.master.connect(comp).connect(this.ctx.destination);
       }
-      if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+      if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
     }
+
+    cycleMode() {
+      if (this.mode === 'all') this.mode = 'sfx';
+      else if (this.mode === 'sfx') this.mode = 'mute';
+      else this.mode = 'all';
+
+      if (this.mode === 'mute') {
+        this.silenceContinuous();
+      } else if (this.mode === 'sfx') {
+        this.stopBgm();
+      } else if (this.bgmActive) {
+        this.startBgm(this.bgmFever);
+      }
+      return this.mode;
+    }
+
+    ensureEngine() {
+      this.unlock();
+      if (!this.ctx || !this.master || this.engineOsc1) return;
+      const osc1 = this.ctx.createOscillator();
+      const osc2 = this.ctx.createOscillator();
+      const filter = this.ctx.createBiquadFilter();
+      const gain = this.ctx.createGain();
+      osc1.type = 'sawtooth';
+      osc2.type = 'triangle';
+      osc1.frequency.value = 65;
+      osc2.frequency.value = 130;
+      filter.type = 'lowpass';
+      filter.frequency.value = 220;
+      gain.gain.value = 0.0001;
+      osc1.connect(filter);
+      osc2.connect(filter);
+      filter.connect(gain).connect(this.master);
+      osc1.start();
+      osc2.start();
+      this.engineOsc1 = osc1;
+      this.engineOsc2 = osc2;
+      this.engineFilter = filter;
+      this.engineGain = gain;
+    }
+
+    updateEngine({ speed, tier, gear, nitro, active }) {
+      if (!this.ctx || !this.engineGain) return;
+      const now = this.ctx.currentTime;
+      const audible = active && this.mode !== 'mute';
+      if (!audible) {
+        this.engineGain.gain.setTargetAtTime(0.0001, now, 0.06);
+        return;
+      }
+
+      // Five distinct engine voices by vehicle tier
+      const tierSpecs = {
+        1: { base: 52, ratio: 1.5, type: 'sawtooth', filt: 210, gain: 0.022 }, // Jeep low rumble
+        2: { base: 68, ratio: 2.0, type: 'sawtooth', filt: 290, gain: 0.024 }, // Roadster crisp
+        3: { base: 82, ratio: 2.02, type: 'sawtooth', filt: 360, gain: 0.026 }, // Carbon GT growl
+        4: { base: 98, ratio: 2.5, type: 'square', filt: 420, gain: 0.021 },   // Plasma turbine
+        5: { base: 118, ratio: 1.498, type: 'triangle', filt: 520, gain: 0.026 } // Maglev fifth chord
+      };
+      const spec = tierSpecs[tier] || tierSpecs[1];
+      if (this.engineOsc1.type !== spec.type) this.engineOsc1.type = spec.type;
+
+      const rpmNorm = Math.max(0, Math.min(1.4, (speed - 80) / 220));
+      const freq = spec.base + rpmNorm * (nitro ? 96 : 64);
+      this.engineOsc1.frequency.setTargetAtTime(freq, now, 0.07);
+      this.engineOsc2.frequency.setTargetAtTime(freq * spec.ratio, now, 0.07);
+      this.engineFilter.frequency.setTargetAtTime(nitro ? spec.filt * 1.9 : spec.filt, now, 0.08);
+      this.engineGain.gain.setTargetAtTime(nitro ? spec.gain * 1.5 : spec.gain, now, 0.09);
+
+      // Subtle turbo flutter when upshifting gear
+      if (gear > this.lastGear && active && speed > 140) {
+        this.playTurboFlutter();
+      }
+      this.lastGear = gear;
+    }
+
+    startBgm(isFever = false) {
+      this.bgmActive = true;
+      this.bgmFever = isFever;
+      if (this.mode !== 'all') return;
+      this.unlock();
+      if (!this.ctx || !this.master) return;
+      clearInterval(this.bgmTimer);
+      const stepMs = isFever ? 128 : 162; // Crisp upbeat Horizon-style groove
+      const bassPattern = isFever
+        ? [110, 110, 146.83, 130.81, 164.81, 164.81, 196.0, 146.83]
+        : [110, 110, 87.31, 98.0, 110, 110, 130.81, 98.0];
+      const arpNotes = isFever
+        ? [440, 523.25, 659.25, 880, 783.99, 659.25, 587.33, 659.25]
+        : [220, 261.63, 329.63, 392.0, 329.63, 261.63, 293.66, 329.63];
+
+      this.bgmTimer = setInterval(() => {
+        if (!this.bgmActive || this.mode !== 'all' || !this.ctx || this.ctx.state !== 'running') return;
+        const idx = this.bgmStep % 8;
+        const now = this.ctx.currentTime;
+
+        // Warm low-pass synthwave bass (never masks reading)
+        const bOsc = this.ctx.createOscillator();
+        const bFilt = this.ctx.createBiquadFilter();
+        const bGain = this.ctx.createGain();
+        bOsc.type = 'sawtooth';
+        bOsc.frequency.setValueAtTime(bassPattern[idx], now);
+        bFilt.type = 'lowpass';
+        bFilt.frequency.setValueAtTime(isFever ? 640 : 320, now);
+        bGain.gain.setValueAtTime(0.001, now);
+        bGain.gain.linearRampToValueAtTime(isFever ? 0.048 : 0.028, now + 0.015);
+        bGain.gain.exponentialRampToValueAtTime(0.001, now + stepMs / 1000 * 0.9);
+        bOsc.connect(bFilt).connect(bGain).connect(this.master);
+        bOsc.start(now);
+        bOsc.stop(now + stepMs / 1000);
+
+        // Light sunny arpeggio shimmer on alternating beats
+        if (isFever || idx % 2 === 0) {
+          const aOsc = this.ctx.createOscillator();
+          const aGain = this.ctx.createGain();
+          aOsc.type = isFever ? 'triangle' : 'sine';
+          aOsc.frequency.setValueAtTime(arpNotes[idx], now);
+          aGain.gain.setValueAtTime(0.001, now);
+          aGain.gain.linearRampToValueAtTime(isFever ? 0.032 : 0.016, now + 0.012);
+          aGain.gain.exponentialRampToValueAtTime(0.001, now + stepMs / 1000 * 0.85);
+          aOsc.connect(aGain).connect(this.master);
+          aOsc.start(now);
+          aOsc.stop(now + stepMs / 1000);
+        }
+
+        this.bgmStep += 1;
+      }, stepMs);
+    }
+
+    stopBgm() {
+      clearInterval(this.bgmTimer);
+      this.bgmTimer = null;
+    }
+
+    silenceContinuous() {
+      this.stopBgm();
+      if (this.engineGain && this.ctx) {
+        this.engineGain.gain.setTargetAtTime(0.0001, this.ctx.currentTime, 0.04);
+      }
+    }
+
     tone(freq, endFreq, dur, type = 'sine', vol = 0.1, delay = 0) {
-      if (!this.ctx || this.muted) return;
+      if (this.mode === 'mute') return;
+      this.unlock();
+      if (!this.ctx || !this.master) return;
       const now = this.ctx.currentTime + delay;
       const osc = this.ctx.createOscillator();
       const gain = this.ctx.createGain();
       osc.type = type;
       osc.frequency.setValueAtTime(freq, now);
-      if (endFreq !== freq) osc.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), now + dur);
+      if (endFreq !== freq) osc.frequency.exponentialRampToValueAtTime(Math.max(35, endFreq), now + dur);
       gain.gain.setValueAtTime(0.001, now);
       gain.gain.linearRampToValueAtTime(vol, now + 0.01);
       gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
-      osc.connect(gain).connect(this.ctx.destination);
+      osc.connect(gain).connect(this.master);
       osc.start(now);
       osc.stop(now + dur + 0.02);
     }
-    playLaneSwitch() { this.tone(360, 620, 0.055, 'triangle', 0.075); }
-    playBoost() { this.tone(160, 740, 0.24, 'sawtooth', 0.08); }
+
+    playNoiseBurst(dur = 0.09, freq = 1400, vol = 0.06) {
+      if (this.mode === 'mute') return;
+      this.unlock();
+      if (!this.ctx || !this.master) return;
+      const bufSize = Math.floor(this.ctx.sampleRate * dur);
+      const buf = this.ctx.createBuffer(1, bufSize, this.ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < bufSize; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / bufSize);
+      const src = this.ctx.createBufferSource();
+      src.buffer = buf;
+      const filt = this.ctx.createBiquadFilter();
+      filt.type = 'bandpass';
+      filt.frequency.value = freq;
+      filt.Q.value = 1.6;
+      const gain = this.ctx.createGain();
+      gain.gain.value = vol;
+      src.connect(filt).connect(gain).connect(this.master);
+      src.start();
+    }
+
+    playTurboFlutter() {
+      this.playNoiseBurst(0.075, 2200, 0.032);
+    }
+
+    playLaneSwitch() {
+      this.tone(360, 620, 0.055, 'triangle', 0.075);
+      this.playNoiseBurst(0.055, 1600, 0.038);
+    }
+
+    playBoost() {
+      this.tone(140, 760, 0.25, 'sawtooth', 0.075);
+      this.playNoiseBurst(0.18, 950, 0.055);
+    }
+
     playPickup(isFever) {
-      this.tone(720, 1080, 0.08, 'sine', 0.085);
-      if (isFever) this.tone(1080, 1480, 0.1, 'triangle', 0.07, 0.045);
+      this.tone(720, 1120, 0.08, 'sine', 0.085);
+      if (isFever) this.tone(1120, 1540, 0.1, 'triangle', 0.07, 0.04);
     }
+
     playOvertake() {
-      this.tone(480, 920, 0.14, 'triangle', 0.08);
+      this.tone(420, 960, 0.16, 'triangle', 0.08);
+      this.playNoiseBurst(0.14, 1800, 0.045);
     }
+
     playGood(combo) {
-      const notes = combo >= 5 ? [523.25, 659.25, 783.99, 1046.5] : [440, 554.37, 659.25];
-      notes.forEach((f, i) => this.tone(f, f * 1.02, 0.18, 'triangle', 0.11, i * 0.045));
+      const baseScale = combo >= 5 ? [523.25, 659.25, 783.99, 1046.5] : [440, 554.37, 659.25];
+      baseScale.forEach((f, i) => this.tone(f, f * 1.015, 0.19, 'triangle', 0.105, i * 0.042));
+      this.playNoiseBurst(0.08, 3200, 0.028); // subtle crystal shimmer
     }
+
     playUpgrade() {
-      [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => this.tone(f, f, 0.18, 'triangle', 0.11, i * 0.055));
+      [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => this.tone(f, f, 0.2, 'triangle', 0.115, i * 0.055));
     }
+
     playWrong(shielded) {
-      if (shielded) this.tone(540, 820, 0.16, 'sine', 0.1);
-      else {
-        this.tone(190, 65, 0.26, 'sawtooth', 0.11);
-        this.tone(125, 50, 0.28, 'triangle', 0.11, 0.05);
+      if (shielded) {
+        this.tone(480, 760, 0.16, 'sine', 0.095);
+        this.tone(240, 140, 0.16, 'triangle', 0.07, 0.03);
+      } else {
+        // Gentle muffled thud (never harsh for classroom)
+        this.tone(165, 62, 0.24, 'triangle', 0.13);
+        this.playNoiseBurst(0.1, 480, 0.05);
       }
     }
+
     playFocus() {
-      [783.99, 1046.5, 1318.5].forEach((f, i) => this.tone(f, f * 0.94, 0.18, 'sine', 0.08, i * 0.04));
+      [783.99, 1046.5, 1318.5].forEach((f, i) => this.tone(f, f * 0.92, 0.19, 'sine', 0.08, i * 0.04));
     }
+
     playVictory() {
-      [523.25, 659.25, 783.99, 1046.5, 987.77, 1046.5, 1318.5].forEach((f, i) => this.tone(f, f, 0.22, 'triangle', 0.12, i * 0.07));
+      this.silenceContinuous();
+      [523.25, 659.25, 783.99, 1046.5, 987.77, 1046.5, 1318.5].forEach((f, i) => this.tone(f, f, 0.24, 'triangle', 0.12, i * 0.075));
     }
   }
 
@@ -265,7 +477,7 @@
 
   function getTierMeta(tier) {
     const map = window.BIOGT_CAR_TIERS || {};
-    return map[tier] || { name: '溪谷巡航吉普', icon: '🚙' };
+    return map[tier] || { name: '溪谷巡航吉普', icon: '🚙', topKmh: 165 };
   }
 
   function getBiomeIdxForQuestion(idx, total) {
@@ -476,7 +688,17 @@
       el('teleNitroFill').style.width = `${renderer.getNitroEnergy()}%`;
       el('teleDist').textContent = `${renderer.getDistance()} m`;
       el('teleCamTag').textContent = renderer.cameraMode === 'cockpit' ? '座艙視角' : '追尾視角';
-    }, 120);
+
+      // Real-time engine synth update synced to active gameplay only
+      const racingNow = !state.paused && !state.finished && (state.phase === 'play' || state.phase === 'committing' || state.phase === 'fever');
+      sfx.updateEngine({
+        speed: spd,
+        tier: getCarTierFromCombo(state.combo),
+        gear,
+        nitro: renderer.isNitroActive(),
+        active: racingNow
+      });
+    }, 100);
   }
 
   function updateHUD() {
@@ -494,13 +716,26 @@
     const tier = getCarTierFromCombo(state.combo);
     const tMeta = getTierMeta(tier);
     el('carTierBadge').textContent = `${tMeta.icon} ${tMeta.name}`;
-    el('shieldsDisplay').textContent = state.shields > 0 ? '🛡️'.repeat(Math.min(6, state.shields)) : '⚠️ 0';
+    el('shieldsDisplay').textContent = state.shields > 0 ? String(state.shields) : '0';
     el('comboDisplay').textContent = `×${state.combo}`;
     el('orbDisplay').textContent = state.orbsCount;
     el('scoreDisplay').textContent = state.score.toLocaleString();
     el('focusCountText').textContent = state.focusCharges;
     el('btnFocusSlow').disabled = state.phase !== 'play' || state.focusCharges <= 0 || state.paused;
     el('btnNitroCommit').disabled = state.phase !== 'play' || state.paused;
+
+    // Next-car evolution progress & 3-slot Fever charge indicator
+    const nextTier = TIER_THRESHOLDS.find((t) => t.minCombo > state.combo);
+    const nextEl = el('nextEvoText');
+    if (nextEl) {
+      nextEl.textContent = nextTier
+        ? `再連對 ${nextTier.minCombo - state.combo} 題進化「${nextTier.icon} ${nextTier.name}」`
+        : '👑 已達最高階黃金磁浮神車 MAX！';
+    }
+    const feverDots = el('feverChargeDots');
+    if (feverDots) {
+      feverDots.innerHTML = [0, 1, 2].map((i) => `<span class="fv-dot${i < state.correctSinceFever ? ' is-lit' : ''}"></span>`).join('');
+    }
 
     const slots = el('arsenalSlots');
     const entries = Object.entries(state.skills).filter(([, c]) => c > 0);
@@ -562,9 +797,12 @@
       tier: 1,
       chassis: selectedChassis,
       hasShield: state.shields > 0,
-      hasMagnet: selectedChassis === 'aero'
+      hasMagnet: selectedChassis === 'aero',
+      turboLevel: 0
     });
     renderer?.setPaused(false);
+    sfx.ensureEngine();
+    sfx.startBgm(false);
     startTelemetryLoop();
     showBanner(bonus ? '🔥 菁英加碼挑戰 10 題・全速衝刺！' : '🏎️ 綠燈起跑・生態環島大獎賽！', 1800);
     enterQuestion();
@@ -614,6 +852,7 @@
       grid.appendChild(btn);
     });
 
+    sfx.startBgm(false);
     startQuestionTimer();
     updateHUD();
   }
@@ -680,11 +919,15 @@
       state.score += gained;
 
       const newTier = getCarTierFromCombo(state.combo);
-      renderer?.setCarState({ tier: newTier, hasShield: state.shields > 0 });
+      renderer?.setCarState({ tier: newTier, hasShield: state.shields > 0, turboLevel: state.skills.engine || 0 });
       if (newTier > state.lastTier) {
         state.lastTier = newTier;
         const meta = getTierMeta(newTier);
         sfx.playUpgrade();
+        renderer?.triggerEvolutionBurst();
+        el('carTierBadge')?.classList.remove('tier-up-pulse');
+        void el('carTierBadge')?.offsetWidth;
+        el('carTierBadge')?.classList.add('tier-up-pulse');
         showBanner(`👑 座駕進化！解鎖「${meta.icon} ${meta.name}」`, 2300);
       } else {
         sfx.playGood(state.combo);
@@ -716,20 +959,29 @@
         state.shields -= 1;
         shieldBlocked = true;
       }
+      const hitTier = state.lastTier || 1;
       state.combo = 0;
       state.lastTier = 1;
       state.correctSinceFever = 0;
       renderer?.setCarState({ tier: 1, hasShield: state.shields > 0 });
+      sfx.silenceContinuous();
       sfx.playWrong(shieldBlocked);
       updateHUD();
-      openExplanationModal(q, chosenIdx, shieldBlocked);
+      openExplanationModal(q, chosenIdx, shieldBlocked, hitTier);
     }
   }
 
-  function openExplanationModal(q, chosenIdx, shieldBlocked) {
+  function openExplanationModal(q, chosenIdx, shieldBlocked, hitTier = 1) {
     state.phase = 'explain';
+    const banner = el('expPitBanner');
+    if (banner) {
+      banner.classList.toggle('is-damaged', !shieldBlocked);
+      banner.classList.toggle('is-shielded', shieldBlocked);
+    }
+    const carImg = el('expCarImg');
+    if (carImg) carImg.src = `art/car-tier${Math.max(1, Math.min(5, hitTier))}.webp?v=gt5`;
     el('expBadge').textContent = shieldBlocked ? '🛡️ 碳纖護盾擋下撞擊！' : '⚠️ 撞到閉鎖賽道龍門';
-    el('expTitle').textContent = shieldBlocked ? '護盾吸收震盪，快確認正確答案！' : '維修技師緊急檢修！';
+    el('expTitle').textContent = shieldBlocked ? '護盾吸收震盪，快確認正確答案！' : '維修站緊急檢修！';
     el('expSubNote').textContent = shieldBlocked
       ? `剩餘防撞護盾 ${state.shields} 層，下一座龍門繼續全速突破！`
       : '快速記下正確生物觀念，下一座龍門一舉奪回連擊！';
@@ -746,6 +998,8 @@
     el('feverSecText').textContent = `${FEVER_DURATION_SEC.toFixed(1)}s`;
     el('feverProgressFill').style.width = '100%';
     renderer?.startFeverMode();
+    sfx.startBgm(true);
+    sfx.playUpgrade();
 
     clearInterval(state.feverInterval);
     state.feverInterval = setInterval(() => {
@@ -762,6 +1016,7 @@
     state.feverInterval = null;
     el('feverOverlayBar').classList.add('hidden');
     renderer?.stopFeverMode();
+    sfx.silenceContinuous();
     openSkillDraft();
   }
 
@@ -775,7 +1030,7 @@
       btn.type = 'button';
       btn.className = 'skill-card';
       btn.innerHTML = `
-        <span class="skill-card-icon">${sk.icon}</span>
+        <span class="chip-medallion">${sk.icon}</span>
         <span class="skill-card-tag">${sk.tag}</span>
         <h3>${sk.name}</h3>
         <p>${sk.desc}</p>
@@ -787,6 +1042,7 @@
         if (sk.id === 'shield') state.shields = Math.min(6, state.shields + 1);
         if (sk.id === 'focus') state.focusCharges += 2;
         if (sk.id === 'magnet') renderer?.setCarState({ hasMagnet: true });
+        if (sk.id === 'engine') renderer?.setCarState({ turboLevel: state.skills.engine });
         el('draftModal').classList.remove('active');
         updateHUD();
         state.qIndex += 1;
@@ -799,12 +1055,12 @@
 
   function populateReportModal(isEnd) {
     const pct = state.totalQ > 0 ? Math.round((state.firstTryCorrect / state.totalQ) * 100) : 0;
-    const tMeta = getTierMeta(getCarTierFromCombo(state.maxCombo));
+    const bestTier = getCarTierFromCombo(state.maxCombo);
     el('reportStatsGrid').innerHTML = `
       <div class="report-stat-box"><small>首答正確率</small><strong>${pct}%</strong></div>
       <div class="report-stat-box"><small>最高連擊</small><strong>×${state.maxCombo}</strong></div>
       <div class="report-stat-box"><small>收集晶球</small><strong>${state.orbsCount}</strong></div>
-      <div class="report-stat-box"><small>最高座駕</small><strong>${tMeta.icon}</strong></div>
+      <div class="report-stat-box"><small>最高座駕</small><img src="art/car-tier${bestTier}.webp?v=gt5" class="report-car-img" alt="" /></div>
     `;
     const list = el('reportMistakesList');
     if (!state.mistakes.length) {
@@ -823,6 +1079,7 @@
 
   function startDebrief() {
     stopTimers();
+    sfx.silenceContinuous();
     state.endMs = Math.max(1000, Date.now() - state.startTimeMs - state.pausedAccumMs);
     renderer?.setPaused(true);
     state.retryList = state.mistakes.slice(0, 3);
@@ -846,9 +1103,10 @@
       state.phase = 'awards';
       const pct = state.totalQ > 0 ? Math.round((state.firstTryCorrect / state.totalQ) * 100) : 0;
       const knowledge = state.firstTryCorrect === state.totalQ ? '全對極速神' : pct >= 80 ? '環島王牌車手' : '潛力領航員';
-      const tMeta = getTierMeta(getCarTierFromCombo(state.maxCombo));
+      const bestTier = getCarTierFromCombo(state.maxCombo);
+      const tMeta = getTierMeta(bestTier);
       el('endLabel').textContent = 'BIO-GT / 雙成就結算戰報';
-      el('endTitle').textContent = `${tMeta.icon} ${tMeta.name} · 最高連擊 ×${state.maxCombo}`;
+      el('endTitle').textContent = `${tMeta.name} · 最高連擊 ×${state.maxCombo}`;
       feedback.innerHTML = `
         <div class="medals-grid">
           <div class="medal-box">
@@ -857,7 +1115,8 @@
             <span>首答 ${state.firstTryCorrect} / ${state.totalQ} 題（${pct}%）</span>
           </div>
           <div class="medal-box">
-            <div>🏎️ 傳說超跑勳章</div>
+            <div>🏆 傳說超跑勳章</div>
+            <img src="art/car-tier${bestTier}.webp?v=gt5" class="medal-car-img" alt="${tMeta.name}" />
             <strong>${tMeta.name}</strong>
             <span>晶球 ${state.orbsCount} · 超車 ${state.overtakesCount} 次</span>
           </div>
@@ -974,6 +1233,7 @@
     renderer?.setPaused(state.paused);
     if (state.paused) {
       state.pauseStartMs = Date.now();
+      sfx.silenceContinuous();
       el('teacherPauseModal').classList.add('active');
     } else {
       if (state.pauseStartMs) {
@@ -981,6 +1241,7 @@
         state.pauseStartMs = 0;
       }
       el('teacherPauseModal').classList.remove('active');
+      if (state.phase === 'play' || state.phase === 'fever') sfx.startBgm(state.phase === 'fever');
     }
     updateHUD();
   }
@@ -1109,10 +1370,32 @@
 
     el('btnPause').addEventListener('click', togglePause);
     el('btnResumeGame').addEventListener('click', togglePause);
+
+    // 教室友善三段音訊切換（全開 → 純音效 → 靜音）
     el('btnSound').addEventListener('click', () => {
       sfx.unlock();
-      sfx.muted = !sfx.muted;
-      el('btnSound').textContent = sfx.muted ? '🔇' : '🔊';
+      const mode = sfx.cycleMode();
+      if (mode === 'all') {
+        el('btnSound').textContent = '🔊';
+        el('btnSound').title = '音訊模式：全開（音樂＋引擎＋音效）';
+        showBanner('🔊 音訊：全開（競速音樂＋引擎音效）', 1200);
+      } else if (mode === 'sfx') {
+        el('btnSound').textContent = '🎵';
+        el('btnSound').title = '音訊模式：純音效（關閉背景音樂）';
+        showBanner('🎵 音訊：純音效模式（安靜讀題）', 1200);
+      } else {
+        el('btnSound').textContent = '🔇';
+        el('btnSound').title = '音訊模式：完全靜音';
+        showBanner('🔇 音訊：已完全靜音', 1100);
+      }
+    });
+
+    // 切換瀏覽器分頁立即靜音防干擾
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) sfx.silenceContinuous();
+      else if (state.started && !state.paused && !state.finished && (state.phase === 'play' || state.phase === 'fever')) {
+        sfx.startBgm(state.phase === 'fever');
+      }
     });
 
     window.addEventListener('keydown', (e) => {
