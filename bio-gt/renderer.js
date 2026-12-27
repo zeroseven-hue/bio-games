@@ -615,6 +615,7 @@
     }
 
     getPlayerScreenY() {
+      if (this.width < 640) return this.height * 0.655;
       return this.height * 0.725;
     }
 
@@ -1037,7 +1038,9 @@
       const cx = this.getPlayerScreenX();
       const hoverFloat = this.tier === 5 ? Math.sin(this.time * 6) * 6 : 0;
       const cy = this.getPlayerScreenY() + hoverFloat + Math.sin(this.time * 18) * (this.committing ? 2 : 0.6);
-      const targetW = Math.max(135, Math.min(235, w * 0.195));
+      const targetW = this.width < 640
+        ? Math.max(112, Math.min(168, w * 0.36))
+        : Math.max(135, Math.min(235, w * 0.195));
       const targetH = img ? targetW * (img.naturalHeight / img.naturalWidth) : targetW * 0.68;
       const boostActive = this.committing || this.feverMode || this.slipstreamBoostTimer > 0;
 
@@ -1145,8 +1148,10 @@
       }
 
       // Cel-shaded carbon steering wheel sprite
-      const ws = Math.max(170, Math.min(250, h * 0.36));
-      ctx.translate(w * 0.5, h * 0.845);
+      const ws = this.width < 640
+        ? Math.max(130, Math.min(175, h * 0.24))
+        : Math.max(170, Math.min(250, h * 0.36));
+      ctx.translate(w * 0.5, this.width < 640 ? h * 0.68 : h * 0.845);
       ctx.rotate((this.wheelAngle * Math.PI) / 180);
       if (wheelImg) {
         ctx.drawImage(wheelImg, -ws * 0.5, -ws * 0.5, ws, ws);

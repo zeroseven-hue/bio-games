@@ -563,7 +563,18 @@ body.has-preview-banner .wave-banner { top: 136px; }
   word-break: break-word;
 }
 
-/* ==================== 彈窗（明亮高對比） ==================== */
+/* ==================== 彈窗（明亮高對比・全裝置可捲動防裁切） ==================== */
+.bgs-overlay {
+  padding: max(12px, env(safe-area-inset-top)) 12px max(16px, env(safe-area-inset-bottom)) !important;
+  -webkit-overflow-scrolling: touch;
+}
+
+.bgs-overlay .bgs-card {
+  max-height: calc(100dvh - 28px) !important;
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch;
+}
+
 .gt-modal-overlay {
   position: fixed;
   inset: 0;
@@ -571,7 +582,9 @@ body.has-preview-banner .wave-banner { top: 136px; }
   display: none;
   align-items: center;
   justify-content: center;
-  padding: 14px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: max(10px, env(safe-area-inset-top)) 10px max(12px, env(safe-area-inset-bottom));
   background: rgba(15, 23, 42, 0.54);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
@@ -581,8 +594,12 @@ body.has-preview-banner .wave-banner { top: 136px; }
 
 .gt-modal-card {
   width: min(760px, 100%);
-  max-height: 92dvh;
+  max-height: calc(100dvh - 24px);
+  margin: auto;
+  display: flex;
+  flex-direction: column;
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
   background: #ffffff;
   color: #0f172a;
   border-radius: 22px;
@@ -591,7 +608,7 @@ body.has-preview-banner .wave-banner { top: 136px; }
 }
 
 .briefing-card { padding: 0; overflow: hidden; }
-.paddock-banner { position: relative; width: 100%; height: 170px; background: #0f172a; }
+.paddock-banner { position: relative; width: 100%; height: 170px; flex-shrink: 0; background: #0f172a; }
 .paddock-img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .paddock-overlay {
   position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end;
@@ -601,10 +618,18 @@ body.has-preview-banner .wave-banner { top: 136px; }
 }
 .modal-eyebrow { font-size: 0.7rem; font-weight: 900; letter-spacing: 1.5px; color: #0284c7; margin-bottom: 3px; }
 .paddock-overlay .modal-eyebrow { color: #fde047; }
-.paddock-title { margin: 0; font-size: clamp(1.22rem, 2.5vw, 1.6rem); font-weight: 900; }
+.paddock-title { margin: 0; font-size: clamp(1.18rem, 2.5vw, 1.6rem); font-weight: 900; }
 .paddock-sub { margin: 2px 0 0; font-size: 0.84rem; font-weight: 600; color: #e0f2fe; }
 
-.briefing-body { padding: 14px 18px 16px; }
+.briefing-body {
+  padding: 14px 18px 16px;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
 
 .evo-strip {
   display: grid;
@@ -661,6 +686,18 @@ body.has-preview-banner .wave-banner { top: 136px; }
 .gt-input-sm { width: 70px; flex-shrink: 0; }
 .briefing-locked { background: #fef9c3; border: 1.5px solid #facc15; color: #854d0e; border-radius: 10px; padding: 7px 12px; font-size: 0.82rem; font-weight: 800; margin-bottom: 10px; }
 
+.briefing-card .speed-row {
+  position: sticky;
+  bottom: -16px;
+  z-index: 5;
+  background: rgba(255, 255, 255, 0.97);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  padding: 10px 0 12px;
+  margin-bottom: -16px;
+  border-top: 1px solid #e2e8f0;
+}
+
 .speed-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .speed-group { display: inline-flex; background: #f1f5f9; padding: 3px; border-radius: 999px; gap: 4px; }
 .seg-btn { border: none; background: transparent; color: #475569; font-size: 0.78rem; font-weight: 800; padding: 6px 12px; border-radius: 999px; cursor: pointer; }
@@ -683,6 +720,7 @@ body.has-preview-banner .wave-banner { top: 136px; }
   position: relative;
   display: flex;
   align-items: center;
+  flex-shrink: 0;
   gap: 16px;
   padding: 16px 20px;
   color: #f8fafc;
@@ -755,7 +793,15 @@ body.has-preview-banner .wave-banner { top: 136px; }
 .exp-title { margin: 0; font-size: 1.2rem; font-weight: 900; color: #ffffff; }
 .exp-subnote { margin: 3px 0 0; font-size: 0.82rem; color: #cbd5e1; font-weight: 600; }
 
-.exp-body-wrap { padding: 16px 20px 18px; }
+.exp-body-wrap {
+  padding: 16px 20px 18px;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
 .exp-answers-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
 .exp-ans-box { padding: 10px 12px; border-radius: 12px; font-size: 0.88rem; }
 .exp-ans-box span { display: block; font-size: 0.72rem; font-weight: 800; margin-bottom: 2px; }
@@ -799,15 +845,21 @@ body.has-preview-banner .wave-banner { top: 136px; }
 .mistake-item, .mistake-empty { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 12px; padding: 9px 11px; font-size: 0.84rem; }
 .mistake-item .m-ans { color: #047857; font-weight: 800; margin: 3px 0; }
 
-.pause-banner { position: relative; height: 132px; background: #0f172a; }
+.pause-banner { position: relative; height: 132px; flex-shrink: 0; background: #0f172a; }
 .pause-banner-img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .pause-banner-overlay { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(15,23,42,0.12), rgba(15,23,42,0.78)); display: flex; align-items: flex-end; justify-content: center; padding-bottom: 10px; }
 .pause-tag { font-size: 0.72rem; font-weight: 900; letter-spacing: 1.4px; color: #fde047; background: rgba(15,23,42,0.68); border: 1px solid rgba(253,224,71,0.5); padding: 3px 10px; border-radius: 999px; }
-.pause-body { padding: 16px 22px 20px; }
+.pause-body {
+  padding: 16px 22px 20px;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
 .pause-body h2 { margin: 0 0 6px; font-size: 1.28rem; font-weight: 900; color: #0f172a; }
 .pause-body p { margin: 0 0 14px; font-size: 0.9rem; color: #475569; font-weight: 600; }
 
-/* ==================== RWD ==================== */
+/* ==================== RWD（含手機直向 & 橫向防遮擋） ==================== */
 @media (max-width: 900px) {
   .chip-zone, .brand-sub { display: none; }
   .options-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -816,9 +868,156 @@ body.has-preview-banner .wave-banner { top: 136px; }
   .evo-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
+@media (max-width: 768px) {
+  #bgsTeacherPreviewBanner {
+    top: 4px !important;
+    left: 6px !important;
+    right: 6px !important;
+    max-width: calc(100vw - 12px) !important;
+    justify-content: space-between !important;
+    padding: 4px 10px !important;
+    font-size: 11px !important;
+  }
+  body.has-preview-banner .hud-topbar {
+    top: 34px;
+    padding-right: 10px;
+    height: 44px;
+  }
+  body.has-preview-banner .visor-question-card {
+    top: 84px;
+  }
+  body.has-preview-banner .wave-banner {
+    top: 162px;
+  }
+}
+
 @media (max-width: 640px) {
-  .visor-inner { flex-direction: column; align-items: stretch; gap: 6px; padding: 7px 10px; }
-  .visor-actions { justify-content: flex-end; }
+  .hud-topbar {
+    height: 44px;
+    padding: 0 8px;
+    gap: 6px;
+  }
+  .brand-title { font-size: 0.84rem; }
+  .chip-q { font-size: 0.68rem; padding: 2px 7px; }
+  .hud-bank-controls { display: none; }
+  .icon-btn { width: 30px; height: 30px; font-size: 0.86rem; }
+
+  .visor-question-card {
+    top: 50px;
+    width: calc(100% - 16px);
+    border-radius: 14px;
+  }
+  .visor-inner { flex-direction: column; align-items: stretch; gap: 6px; padding: 7px 10px 8px; }
+  .question-text { font-size: 0.94rem; line-height: 1.28; }
+  .visor-actions { justify-content: flex-end; gap: 6px; }
+  .util-pill-btn { padding: 5px 10px; font-size: 0.74rem; }
+
+  /* 手機直向：儀表總成轉為緊湊單列橫條貼於選項正上方，絕不擋超跑 */
+  .telemetry-hud {
+    left: 8px;
+    right: 8px;
+    bottom: calc(max(8px, env(safe-area-inset-bottom)) + 114px);
+    min-width: 0;
+    padding: 6px 10px;
+    border-radius: 11px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .tele-speed-line { gap: 4px; flex-shrink: 0; }
+  .tele-speed-num { font-size: 1.15rem; }
+  .tele-speed-unit { font-size: 0.58rem; }
+  .tele-gear { font-size: 0.64rem; padding: 1px 5px; }
+  .tele-cam-tag, .tele-nitro-track, .tele-evo-next, .arsenal-slots { display: none; }
+  .tele-stats-row { margin-bottom: 0; gap: 7px; font-size: 0.72rem; }
+  .tele-sub-row { flex-shrink: 0; }
+  .tele-tier-badge { display: none; }
+
+  /* 手機直向：左右換道鍵分置中下兩側 */
+  .steer-fab-group {
+    left: 8px;
+    right: 8px;
+    bottom: calc(max(8px, env(safe-area-inset-bottom)) + 158px);
+    justify-content: space-between;
+    pointer-events: none;
+  }
+  .mini-steer-btn {
+    pointer-events: auto;
+    width: 42px;
+    height: 42px;
+    font-size: 1rem;
+  }
+
+  /* 手機直向：底部 2×2 緊湊選項卡 */
+  .options-dock {
+    width: calc(100% - 16px);
+    bottom: max(6px, env(safe-area-inset-bottom));
+  }
+  .options-grid { gap: 6px; }
+  .opt-btn {
+    min-height: 48px;
+    padding: 6px 8px;
+    gap: 6px;
+    border-radius: 11px;
+  }
+  .opt-letter { width: 22px; height: 22px; font-size: 0.78rem; border-radius: 6px; }
+  .opt-text { font-size: 0.8rem; line-height: 1.22; }
+
+  /* 手機版簡報卡：單列橫滑圖鑑 ＋ 常駐底部出發鈕 */
+  .paddock-banner { height: 112px; }
+  .paddock-overlay { padding: 10px 14px; }
+  .paddock-title { font-size: 1.12rem; }
+  .paddock-sub { font-size: 0.74rem; }
+  .briefing-body { padding: 10px 12px 14px; }
+  .evo-strip {
+    display: grid;
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(92px, 1fr);
+    gap: 6px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 4px;
+    margin-bottom: 10px;
+  }
+  .evo-pill { padding: 5px 4px; }
+  .evo-pill img { height: 42px; }
+  .evo-pill strong { font-size: 0.66rem; }
+  .evo-pill small { font-size: 0.6rem; }
   .chassis-grid, .setup-grid, .draft-cards-grid, .exp-answers-row, .medals-grid { grid-template-columns: 1fr; }
-  .evo-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .chassis-card { padding: 7px 10px; gap: 8px; }
+  .chassis-thumb { width: 52px; height: 36px; }
+  .briefing-card .speed-row {
+    bottom: -14px;
+    margin-bottom: -14px;
+    padding: 8px 0 10px;
+    gap: 8px;
+  }
+  .speed-group { width: 100%; display: grid; grid-template-columns: 1fr 1fr; }
+  .seg-btn { font-size: 0.74rem; padding: 6px 8px; text-align: center; }
+  .modal-actions-row { width: 100%; }
+  .modal-actions-row .btn-gt { flex: 1 1 auto; min-height: 46px; padding: 10px 14px; font-size: 0.94rem; }
+
+  .exp-pit-banner { padding: 12px 14px; gap: 12px; }
+  .exp-holo-stage { width: 86px; height: 64px; }
+  .exp-car-sprite { width: 78px; height: 54px; }
+  .exp-title { font-size: 1.04rem; }
+  .exp-body-wrap { padding: 12px 14px 14px; }
+}
+
+@media (max-height: 520px) and (orientation: landscape) {
+  .hud-topbar { height: 38px; padding: 0 10px; }
+  .visor-question-card { top: 44px; }
+  .visor-inner { padding: 5px 12px; }
+  .question-text { font-size: 0.9rem; }
+  .options-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .opt-btn { min-height: 38px; padding: 5px 8px; }
+  .telemetry-hud { bottom: 56px; left: 10px; min-width: 155px; padding: 5px 9px; }
+  .tele-speed-num { font-size: 1.25rem; }
+  .tele-nitro-track, .tele-evo-next, .arsenal-slots { display: none; }
+  .steer-fab-group { bottom: 58px; right: 10px; }
+  .mini-steer-btn { width: 38px; height: 38px; }
+  .paddock-banner { height: 84px; }
+  .evo-strip { display: none; }
 }
