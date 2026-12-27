@@ -1341,3 +1341,54 @@
     syncCountControlsUI();
   });
 })();
+
+// Only decorate the shared dialogs mounted in this game. Keep controls and validation intact.
+(() => {
+  const panels = new Map([
+    ['bgsLoginOverlay', ['學生登入','細胞流光斬','確認班級、座號，輸入你的真實姓名。']],
+    ['bgsConfirmOverlay', ['身分確認','這是你的挑戰資料嗎？','核對資料並閱讀載具公約，再進入顯微戰場。']],
+    ['bgsPromptIdOverlay', ['成績登記','挑戰完成，請核對資料','確認班級、座號與真實全名後再交卷。']],
+    ['identityVerifyModal', ['平板身分覆核']],
+    ['identityConfirmModal', ['交卷確認']]
+  ]);
+  function decorate(panel) {
+    const copy = panels.get(panel.id);
+    if (!copy || panel.classList.contains('blade-entry')) return;
+    const card = panel.querySelector('.bgs-card');
+    const title = card?.querySelector('.bgs-title');
+    const subtitle = card?.querySelector('.bgs-subtitle');
+    if (!title || !subtitle) return;
+    panel.classList.add('blade-entry');
+    const hero = document.createElement('header');
+    hero.className = 'entry-hero';
+    const tag = card.querySelector('.bgs-theme-tag');
+    if (tag) tag.parentElement.remove();
+    const label = document.createElement('div');
+    label.className = 'modal-eyebrow';
+    label.textContent = '細胞流光斬　／　' + copy[0];
+    hero.append(label, title);
+    if (copy[1]) {
+      title.textContent = copy[1];
+      subtitle.textContent = copy[2];
+      hero.append(subtitle);
+    }
+    card.prepend(hero);
+    const start = card.querySelector('#bgsBtnStart');
+    if (start) start.textContent = '我已核對身分並同意遵守公約，進入戰場 →';
+    card.querySelectorAll('.bgs-form-group').forEach(group => {
+      const select = group.querySelector('select');
+      const fieldLabel = group.querySelector('label');
+      if (fieldLabel && select?.id) fieldLabel.htmlFor = select.id;
+    });
+  }
+  const observer = new MutationObserver(records => {
+    for (const record of records) for (const node of record.addedNodes) {
+      if (node.nodeType === 1) decorate(node);
+    }
+  });
+  observer.observe(document.body, {childList:true});
+  for (const id of panels.keys()) {
+    const panel = document.getElementById(id);
+    if (panel) decorate(panel);
+  }
+})();
