@@ -357,6 +357,30 @@
   </div>
 
   <!-- 大廳一標準身分登入 / 教師預覽 / 三階段結算中介外殼 -->
+  <script>
+    // The shared launcher also writes preview data into its legacy student keys.
+    (() => {
+      function removePreviewKeys() {
+        for (const key of ['bgs_active_session', 'bgs_authed_student']) {
+          try {
+            if (JSON.parse(sessionStorage.getItem(key))?.isTeacherPreview === true) {
+              sessionStorage.removeItem(key);
+            }
+          } catch { /* Unavailable or unrelated storage */ }
+        }
+      }
+      removePreviewKeys();
+      try {
+        const key = 'bio_hall1_tablet_session';
+        if (JSON.parse(localStorage.getItem(key))?.student?.isTeacherPreview === true) {
+          localStorage.removeItem(key);
+        }
+      } catch { /* Leave unrecognized records intact */ }
+      window.addEventListener('biogame:start', event => {
+        if (event.detail?.isTeacherPreview) removePreviewKeys();
+      });
+    })();
+  </script>
   <script src="../score-submit-modal.js?v=20261225_v2"></script>
   <!-- 60fps 2.5D 動態溪流與 3D 軟膠厚唇蛙骨架渲染引擎 -->
   <script src="renderer.js?v=pond8"></script>
