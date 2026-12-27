@@ -778,6 +778,7 @@
 
     sfx.playWrong(shielded);
     state.mistakes.push({
+      original: pickedIdx >= 0 ? '首答選了「' + q.options[pickedIdx] + '」' : reason === 'bomb' ? '碰到病毒' : '超過作答時間',
       qNum: state.qIndex + 1,
       question: q.question,
       correctOption: `${LABELS[q.answer]} ${q.options[q.answer]}`,
@@ -807,10 +808,15 @@
     state.subModeTotal = dur;
     el('sliceHintTag').classList.add('hidden');
     el('feverOverlayBar').classList.remove('hidden');
-    el('feverBarTag').textContent = '🔥 狂熱噴泉';
-    el('feverBarSub').textContent = '瘋狂滑動連斬彩色細胞球，無病毒炸彈！';
+    state.feverStartScore = state.score;
+    state.feverHits = 0;
+    el('feverOverlayBar').dataset.battle = 'fever';
+    el('feverSecText').textContent = dur.toFixed(1) + 's';
+    el('feverProgressFill').style.width = '100%';
+    el('feverBarTag').textContent = state.combo >= 3 ? '✦ 連對 ' + state.combo + ' 題！' : '✦ 狂熱噴泉';
+    el('feverBarSub').textContent = '沒有病毒，盡情揮刀！';
     el('btnSkipFever').textContent = '跳過 →';
-    renderer.startFeverStorm();
+    renderer.startFeverStorm(state.combo);
 
     state.subModeInterval = setInterval(() => {
       if (state.paused || state.phase !== 'fever') return;
@@ -838,6 +844,10 @@
       return;
     }
     state.phase = 'draft';
+    el('feverOverlayBar').classList.remove('surge');
+    el('feverResult').textContent = state.feverHits
+      ? '狂熱噴泉　斬開 ' + state.feverHits + ' 顆　+' + (state.score - state.feverStartScore) + ' 分'
+      : '狂熱噴泉完成　秘技已解鎖';
     const picks = shuffle(candidates).slice(0, 3);
     const grid = el('draftCardsGrid');
     grid.innerHTML = '';
@@ -846,11 +856,13 @@
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'draft-option';
+      btn.dataset.skill = sk.id;
       btn.innerHTML = `
-        <span class="draft-icon">${sk.icon}</span>
+        <span class="draft-icon" aria-hidden="true"></span>
         <span class="draft-tag">${sk.tag} · Lv.${nextLv}</span>
         <strong class="draft-name">${sk.name}</strong>
         <span class="draft-desc">${sk.desc}</span>
+        <span class="draft-pick">${nextLv > 1 ? "升級" : "覺醒"}這項秘技</span>
       `;
       btn.addEventListener('click', () => {
         sfx.playAtp();
@@ -862,10 +874,10 @@
           state.hearts = Math.min(state.maxHearts, state.hearts + 1);
         }
         el('draftModal').classList.remove('active');
-        showWaveBanner(`${sk.icon} 覺醒：${sk.name} Lv.${nextLv}`);
         updateHUD();
         state.qIndex += 1;
         enterQuestionWave();
+        showWaveBanner(`${sk.icon} 覺醒：${sk.name} Lv.${nextLv}`);
       });
       grid.appendChild(btn);
     });
@@ -879,8 +891,11 @@
     state.subModeTotal = BOSS_DURATION_SEC;
     el('sliceHintTag').classList.add('hidden');
     el('feverOverlayBar').classList.remove('hidden');
-    el('feverBarTag').textContent = '👑 魔王核突襲';
-    el('feverBarSub').textContent = '快速來回滑動斬破巨型變異魔王核外殼！';
+    el('feverOverlayBar').dataset.battle = 'boss';
+    el('feverSecText').textContent = BOSS_DURATION_SEC.toFixed(1) + 's';
+    el('feverProgressFill').style.width = '100%';
+    el('feverBarTag').textContent = '👑 魔王核降臨';
+    el('feverBarSub').textContent = '來回劃過魔王核，擊碎 8 層護盾！';
     el('btnSkipFever').textContent = '下一題 →';
     renderer.startBossBattle(8);
 
@@ -914,17 +929,11 @@
       <div class="report-stat"><span class="k">技巧積分</span><span class="v">${state.score}</span></div>
     `;
     const mList = el('reportMistakesList');
-    if (!state.mistakes.length) {
-      mList.innerHTML = '<div class="all-clear-note">🎉 零失誤全對通關！你的細胞光刃已經登峰造極！</div>';
-    } else {
-      mList.innerHTML = state.mistakes.slice(0, 3).map((m, i) => `
-        <div class="mistake-item">
-          <div class="mq">錯題 ${i + 1}（第 ${m.qNum} 題）：${escapeHtml(m.question)}</div>
-          <div class="ma">✅ 正確答案：${escapeHtml(m.correctOption)}</div>
-          <div class="me">💡 ${escapeHtml(m.explanation)}</div>
-        </div>
-      `).join('');
-    }
+    mList.innerHTML = state.mistakes.map((m,i) =>
+      '<details class="mistake-item"' + (i===0?' open':'') + '><summary class="mq">第 ' + m.qNum + ' 題　' + escapeHtml(m.question) +
+      '</summary><div class="me">' + escapeHtml(m.original) + '</div><div class="ma">正解　' + escapeHtml(m.correctOption) +
+      '</div><div class="me">' + escapeHtml(m.explanation) + '</div></details>'
+    ).join('') || '<div class="all-clear-note">' + (state.finished ? '全題答對！下一局挑戰更高連斬。' : '目前沒有錯題，繼續保持！') + '</div>';
     el('btnReplayFromReport').classList.toggle('hidden', !showReplay);
   }
 
@@ -943,6 +952,8 @@
 
   function renderDebriefStep() {
     const item = state.retryList[state.retryIndex];
+    el('missionEnd').dataset.stage = item ? 'retry' : 'awards';
+    el('missionEnd').querySelector('.end-card').scrollTop = 0;
     const grid = el('retryOptions');
     const feedback = el('endFeedback');
     const next = el('endNext');
@@ -955,24 +966,19 @@
       const pct = state.totalQ > 0 ? Math.round((state.firstTryCorrect / state.totalQ) * 100) : 0;
       const knowledge = state.firstTryCorrect === state.totalQ ? '全題精通' : pct >= 80 ? '觀念達人' : '微觀見習生';
       const bm = getBladeMeta(state.bladeTier);
-      el('endLabel').textContent = 'BIO LAB  /  雙成就結算戰報';
-      el('endTitle').textContent = `${bm.icon} ${bm.name} · 最高連斬 ×${state.maxSlashBurst}`;
+      const perfect = state.firstTryCorrect === state.totalQ;
+      el('endLabel').textContent = '✦　細胞流光斬　／　本局勳章　✦';
+      el('endTitle').textContent = perfect ? '全題精通，完美通關！' : state.recovered ? '重斬成功，找回 ' + state.recovered + ' 題！' : '挑戰完成，收下你的勳章！';
       feedback.innerHTML = `
         <div class="medals-grid">
-          <div class="medal-box">
-            <div>📘 生物知識勳章</div>
-            <strong>${knowledge}</strong>
-            <span>首答 ${state.firstTryCorrect} / ${state.totalQ} 題（${pct}%）</span>
-          </div>
-          <div class="medal-box">
-            <div>⚔️ 酵素刀法勳章</div>
-            <strong>${bm.name}</strong>
-            <span>魔王核擊破 ${state.bossKills} 次 · 積分 ${state.score}</span>
-          </div>
+          <div class="medal-box">生物知識<strong>${knowledge}</strong><span>首答 ${state.firstTryCorrect} / ${state.totalQ} 題 · ${pct}%</span></div>
+          <div class="medal-box">酵素刀法<strong>${bm.name}</strong><span>光刃 Lv.${state.bladeTier} · 最高連斬 ×${state.maxSlashBurst}</span></div>
         </div>
-        <p>${state.retryList.length ? `錯題重斬答對 ${state.recovered} / ${state.retryList.length} 題（不影響首答正式分數）。` : '首答全對，無需錯題重斬！'}</p>
+        <div>技巧積分 <b>${state.score}</b>　魔王擊破 <b>${state.bossKills}</b> 次　用時 ${formatDuration(state.endMs)}</div>
+        <div class="goal">下局目標　${perfect ? '保持全對，挑戰 ' + (state.maxSlashBurst+1) + ' 連斬' : '首答答對 ' + (state.firstTryCorrect+1) + ' 題，比這次多一題'}</div>
+        ${state.retryList.length ? '重斬答對 ' + state.recovered + ' / ' + state.retryList.length + ' 題，不影響首答成績。' : ''}
       `;
-      next.textContent = '前往成績結算 →';
+      next.textContent = '查看成績與再挑戰選項 →';
       next.classList.remove('hidden');
       next.onclick = () => {
         el('missionEnd').classList.remove('active');
@@ -982,7 +988,7 @@
     }
 
     const q = shuffleQuestionOptions(state.questions[item.qNum - 1]);
-    el('endLabel').textContent = `錯題重斬覆盤 ${state.retryIndex + 1} / ${state.retryList.length} · 不扣首答分數`;
+    el('endLabel').textContent = `重斬 ${state.retryIndex + 1} / ${state.retryList.length}　·　原第 ${item.qNum} 題　·　不影響首答成績`;
     el('endTitle').textContent = q.question;
     let answered = false;
     q.options.forEach((opt, i) => {
@@ -998,7 +1004,9 @@
         const ok = i === q.answer;
         if (ok) { state.recovered += 1; sfx.playCorrect(2); }
         else btn.classList.add('is-wrong');
-        feedback.textContent = (ok ? '答對了！' : `正解是 ${LABELS[q.answer]}「${q.options[q.answer]}」。`) + ' ' + q.explanation;
+        feedback.innerHTML = '<div class="recap"><strong>' + (ok ? '重斬成功！' : '再看一次關鍵觀念') +
+          '</strong>　' + escapeHtml(item.original) + '<div>正解　' + escapeHtml(q.options[q.answer]) +
+          '</div>' + escapeHtml(q.explanation) + '</div>';
         next.textContent = state.retryIndex + 1 === state.retryList.length ? '查看雙成就 →' : '下一題 →';
         next.classList.remove('hidden');
         next.focus();
@@ -1082,7 +1090,10 @@
     updateHUD();
   }
 
+  // An explicit custom choice survives matching a preset, even mid-edit.
+  let customMode = false;
   function applyCountSelection(val, customInputEl) {
+    customMode = val === 'custom';
     if (val === 'custom') {
       customInputEl?.classList.remove('hidden');
       targetQCount = clampCount(customInputEl ? customInputEl.value : 10);
@@ -1095,7 +1106,7 @@
 
   function syncCountControlsUI() {
     const presets = ['5', '8', '10', '12', '15', '20', '25'];
-    const isPreset = presets.includes(String(targetQCount));
+    const isPreset = !customMode && presets.includes(String(targetQCount));
     [['qCountSelect', 'customQCountInput'], ['briefingQCountSelect', 'briefingCustomQCount']].forEach(([selId, inpId]) => {
       const sel = el(selId);
       const inp = el(inpId);
@@ -1151,7 +1162,16 @@
       currentUnitTitle = found ? found.label : cleanTitle(currentUnitFile);
     });
     el('briefingQCountSelect').addEventListener('change', (e) => applyCountSelection(e.target.value, el('briefingCustomQCount')));
-    el('briefingCustomQCount').addEventListener('input', (e) => { targetQCount = clampCount(e.target.value); syncCountControlsUI(); });
+    el('briefingCustomQCount').addEventListener('input', (e) => {
+      if (isLockedDispatch) return;
+      targetQCount = clampCount(e.target.value);
+      el('customQCountInput').value = String(targetQCount);
+      if (!state.started) {
+        el('qProgressBadge').textContent = '🎯 第 1 / ' + targetQCount + ' 題';
+        el('qNumberBadge').textContent = '第 1 / ' + targetQCount + ' 題';
+      }
+    });
+    el('briefingCustomQCount').addEventListener('blur', () => syncCountControlsUI());
 
     el('unitSelect').addEventListener('change', (e) => {
       if (isLockedDispatch) return;
@@ -1254,6 +1274,9 @@
       onFeverSlice: (multi) => {
         sfx.playFeverOrb(multi);
         state.score += 35 + (multi >= 2 ? multi * 10 : 0);
+        state.feverHits++;
+        el('feverBarSub').textContent = '斬開 ' + state.feverHits + ' 顆　+' + (state.score - state.feverStartScore) + ' 分';
+        el('feverOverlayBar').classList.toggle('surge', multi >= 3);
         state.slashStreak += 1;
         state.maxSlashBurst = Math.max(state.maxSlashBurst, state.slashStreak);
         updateHUD();
@@ -1263,10 +1286,13 @@
         state.score += 25;
         state.slashStreak += 1;
         state.maxSlashBurst = Math.max(state.maxSlashBurst, state.slashStreak);
-        el('feverBarSub').textContent = `魔王核外殼 HP ${hp} / ${maxHp} — 繼續連斬！`;
+        el('feverBarSub').textContent = hp <= 2 ? '最後衝刺！還差 ' + hp + ' 斬' : '已擊碎 ' + (maxHp - hp) + ' / ' + maxHp + '　繼續來回劃！';
         updateHUD();
       },
       onBossDefeated: () => {
+        el('feverOverlayBar').dataset.battle = 'won';
+        el('feverBarTag').textContent = '★ 挑戰成功';
+        el('feverBarSub').textContent = '護盾全破！魔王核已擊敗';
         sfx.playBossClear();
         state.score += 300;
         state.bossKills += 1;

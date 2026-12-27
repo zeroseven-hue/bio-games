@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>細胞流光斬：微觀酵素狂熱</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⚔️</text></svg>" />
-  <link rel="stylesheet" href="style.css?v=blade3" />
+  <link rel="stylesheet" href="style.css?v=medals8" />
   <script>window.BGS_THEME = 'warm';</script>
 </head>
 <body class="blade-body">
@@ -171,27 +171,27 @@
       <div class="briefing-hero">
         <img src="art/blade-emblem.svg" alt="細胞流光斬徽章" class="briefing-emblem" width="88" height="88" />
         <div>
-          <div class="modal-eyebrow">BIO LAB  /  01  •  OPTICAL BLADE ARENA</div>
+          <div class="modal-eyebrow">BIO LAB　/　顯微戰場</div>
           <h2 id="briefingTitle" class="modal-title">細胞流光斬：<span>微觀酵素狂熱</span></h2>
-          <p class="modal-sub">揮動光刃斬開正確胞器細胞！連對進化五段神刀、引爆狂熱噴泉與巨型魔王細胞核。</p>
+          <p class="modal-sub">第一個挑戰：連續答對 2 題，讓初階光刃進化！</p>
         </div>
       </div>
 
       <div class="guide-steps">
         <div class="guide-step">
           <div class="step-num">1</div>
-          <h3>讀題鎖定胞器</h3>
-          <p>四種發光細胞各帶不同胞器構造，對照下方完整標本卡鎖定答案。</p>
+          <h3>讀題找答案</h3>
+          <p>看下方四張標本卡，記住答案的字母和顏色。</p>
         </div>
         <div class="guide-step">
           <div class="step-num">2</div>
-          <h3>滑動揮刀閃病毒</h3>
-          <p>手指劃過畫布斬開正解（或點下方標本卡發動<strong>居合追光斬</strong>），避開帶刺病毒。</p>
+          <h3>揮刀避開病毒</h3>
+          <p>劃過目標細胞，或直接點選標本卡。小心帶刺病毒！</p>
         </div>
         <div class="guide-step">
           <div class="step-num">3</div>
-          <h3>進化神刀戰魔王</h3>
-          <p>連對解鎖 5 段酵素光劍、狂熱噴泉、酵素秘技三選一與第 5 題魔王核！</p>
+          <h3>連斬挑戰魔王</h3>
+          <p>連續答對讓光刃進化。第 5 題，準備迎戰魔王核！</p>
         </div>
       </div>
 
@@ -260,9 +260,9 @@
   <!-- 3. Roguelike 酵素秘技三選一彈窗 -->
   <div id="draftModal" class="blade-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="draftTitle">
     <div class="blade-modal-card draft-card">
-      <div class="modal-eyebrow">ENZYME OVERDRIVE  •  SKILL DRAFT</div>
-      <h2 id="draftTitle" class="modal-title">⚡ 覺醒一項<span>酵素秘技</span></h2>
-      <p class="modal-sub">選擇強化光刃或提升容錯率，迎戰更高速度的細胞波次！</p>
+      <div class="modal-eyebrow"><span id="feverResult"></span></div>
+      <h2 id="draftTitle" class="modal-title">選擇你的<span>酵素秘技</span></h2>
+      <p class="modal-sub">選一張卡，立即強化光刃或補充能力！</p>
       <div class="draft-cards-grid" id="draftCardsGrid"></div>
     </div>
   </div>
@@ -273,7 +273,7 @@
       <div class="modal-eyebrow" id="endLabel">BIO LAB  /  錯題重斬覆盤</div>
       <h2 id="endTitle" class="end-title" tabindex="-1">準備覆盤錯題</h2>
       <div class="options-grid retry-grid" id="retryOptions"></div>
-      <div class="end-feedback" id="endFeedback"></div>
+      <div class="end-feedback" id="endFeedback" aria-live="polite"></div>
       <button type="button" id="endNext" class="btn-blade btn-blade-primary hidden">下一題 →</button>
     </div>
   </div>
@@ -290,7 +290,7 @@
       </div>
       <div class="report-stats-grid" id="reportStatsGrid"></div>
       <div class="report-mistakes-wrap">
-        <h3>🔍 Top 3 重點錯題解析</h3>
+        <h3>錯題解析 · 點題目展開或收合</h3>
         <div id="reportMistakesList" class="report-mistakes-list"></div>
       </div>
       <div class="modal-actions-row">
@@ -312,8 +312,8 @@
   <!-- 大廳一標準身分登入 / 教師預覽 / 三階段結算中介外殼 -->
   <script src="../score-submit-modal.js?v=20261225_v1"></script>
   <!-- 60fps 軟組織胞器渲染與光刃物理引擎 -->
-  <script src="renderer.js?v=blade3"></script>
+  <script src="renderer.js?v=medals8"></script>
   <!-- 共用題庫與遊戲主流程引擎 -->
-  <script src="game.js?v=blade3"></script>
+  <script src="game.js?v=medals8"></script>
 </body>
 </html>

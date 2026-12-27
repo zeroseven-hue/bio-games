@@ -1352,3 +1352,118 @@ body.has-preview-banner .app-shell {
     animation-duration: 0.01ms !important;
   }
 }
+
+/* 顯微戰場 */
+body.blade-body {background:radial-gradient(ellipse at top,#164563,#071b35 74%)}
+.hud-header,.question-deck,.specimen-dock {background:#f3fbff;border-color:#95d8e5;box-shadow:0 4px 14px #00112955}
+.brand-title,.question-text {color:#092949}
+.question-deck {border-left:6px solid #26d6c3}
+.arena-card {background:#073451;border-color:#47d6df;box-shadow:0 0 18px #14c6db33;padding:3px}
+.slice-hint-tag {background:#032137ed;color:#d9faff;border:1px solid #69dcdf75}
+.specimen-btn {box-shadow:inset 0 -4px #07224112}
+.specimen-btn:is(.is-correct,.is-wrong){opacity:1}
+.specimen-btn.is-correct .opt-letter {background:#047857}
+.specimen-btn.is-wrong .opt-letter {background:#be123c}
+.specimen-btn.is-correct .opt-letter:after {content:"✓"}
+.specimen-btn.is-wrong .opt-letter:after {content:"×"}
+#briefingModal {background:#02162add}
+#briefingModal .briefing-card {width:min(94vw,780px);padding:0 18px 18px;background:#edf9ff;border:1px solid #72dce7;box-shadow:0 22px 70px #0007}
+.briefing-card .briefing-hero {margin:0 -18px 14px;padding:28px 12%;justify-content:center;text-align:center;background:linear-gradient(#00163122,#00163177),url(art/cytoplasm.webp) center/100% 100%;text-shadow:0 2px 5px #00142b}
+.briefing-card .briefing-emblem {display:none}
+.briefing-card .modal-title {color:white;font-size:clamp(24px,3.3vw,40px);font-style:italic}
+.briefing-card .modal-title span {color:#70ffdc;display:inline-block}
+.briefing-card .modal-eyebrow {color:#98f9ff;letter-spacing:.24em;margin-bottom:8px}
+.briefing-card .modal-sub {color:#fff;font-weight:700;margin-top:10px}
+.briefing-card .guide-step,.briefing-card .briefing-setup {background:white;border:1px solid #bddfe9}
+.briefing-card .step-num {background:#086b86;margin-right:6px}
+.briefing-card .guide-step h3 {display:inline;color:#093b57}
+.briefing-card .guide-step p {color:#315069;font-size:14px}
+.briefing-card :is(.setup-title,.setup-field span,.speed-label){color:#125073}
+.briefing-card :is(.blade-select,.speed-group){background:#f1faff;border-color:#93cbdc;color:#093b57}
+.briefing-card .seg-btn.active {background:#096681;color:white}
+#btnLaunchGame {background:linear-gradient(#ffbd48,#ff9123);color:#402000;box-shadow:0 4px #b64a0b,0 6px 12px #ae510325;min-width:48%;font-size:18px}
+@media(prefers-reduced-motion:no-preference){
+  .specimen-btn.is-correct {animation:confirmSlice .48s ease-out}
+  .specimen-btn.is-wrong {animation:missSlice .3s ease-out}
+  @keyframes confirmSlice {40%{transform:translateY(-4px);box-shadow:0 0 0 4px #34d39988}}
+  @keyframes missSlice {25%,75%{transform:translateX(-3px)}50%{transform:translateX(3px)}}
+}
+@media(max-width:600px),(max-height:680px){
+  .briefing-card .briefing-hero {padding:15px 8%}
+}
+
+.fever-overlay-bar[data-battle] {background:#211031f5;border-color:#d493fa;color:white}
+[data-battle] .fever-tag {background:linear-gradient(115deg,#8228c4,#bc1763)}
+[data-battle] .fever-sub,[data-battle] .fever-sec {color:#fff1bd}
+[data-battle] .fever-progress-fill {background:linear-gradient(90deg,#ff3377,#ffd260)}
+[data-battle="won"] .fever-tag {background:#ffda70;color:#271033}
+[data-battle="won"] :is(.fever-progress-wrap,.fever-sec) {display:none}
+@media(max-width:640px){[data-battle] .fever-sub {display:none}}
+
+/* 狂熱噴泉與秘技 */
+#briefingCustomQCount {flex:0 0 78px}
+[data-battle="fever"] {background:linear-gradient(100deg,#491344,#301436);border-color:#ffb354}
+[data-battle="fever"] .fever-tag {background:linear-gradient(110deg,#ffe991,#ff9e44);color:#471535}
+[data-battle="fever"].surge {box-shadow:0 0 18px #ffca56}
+#draftModal {background:#02132adc}
+#draftModal .draft-card {width:min(94vw,850px);background:radial-gradient(ellipse at top,#393365,#101732 70%);border:1px solid #c5a266;box-shadow:0 18px 70px #0008;color:white}
+.draft-card .modal-eyebrow {display:flex;justify-content:center;align-items:center;gap:8px;color:#ffda86;font-size:15px;letter-spacing:.04em}
+.draft-card .modal-eyebrow:before,.draft-icon {content:"";background:url(art/skills.webp) no-repeat;background-size:300% 200%}
+.draft-card .modal-eyebrow:before {width:48px;height:48px;background-position:100% 100%}
+.draft-card .modal-title {color:#fff;font-size:clamp(23px,3vw,32px)}
+.draft-card .modal-title span {color:#ffdb84}
+.draft-card .modal-sub {color:#dee7ff}
+.draft-option[data-skill=cryo] {--accent:#81edff;--pos:0 0}
+.draft-option[data-skill=wide] {--accent:#90caff;--pos:50% 0}
+.draft-option[data-skill=shield] {--accent:#63f3af;--pos:100% 0}
+.draft-option[data-skill=atp] {--accent:#ffd264;--pos:0 100%}
+.draft-option[data-skill=fever] {--accent:#ff978a;--pos:50% 100%}
+#draftModal .draft-option {background:radial-gradient(circle at 50% 16%,#ffffff21,transparent 45%),#111f3b;border:1px solid var(--accent);box-shadow:inset 0 0 18px #ffffff0d;gap:9px;text-align:center}
+.draft-icon {background-position:var(--pos);width:clamp(82px,14vh,122px);aspect-ratio:1;filter:drop-shadow(0 4px 9px #0006)}
+.draft-tag {color:var(--accent);background:#060e23;font-size:13px}
+.draft-name {color:white;font-size:19px}
+.draft-desc {font-size:15px;color:#deebff;text-align:left;line-height:1.55}
+.draft-pick {margin-top:auto;background:var(--accent);color:#09172e;border-radius:10px;width:100%;padding:10px 4px;font-weight:900;font-size:15px}
+#draftModal .draft-option:is(:focus-visible,:hover) {outline:2px solid var(--accent);outline-offset:2px;box-shadow:inset 0 0 24px #fff2}
+@media(prefers-reduced-motion:no-preference){
+ #draftModal.active .draft-option {animation:drawSkill .34s ease-out backwards}
+ #draftModal.active .draft-option:nth-child(2){animation-delay:.07s}
+ #draftModal.active .draft-option:nth-child(3){animation-delay:.14s}
+ @keyframes drawSkill {from {opacity:0;transform:translateY(20px) perspective(600px) rotateY(35deg)}}
+}
+@media(max-width:720px){
+ #draftModal .draft-option {display:grid;grid-template-columns:66px 1fr;text-align:left;padding:10px;gap:4px 10px}
+ .draft-icon {width:66px;grid-row:1/4}
+ .draft-pick {display:none}
+ .draft-tag {width:max-content}
+ .draft-desc {font-size:14px}
+ .draft-card .draft-cards-grid {grid-template-columns:1fr}
+}
+
+#missionEnd,#reportModal {background:#04142be0}
+#missionEnd .end-card,#reportModal .report-card {width:min(94vw,750px);border:1px solid #84dce7;background:#f1fbff;color:#09294a;box-shadow:0 22px 72px #0007;overflow-wrap:anywhere}
+#missionEnd .modal-eyebrow,#reportModal .modal-eyebrow {color:#03647a}
+#missionEnd .retry-grid:empty,#endFeedback:empty {display:none}
+#missionEnd .opt-btn {min-height:54px;background:#fff;border:2px solid #9ecada;color:#112d49;opacity:1}
+#missionEnd .opt-letter {background:#145a85}
+.recap,.goal {padding:12px;border-radius:12px;background:#dcfaf1;color:#064d45}
+.recap div {font-weight:850;margin:5px 0}
+#endNext,#btnReplayFromReport {background:linear-gradient(#ffe28c,#ffad34);color:#39210b;min-height:46px;box-shadow:0 3px #af560b}
+#missionEnd[data-stage=awards] .end-card {background:radial-gradient(ellipse at top,#304671,#0b1633 78%);border-color:#ffda82;text-align:center;color:white}
+#missionEnd[data-stage=awards] #endLabel {color:#ffdc8e;margin-bottom:10px}
+[data-stage=awards] .end-title {font-size:clamp(22px,3vw,32px)}
+[data-stage=awards] .end-feedback {color:#d9eeff}
+.medals-grid .medal-box {background:linear-gradient(#263956,#101f38);border:1px solid #7ed7fa;color:#9eeaff;font-weight:800}
+.medals-grid .medal-box:first-child {border-color:#ffd880;color:#ffde9a}
+.medals-grid strong {color:white;font-size:clamp(17px,2vw,24px)}
+.medals-grid span {color:#d9eafe;font-size:14px}
+.medal-box:before {content:"";display:block;width:clamp(76px,16vh,140px);max-width:100%;aspect-ratio:1;margin:0 auto 6px;background:url(art/skills.webp) 50% 0/300% 200%;filter:drop-shadow(0 0 10px #4cdfff60)}
+.medal-box:first-child:before {background-position:100% 100%;filter:drop-shadow(0 0 10px #fbd25366)}
+.goal {margin:12px 0 6px;background:#123c52;color:#80ffe1;font-size:16px;font-weight:800}
+#reportModal .mistake-item {background:white;border-color:#acd8df;border-left-color:#097988;font-size:15px;line-height:1.55}
+.mistake-item summary {cursor:pointer;padding:5px}
+@media(prefers-reduced-motion:no-preference){
+ .medal-box:before {animation:claimMedal .52s ease-out backwards}
+ .medal-box:last-child:before {animation-delay:.16s}
+ @keyframes claimMedal {from{opacity:0;transform:scale(.45) rotate(-16deg)}70%{transform:scale(1.1)}}
+}

@@ -37,6 +37,11 @@
     { id: 'float', name: '微流懸浮陣' }
   ];
 
+  const SPRITES = [
+    [20, 9, 470], [531, 8, 472], [1044, 9, 470],
+    [17, 519, 472], [505, 494, 490], [1019, 490, 510]
+  ];
+
   function clamp(v, lo, hi) {
     return Math.max(lo, Math.min(hi, v));
   }
@@ -65,10 +70,12 @@
       this.W = DEFAULT_W;
       this.H = DEFAULT_H;
 
+      this.atlas = new Image();
+      this.atlas.src = 'art/organelles.webp';
       this.bgImg = new Image();
       this.bgReady = false;
       this.bgImg.onload = () => { this.bgReady = true; };
-      this.bgImg.src = 'art/petri-stage-bg.svg?v=blade3';
+      this.bgImg.src = 'art/cytoplasm.webp';
 
       this.rafId = null;
       this.lastTime = 0;
@@ -229,6 +236,7 @@
     }
 
     clearRound() {
+      this.victory = null;
       this.pendingSpawns = [];
       this.entities = [];
       this.boss = null;
@@ -394,12 +402,12 @@
       return pattern;
     }
 
-    startFeverStorm() {
+    startFeverStorm(combo) {
       this.clearRound();
       this.mode = 'fever';
       this.feverSpawnAccum = 0.05;
       this._addRing(this.W / 2, this.H / 2, '#ea580c', Math.min(this.W, this.H) * 0.9, 0.52);
-      this._addFloatText(this.W / 2, this.H * 0.36, '🔥 FEVER 狂熱噴泉！瘋狂連斬！', '#ea580c', 26);
+      this._addFloatText(this.W / 2, this.H * 0.36, combo >= 3 ? '連對 ' + combo + ' 題！狂熱噴泉' : '狂熱噴泉！', '#a13c00', 28);
     }
 
     startBossBattle(maxHp = 8) {
@@ -422,25 +430,14 @@
       };
       this.bossHitCooldown = 0;
       this._addRing(this.W / 2, this.H * 0.55, '#dc2626', br * 2.5, 0.5);
-      this._addFloatText(this.W / 2, this.H * 0.25, '👑 變異魔王核降臨！快滑動連斬破殼！', '#be123c', 22);
+      this.boss.arrival = this.reducedMotion ? 0 : .65;
     }
 
     triggerGuidedSlash(optIdx) {
       if (this.paused || this.mode !== 'wave') return false;
       const target = this.entities.find((e) => e.kind === 'cell' && e.optIdx === optIdx && !e.sliced);
       if (!target) return false;
-      const span = target.r * 2.7;
-      const x1 = target.x - span;
-      const y1 = target.y + span * 0.55;
-      const x2 = target.x + span;
-      const y2 = target.y - span * 0.55;
-      this.slashBeams.push({
-        x1, y1, x2, y2,
-        color: target.theme.rim,
-        life: 0.28,
-        maxLife: 0.28
-      });
-      this._executeSlice(target, Math.atan2(y2 - y1, x2 - x1), true);
+      this._executeSlice(target, Math.atan2(-0.55, 1), true);
       return true;
     }
 
@@ -508,7 +505,7 @@
       this.callbacks.onBossHit?.(b.hp, b.maxHp);
 
       if (b.hp <= 0) {
-        this.hitStopTimer = 0.075;
+        this.hitStopTimer = this.reducedMotion ? 0 : .045;
         this.shakeTimer = 0.36;
         this.shakePower = 10;
         this._addParticles(b.x, b.y, '#f59e0b', 36);
@@ -516,7 +513,7 @@
         this._addParticles(b.x, b.y, '#e11d48', 26);
         this._addRing(b.x, b.y, '#f59e0b', b.r * 2.8, 0.55);
         this._addRing(b.x, b.y, '#ea580c', b.r * 2.1, 0.42);
-        this._addFloatText(b.x, b.y - 18, '💥 魔王核擊破 +300！', '#ea580c', 28);
+        this.victory = { x:b.x, y:b.y, r:b.r, angle:ang, start:performance.now(), hits:b.maxHp };
         this.boss = null;
         this.callbacks.onBossDefeated?.();
       }
@@ -563,6 +560,10 @@
       }
 
       this.hitStopTimer = this.reducedMotion ? 0 : 0.055;
+      if (ent.isCorrect && !this.reducedMotion) {
+        this.shakeTimer = 0.11;
+        this.shakePower = 8;
+      }
       this.slashBeams.push({
         x1: ent.x - Math.cos(cutAngle) * ent.r * 2.5,
         y1: ent.y - Math.sin(cutAngle) * ent.r * 2.5,
@@ -603,8 +604,10 @@
         this.halves.push({
           x: ent.x + Math.cos(perp) * dir * 4,
           y: ent.y + Math.sin(perp) * dir * 4,
-          vx: ent.vx * 0.25 + Math.cos(perp) * dir * (105 + Math.random() * 45),
-          vy: -110 - Math.random() * 35,
+          vx: ent.vx * 0.25 + Math.cos(perp) * dir * 174,
+          vy: -65 + Math.sin(perp) * dir * 174,
+          sprite: ent.optIdx || 0,
+          orientation: ent.angle - cutAngle,
           r: ent.r,
           theme: ent.theme,
           cutAngle,
@@ -773,6 +776,7 @@
 
       if (this.boss) {
         const b = this.boss;
+        b.arrival = Math.max(0, b.arrival - rawDt);
         b.pulse += rawDt * 4.2;
         b.recoilX *= 0.84;
         b.recoilY *= 0.84;
@@ -843,9 +847,11 @@
         ctx.translate((Math.random() - 0.5) * mag * 2, (Math.random() - 0.5) * mag * 2);
       }
 
-      // 明視野玻璃培養皿背景
+      // 微觀細胞背景
       if (this.bgReady) {
         ctx.drawImage(this.bgImg, 0, 0, W, H);
+        ctx.fillStyle = "rgba(0, 17, 44, .28)";
+        ctx.fillRect(0, 0, W, H);
       } else {
         const grad = ctx.createRadialGradient(W / 2, H * 0.48, 20, W / 2, H / 2, W * 0.6);
         grad.addColorStop(0, '#fffdf8');
@@ -857,7 +863,7 @@
 
       // 暖陽孢子微塵
       for (const b of this.bokeh) {
-        ctx.fillStyle = `hsla(${b.hue}, 78%, 46%, ${b.alpha})`;
+        ctx.fillStyle = `hsla(${b.hue}, 85%, 78%, ${b.alpha})`;
         ctx.beginPath();
         ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
         ctx.fill();
@@ -872,6 +878,7 @@
         ctx.strokeRect(3, 3, W - 6, H - 6);
       }
 
+      if (this.mode === 'fever') this._drawFountain();
       // 玻璃皿染色水漬
       for (const s of this.splats) {
         ctx.save();
@@ -916,10 +923,21 @@
         ctx.closePath();
         ctx.fill();
         ctx.lineWidth = 3;
-        ctx.strokeStyle = h.theme.deep;
+        ctx.strokeStyle = h.theme.juice;
         ctx.stroke();
-        ctx.fillStyle = 'rgba(255,255,255,0.78)';
-        ctx.fillRect(-h.r * 0.85, -1.5, h.r * 1.7, 3);
+        ctx.save();
+        ctx.clip();
+        ctx.rotate(h.orientation);
+        this._sprite(h.sprite, h.r);
+        ctx.restore();
+        ctx.shadowColor = h.theme.juice;
+        ctx.shadowBlur = 9;
+        ctx.fillStyle = h.theme.juice;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, h.r, h.r * .16, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(-h.r * .92, -1.5, h.r * 1.84, 3);
         ctx.restore();
       }
 
@@ -937,19 +955,34 @@
       for (const sb of this.slashBeams) {
         ctx.save();
         const t = sb.life / sb.maxLife;
+        const dx = sb.x2 - sb.x1, dy = sb.y2 - sb.y1;
+        const reach = Math.hypot(dx, dy) * (.68 - .21 * t);
+        ctx.translate(sb.x1 + dx / 2, sb.y1 + dy / 2);
+        ctx.rotate(Math.atan2(dy, dx));
         ctx.globalAlpha = t;
-        ctx.lineCap = 'round';
-        ctx.strokeStyle = sb.color;
-        ctx.lineWidth = 14 * t;
         ctx.shadowColor = sb.color;
-        ctx.shadowBlur = 14;
-        ctx.beginPath();
-        ctx.moveTo(sb.x1, sb.y1);
-        ctx.lineTo(sb.x2, sb.y2);
-        ctx.stroke();
-        ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = 4.5 * t;
-        ctx.stroke();
+        ctx.shadowBlur = 12;
+        for (const width of [14, 5]) {
+          ctx.fillStyle = width === 5 ? '#fff' : sb.color;
+          ctx.beginPath();
+          ctx.moveTo(-reach, 0);
+          ctx.quadraticCurveTo(0, -width * t, reach, 0);
+          ctx.quadraticCurveTo(0, width * t, -reach, 0);
+          ctx.fill();
+        }
+        if (!this.reducedMotion) {
+          ctx.shadowBlur = 0;
+          for (let i = 0; i < 14; i++) {
+            ctx.rotate(2.4);
+            const d = (1.15 - t) * (46 + i * 6);
+            ctx.fillStyle = i % 2 ? '#fffad2' : sb.color;
+            ctx.beginPath();
+            ctx.moveTo(d, -2.8 * t);
+            ctx.lineTo(d + t * (14 + i), 0);
+            ctx.lineTo(d, 2.8 * t);
+            ctx.fill();
+          }
+        }
         ctx.restore();
       }
 
@@ -975,6 +1008,17 @@
       }
 
       ctx.restore();
+      if (this.victory) this._drawVictory(now);
+    }
+
+    // Source rectangles in the original 1536 × 1024 atlas.
+    _sprite(index, radius) {
+      if (!this.atlas.naturalWidth) return false;
+      const [x, y, size] = SPRITES[index];
+      const k = this.atlas.naturalWidth / 1536;
+      this.ctx.drawImage(this.atlas, x*k, y*k, size*k, size*k,
+        -radius, -radius, radius*2, radius*2);
+      return true;
     }
 
     _drawEntity(ent) {
@@ -983,6 +1027,15 @@
       if (ent.kind === 'bomb') {
         ctx.save();
         ctx.translate(ent.x, ent.y);
+        if (this.atlas.naturalWidth) {
+          const sway = this.reducedMotion ? 0 : Math.sin(ent.wobblePhase);
+          ctx.rotate(.13 * sway);
+          ctx.shadowColor = '#ff294f';
+          ctx.shadowBlur = 10;
+          this._sprite(4, ent.r * (1.32 + sway * .045));
+          ctx.restore();
+          return;
+        }
         ctx.rotate(ent.angle);
         const pulse = 1 + Math.sin(ent.wobblePhase * 2) * 0.08;
         ctx.scale(pulse, pulse);
@@ -1028,7 +1081,7 @@
         const isAtp = ent.kind === 'atp';
         ctx.save();
         ctx.translate(ent.x, ent.y);
-        ctx.shadowColor = 'rgba(28, 25, 23, 0.24)';
+        ctx.shadowColor = isAtp ? '#ffc642' : '#5bffff';
         ctx.shadowBlur = 12;
         ctx.shadowOffsetY = 4;
         const g = ctx.createRadialGradient(-5, -5, 2, 0, 0, ent.r);
@@ -1058,40 +1111,23 @@
         return;
       }
 
-      // 高飽和寶石軟組織細胞（投影在明視野玻璃上）
+      // 發光細胞膜
       const wobble = this.reducedMotion ? 0 : Math.sin(ent.wobblePhase) * 0.055;
       ctx.save();
       ctx.translate(ent.x, ent.y);
       ctx.rotate(ent.angle);
       ctx.scale(1 - wobble, 1 + wobble);
-      ctx.shadowColor = 'rgba(28, 25, 23, 0.24)';
+      ctx.shadowColor = ent.theme.juice;
       ctx.shadowBlur = 14;
       ctx.shadowOffsetY = 6;
 
-      const grad = ctx.createRadialGradient(-ent.r * 0.3, -ent.r * 0.32, ent.r * 0.08, 0, 0, ent.r);
-      grad.addColorStop(0, ent.theme.juice);
-      grad.addColorStop(0.54, ent.theme.core);
-      grad.addColorStop(1, ent.theme.deep);
-      ctx.fillStyle = grad;
-      ctx.beginPath();
-      ctx.arc(0, 0, ent.r, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.shadowBlur = 0;
-      ctx.shadowOffsetY = 0;
-      ctx.strokeStyle = 'rgba(255,255,255,0.68)';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(0, 0, ent.r * 0.84, 0, Math.PI * 2);
-      ctx.stroke();
-
-      this._drawOrganelleIcon(ent.optIdx || 0, ent.r);
-
-      // 玻璃高光
-      ctx.fillStyle = 'rgba(255,255,255,0.58)';
-      ctx.beginPath();
-      ctx.ellipse(-ent.r * 0.32, -ent.r * 0.36, ent.r * 0.24, ent.r * 0.11, -0.58, 0, Math.PI * 2);
-      ctx.fill();
+      if (!this._sprite(ent.optIdx || 0, ent.r)) {
+        ctx.fillStyle = ent.theme.core;
+        ctx.beginPath();
+        ctx.arc(0, 0, ent.r, 0, Math.PI * 2);
+        ctx.fill();
+        this._drawOrganelleIcon(ent.optIdx || 0, ent.r);
+      }
       ctx.restore();
 
       // 差異關鍵字膠囊標籤（水平不旋轉，永遠清晰在培養皿內）
@@ -1178,42 +1214,154 @@
       ctx.restore();
     }
 
+    _drawFountain() {
+      const ctx = this.ctx, w = this.W, h = this.H;
+      ctx.save();
+      const light = ctx.createLinearGradient(0,h,0,0);
+      light.addColorStop(0,'#ff9925bd');
+      light.addColorStop(.24,'#f321813d');
+      light.addColorStop(1,'#3711584d');
+      ctx.fillStyle = light;
+      ctx.fillRect(0,0,w,h);
+      ctx.globalCompositeOperation = 'lighter';
+      const time = this.reducedMotion ? 0 : this.elapsed;
+      for (let i=0; i<38; i++) {
+        const u = (i*.618 + time*(.26 + i%4*.06)) % 1;
+        const x = w*((i*.38197)%1) + 25*Math.sin(i+u*4);
+        const y = h*(1-u);
+        ctx.globalAlpha = .75*(1-u);
+        ctx.fillStyle = i%2 ? '#ffbc42' : '#ff89c3';
+        ctx.fillRect(x,y,2,4+16*(1-u));
+        ctx.fillRect(x-3,y+2,8,1.5);
+      }
+      for (const orb of this.entities) {
+        if (orb.kind !== 'feverOrb' || orb.sliced || orb.vy >= -40) continue;
+        const length = Math.min(h*.33,-orb.vy*.27);
+        const trail = ctx.createLinearGradient(0,orb.y,0,orb.y+length);
+        trail.addColorStop(0,orb.theme.juice);
+        trail.addColorStop(1,'transparent');
+        ctx.fillStyle = trail;
+        ctx.globalAlpha = .65;
+        ctx.beginPath();
+        ctx.moveTo(orb.x-orb.r*.72,orb.y);
+        ctx.lineTo(orb.x-orb.vx*.18,orb.y+length);
+        ctx.lineTo(orb.x+orb.r*.72,orb.y);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    _drawVictory(now) {
+      const v = this.victory, ctx = this.ctx;
+      const t = this.reducedMotion ? .52 : clamp((now - v.start) / 720, 0, 1);
+      ctx.save();
+      ctx.translate(v.x, v.y);
+      // Eight wedges carry the original armour away from the final cut.
+      if (!this.reducedMotion && t < .65) {
+        const r = v.r * 1.25;
+        ctx.globalAlpha = Math.min(1, (.65 - t) * 2.5);
+        for (let i = 0; i < 8; i++) {
+          const a = v.angle + i * Math.PI / 4;
+          const d = r * t * (3 + i % 3);
+          ctx.save();
+          ctx.translate(Math.cos(a+.39)*d, Math.sin(a+.39)*d + t*t*80);
+          ctx.rotate((i%2 ? 1 : -1) * t);
+          ctx.beginPath();
+          ctx.moveTo(0,0);
+          ctx.arc(0,0,r*1.5,a,a+.785);
+          ctx.closePath();
+          ctx.clip();
+          this._sprite(5,r);
+          ctx.restore();
+        }
+      }
+      ctx.restore();
+      if (t < .07) return;
+      ctx.save();
+      ctx.translate(this.W/2, this.H/2 + 22);
+      const zoom = Math.min(1, (t-.07)*7);
+      ctx.globalAlpha = Math.min(1,zoom*2);
+      const scale = Math.min(1,this.W/400,this.H/190) * (1 + .16*Math.sin(zoom*Math.PI));
+      ctx.scale(scale,scale);
+      ctx.shadowColor = '#ffab2f';
+      ctx.shadowBlur = 16;
+      ctx.fillStyle = '#211030';
+      ctx.strokeStyle = '#ffdd79';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(-190,0);
+      for(const [x,y] of [[-138,-48],[138,-48],[190,0],[138,48],[-138,48]]) ctx.lineTo(x,y);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#ffda70';
+      ctx.font = '900 32px system-ui';
+      ctx.fillText('魔王核擊破！', 4, 0);
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 18px system-ui';
+      ctx.fillText(v.hits + ' 斬破殼　獎勵 +300', 0, 29);
+      ctx.restore();
+    }
+
     _drawBoss(b) {
       const ctx = this.ctx;
-      const scale = 1 + Math.sin(b.pulse) * 0.04;
+      const intro = b.arrival / .65;
+      const danger = b.hp <= 2;
+      const scale = this.reducedMotion ? 1 : 1 + Math.sin(b.pulse)*.035 + .1*Math.sin(intro*Math.PI);
+      ctx.save();
+      const aura = ctx.createRadialGradient(b.x,b.y,b.r*.55,b.x,b.y,b.r*3.2);
+      aura.addColorStop(0, danger ? '#ff2643aa' : '#ba38ff99');
+      aura.addColorStop(1, '#27063800');
+      ctx.fillStyle = aura;
+      ctx.fillRect(0,0,this.W,this.H);
+      ctx.restore();
       ctx.save();
       ctx.translate(b.x, b.y);
       ctx.scale(scale, scale);
 
-      ctx.shadowColor = 'rgba(190, 18, 60, 0.35)';
-      ctx.shadowBlur = 22;
-      for (let i = 0; i < 12; i++) {
-        const a = (i / 12) * Math.PI * 2 + this.elapsed * 0.65;
-        ctx.strokeStyle = b.hitFlash > 0 ? '#f59e0b' : '#e11d48';
-        ctx.lineWidth = 4.5;
+      const hit = this.reducedMotion ? 0 : b.hitFlash / .18;
+      const radius = b.r * 1.25;
+      // Each remaining shield segment corresponds to one hit.
+      ctx.save();
+      const stepAngle = 2*Math.PI/b.maxHp;
+      ctx.rotate(-Math.PI/2 + intro * .9);
+      for(let i=0; i<b.maxHp; i++){
+        const lit = i < b.hp;
+        const breaking = !lit && i === b.hp && hit > 0;
+        const orbit = b.r*(1.38 + intro*intro*1.5 + (breaking ? (1-hit)*.67 : 0));
+        ctx.globalAlpha = breaking ? hit : lit ? .96 : .24;
+        ctx.strokeStyle = breaking ? '#fff' : danger ? '#ff6744' : '#f9c866';
+        ctx.lineWidth = lit ? 3 : 2;
         ctx.beginPath();
-        ctx.moveTo(Math.cos(a) * b.r * 0.8, Math.sin(a) * b.r * 0.8);
-        ctx.lineTo(Math.cos(a) * b.r * 1.18, Math.sin(a) * b.r * 1.18);
+        ctx.arc(0,0,orbit,.05,stepAngle-.05);
         ctx.stroke();
+        if (lit || breaking) {
+          ctx.save();
+          ctx.rotate(stepAngle/2);
+          ctx.translate(orbit,0);
+          ctx.beginPath();
+          ctx.moveTo(-6,0); ctx.lineTo(0,-5); ctx.lineTo(8,0); ctx.lineTo(0,5);
+          ctx.closePath();
+          ctx.fillStyle = danger ? '#ffed98' : '#e32278';
+          ctx.fill(); ctx.lineWidth = 1.6; ctx.stroke();
+          ctx.restore();
+        }
+        ctx.rotate(stepAngle);
       }
-
-      const grad = ctx.createRadialGradient(-b.r * 0.28, -b.r * 0.3, 8, 0, 0, b.r);
-      if (b.hitFlash > 0) {
-        grad.addColorStop(0, '#fef9c3');
-        grad.addColorStop(0.6, '#f59e0b');
-        grad.addColorStop(1, '#dc2626');
-      } else {
-        grad.addColorStop(0, '#fda4af');
-        grad.addColorStop(0.45, '#e11d48');
-        grad.addColorStop(1, '#4c0519');
+      ctx.restore();
+      ctx.shadowColor = hit > .4 ? '#ffbe38' : b.hp <= b.maxHp / 3 ? '#ff3154' : '#c044ff';
+      ctx.shadowBlur = 18;
+      ctx.save();
+      ctx.scale(1 + hit * .09, 1 - hit * .10);
+      if (!this._sprite(5, radius)) {
+        ctx.fillStyle = '#931555';
+        ctx.beginPath();
+        ctx.arc(0, 0, b.r, 0, Math.PI * 2);
+        ctx.fill();
       }
-      ctx.fillStyle = grad;
-      ctx.beginPath();
-      ctx.arc(0, 0, b.r, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.lineWidth = 4;
-      ctx.strokeStyle = '#fff1f2';
-      ctx.stroke();
+      ctx.restore();
 
       for (const sc of b.scars) {
         ctx.save();
@@ -1233,10 +1381,28 @@
       ctx.font = `900 ${Math.max(15, Math.round(b.r * 0.3))}px system-ui, "Microsoft JhengHei", sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('👑 魔王核', 0, -b.r * 0.14);
-      ctx.font = `900 ${Math.max(13, Math.round(b.r * 0.25))}px system-ui, sans-serif`;
-      ctx.fillStyle = '#fef08a';
-      ctx.fillText(`HP ${b.hp} / ${b.maxHp}`, 0, b.r * 0.22);
+      const y = Math.min(radius + 16, (this.H - b.y - 21) / scale);
+      ctx.fillStyle = '#180e30';
+      ctx.fillRect(-76, y - 12, 152, 31);
+      ctx.fillStyle = '#ffdf84';
+      ctx.font = 'bold 15px system-ui';
+      ctx.fillText(danger ? '最後 ' + b.hp + ' 斬！' : '魔王核   ' + b.hp + ' / ' + b.maxHp, 0, y);
+      if (b.hitFlash > 0) {
+        ctx.save();
+        const side = b.x > this.W/2 ? -1 : 1;
+        ctx.translate(side * Math.min(radius+62,this.W*.34), -12 - (this.reducedMotion ? 0 : (1-hit)*26));
+        ctx.font = '900 24px system-ui';
+        ctx.strokeStyle = '#310c3d';
+        ctx.lineWidth = 5;
+        ctx.strokeText('+25',0,0);
+        ctx.fillText('+25',0,0);
+        ctx.restore();
+      }
+      const step = 144 / b.maxHp;
+      for (let i = 0; i < b.maxHp; i++) {
+        ctx.fillStyle = i < b.hp ? '#ff4867' : '#543658';
+        ctx.fillRect(-72 + step * i, y + 11, step - 2, 5);
+      }
       ctx.restore();
     }
 
