@@ -1,0 +1,153 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 270" width="960" height="270" role="img" aria-label="極速生物超跑海濱整備區橫幅">
+  <defs>
+    <linearGradient id="pSky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0284c7"/>
+      <stop offset="48%" stop-color="#38bdf8"/>
+      <stop offset="82%" stop-color="#bae6fd"/>
+      <stop offset="100%" stop-color="#fef3c7"/>
+    </linearGradient>
+    <radialGradient id="pSun" cx="68%" cy="46%" r="36%">
+      <stop offset="0%" stop-color="#fffbeb"/>
+      <stop offset="30%" stop-color="#fde68a"/>
+      <stop offset="65%" stop-color="#fb923c" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#fb923c" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="pSea" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#0369a1"/>
+      <stop offset="45%" stop-color="#0891b2"/>
+      <stop offset="100%" stop-color="#06b6d4"/>
+    </linearGradient>
+    <linearGradient id="pRoad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#334155"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+    <linearGradient id="pCar" x1="0" y1="0" x2="1" y2="0.4">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="60%" stop-color="#e0f2fe"/>
+      <stop offset="100%" stop-color="#f97316"/>
+    </linearGradient>
+    <linearGradient id="pDNA" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#22d3ee" stop-opacity="0.88"/>
+      <stop offset="50%" stop-color="#38bdf8" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#22d3ee" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Sky -->
+  <rect width="960" height="270" fill="url(#pSky)"/>
+  <circle cx="655" cy="128" r="190" fill="url(#pSun)"/>
+  <circle cx="655" cy="122" r="46" fill="#fef9c3" opacity="0.96"/>
+
+  <!-- Soft clouds -->
+  <g fill="#ffffff" opacity="0.72">
+    <ellipse cx="145" cy="64" rx="58" ry="18"/>
+    <ellipse cx="185" cy="54" rx="40" ry="15"/>
+    <ellipse cx="810" cy="70" rx="68" ry="18"/>
+    <ellipse cx="860" cy="60" rx="42" ry="14"/>
+    <ellipse cx="445" cy="48" rx="48" ry="13"/>
+  </g>
+
+  <!-- Distant coastal mountains -->
+  <path d="M0 158 L110 92 L220 132 L350 78 L490 138 L610 104 L745 138 L860 94 L960 132 L960 175 L0 175 Z" fill="#0f766e" opacity="0.42"/>
+  <path d="M0 165 L90 120 L195 148 L310 108 L445 150 L565 128 L690 152 L830 118 L960 148 L960 180 L0 180 Z" fill="#0d9488" opacity="0.78"/>
+
+  <!-- Sparkling coral bay -->
+  <rect x="0" y="152" width="960" height="44" fill="url(#pSea)"/>
+  <g fill="#e0f2fe" opacity="0.58">
+    <rect x="580" y="160" width="90" height="3" rx="1.5"/>
+    <rect x="615" y="168" width="120" height="3" rx="1.5"/>
+    <rect x="640" y="177" width="76" height="3" rx="1.5"/>
+    <rect x="220" y="164" width="62" height="2.5" rx="1.2"/>
+    <rect x="780" y="166" width="54" height="2.5" rx="1.2"/>
+  </g>
+
+  <!-- White lighthouse on far cape -->
+  <g transform="translate(810, 108)">
+    <polygon points="4,46 10,8 18,8 24,46" fill="#f8fafc"/>
+    <rect x="8" y="18" width="12" height="7" fill="#ea580c"/>
+    <rect x="9" y="2" width="10" height="6" fill="#0f172a"/>
+    <circle cx="14" cy="5" r="2.6" fill="#fde047"/>
+  </g>
+
+  <!-- Highway deck -->
+  <polygon points="0,192 960,192 960,270 0,270" fill="url(#pRoad)"/>
+  <!-- Guardrail & glowing curb -->
+  <rect x="0" y="186" width="960" height="7" fill="#f8fafc"/>
+  <g>
+    <rect x="0" y="191" width="60" height="5" fill="#f97316"/>
+    <rect x="60" y="191" width="60" height="5" fill="#ffffff"/>
+    <rect x="120" y="191" width="60" height="5" fill="#f97316"/>
+    <rect x="180" y="191" width="60" height="5" fill="#ffffff"/>
+    <rect x="240" y="191" width="60" height="5" fill="#f97316"/>
+    <rect x="300" y="191" width="60" height="5" fill="#ffffff"/>
+    <rect x="360" y="191" width="60" height="5" fill="#f97316"/>
+    <rect x="420" y="191" width="60" height="5" fill="#ffffff"/>
+    <rect x="480" y="191" width="60" height="5" fill="#f97316"/>
+    <rect x="540" y="191" width="60" height="5" fill="#ffffff"/>
+    <rect x="600" y="191" width="60" height="5" fill="#f97316"/>
+    <rect x="660" y="191" width="60" height="5" fill="#ffffff"/>
+    <rect x="720" y="191" width="60" height="5" fill="#f97316"/>
+    <rect x="780" y="191" width="60" height="5" fill="#ffffff"/>
+    <rect x="840" y="191" width="60" height="5" fill="#f97316"/>
+    <rect x="900" y="191" width="60" height="5" fill="#ffffff"/>
+  </g>
+  <!-- Lane dashes -->
+  <g fill="#fde047" opacity="0.88">
+    <polygon points="80,236 175,236 168,243 72,243"/>
+    <polygon points="270,236 365,236 358,243 262,243"/>
+    <polygon points="460,236 555,236 548,243 452,243"/>
+    <polygon points="650,236 745,236 738,243 642,243"/>
+    <polygon points="830,236 925,236 918,243 822,243"/>
+  </g>
+
+  <!-- Modern glass-arch Grand Prix gantry -->
+  <path d="M210 192 Q480 42 750 192" fill="none" stroke="#f8fafc" stroke-width="11" opacity="0.92"/>
+  <path d="M222 192 Q480 56 738 192" fill="none" stroke="#0284c7" stroke-width="4" opacity="0.8"/>
+
+  <!-- Left & right coastal palms -->
+  <g transform="translate(55, 86)">
+    <path d="M22 106 Q14 58 28 16" fill="none" stroke="#78350f" stroke-width="8" stroke-linecap="round"/>
+    <path d="M28 16 Q0 4 -22 24" fill="none" stroke="#15803d" stroke-width="6" stroke-linecap="round"/>
+    <path d="M28 16 Q16 -12 -10 -4" fill="none" stroke="#16a34a" stroke-width="6" stroke-linecap="round"/>
+    <path d="M28 16 Q54 -6 72 16" fill="none" stroke="#15803d" stroke-width="6" stroke-linecap="round"/>
+    <path d="M28 16 Q60 12 76 34" fill="none" stroke="#22c55e" stroke-width="5.5" stroke-linecap="round"/>
+  </g>
+  <g transform="translate(880, 96)">
+    <path d="M18 96 Q24 52 10 14" fill="none" stroke="#78350f" stroke-width="7" stroke-linecap="round"/>
+    <path d="M10 14 Q-16 2 -36 22" fill="none" stroke="#15803d" stroke-width="5.5" stroke-linecap="round"/>
+    <path d="M10 14 Q28 -10 54 12" fill="none" stroke="#16a34a" stroke-width="5.5" stroke-linecap="round"/>
+    <path d="M10 14 Q38 12 56 30" fill="none" stroke="#22c55e" stroke-width="5" stroke-linecap="round"/>
+  </g>
+
+  <!-- DNA turbo light trail behind supercar -->
+  <path d="M40 232 Q145 206 250 226 T460 222 L460 236 T250 238 Q145 218 40 242 Z" fill="url(#pDNA)"/>
+  <path d="M60 218 Q180 240 310 214 T470 228" fill="none" stroke="#67e8f9" stroke-width="2.6" stroke-dasharray="10 8" opacity="0.88"/>
+
+  <!-- Sleek profile GT Supercar -->
+  <g transform="translate(468, 178)">
+    <!-- Ground shadow -->
+    <ellipse cx="145" cy="60" rx="142" ry="11" fill="#020617" opacity="0.52"/>
+    <!-- Rear wing -->
+    <path d="M10 18 L46 18 L38 28 L16 28 Z" fill="#0f172a"/>
+    <rect x="26" y="25" width="8" height="12" fill="#0f172a"/>
+    <!-- Body silhouette -->
+    <path d="M18 46 C20 34 38 26 78 24 L112 8 C126 3 176 3 196 14 L236 27 C264 31 278 39 278 48 L266 53 L22 53 Z" fill="url(#pCar)" stroke="#0f172a" stroke-width="2"/>
+    <!-- Canopy glass -->
+    <path d="M104 24 L126 11 C146 8 176 9 194 17 L218 27 Z" fill="#0f172a"/>
+    <path d="M126 14 L176 13 L192 22 L116 22 Z" fill="#38bdf8" opacity="0.72"/>
+    <!-- Orange racing side stripe -->
+    <path d="M24 38 L244 38 L260 44 L22 44 Z" fill="#ea580c"/>
+    <!-- Headlight & Taillight -->
+    <polygon points="246,31 274,38 266,42 242,36" fill="#fef08a"/>
+    <rect x="16" y="32" width="12" height="5" rx="2.5" fill="#fb7185"/>
+    <!-- Wheels -->
+    <circle cx="72" cy="52" r="19" fill="#0f172a" stroke="#334155" stroke-width="2"/>
+    <circle cx="72" cy="52" r="10.5" fill="#e2e8f0"/>
+    <circle cx="72" cy="52" r="4" fill="#f97316"/>
+    <circle cx="222" cy="52" r="19" fill="#0f172a" stroke="#334155" stroke-width="2"/>
+    <circle cx="222" cy="52" r="10.5" fill="#e2e8f0"/>
+    <circle cx="222" cy="52" r="4" fill="#f97316"/>
+    <!-- Twin cyan turbo flare -->
+    <polygon points="14,45 -32,39 -18,46 -38,51 14,50" fill="#22d3ee" opacity="0.92"/>
+  </g>
+</svg>

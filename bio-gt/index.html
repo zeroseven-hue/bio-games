@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>極速生物超跑：生態環島大獎賽 BIO-GT</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🏎️</text></svg>" />
+  <link rel="stylesheet" href="style.css?v=gt2" />
+  <script>window.BGS_THEME = 'scifi'; window.BGS_GAME_ICON = '🏎️';</script>
+</head>
+<body class="gt-body">
+  <div id="appShell" class="app-shell">
+    <!-- 頂部雙列緊湊清透冰川賽道 HUD -->
+    <header class="hud-header" id="hudHeader">
+      <div class="hud-row hud-row-top">
+        <div class="hud-identity">
+          <div class="brand-chip">
+            <img src="art/bio-gt-emblem.svg?v=gt1" alt="極速生物超跑徽章" class="brand-avatar" width="38" height="38" />
+            <div class="brand-text">
+              <div class="brand-title">極速生物超跑：生態環島大獎賽</div>
+              <div class="brand-sub" id="studentBadge">準備駛入蔚藍珊瑚海濱起跑線…</div>
+            </div>
+          </div>
+
+          <div class="progress-pills">
+            <span class="pill pill-progress" id="qProgressBadge">🏁 第 1 / 10 題</span>
+            <span class="pill pill-biome" id="zoneBadge">🏝️ 珊瑚海濱公路</span>
+            <span class="pill pill-tier" id="carTierBadge">🚙 溪谷巡航吉普</span>
+          </div>
+        </div>
+
+        <!-- 共用題庫與題數控制區（教師預覽 / 未鎖定可選；派卷學生模式自動鎖定） -->
+        <div class="hud-bank-controls" id="bankControls">
+          <div class="unlocked-controls" id="unlockedControls">
+            <label class="ctrl-group" for="unitSelect">
+              <span class="ctrl-label">📚 題庫</span>
+              <select id="unitSelect" class="ctrl-select" title="選擇共用生物題庫單元">
+                <option value="FAST_DEFAULT">🎯 精選快問快答 (25 題)</option>
+              </select>
+            </label>
+            <label class="ctrl-group" for="qCountSelect">
+              <span class="ctrl-label">📝 題數</span>
+              <select id="qCountSelect" class="ctrl-select ctrl-select-sm" title="選擇本局賽道題數">
+                <option value="5">5 題</option>
+                <option value="8">8 題</option>
+                <option value="10" selected>10 題</option>
+                <option value="12">12 題</option>
+                <option value="15">15 題</option>
+                <option value="20">20 題</option>
+                <option value="25">25 題</option>
+                <option value="custom">自訂…</option>
+              </select>
+              <input id="customQCountInput" class="ctrl-input-sm hidden" type="number" min="3" max="50" value="10" aria-label="自訂題數" />
+            </label>
+          </div>
+          <div class="locked-badges hidden" id="lockedBankBadges">
+            <span class="pill pill-locked" id="lockedUnitBadge">🎯 課堂指定單元</span>
+            <span class="pill pill-locked-count" id="lockedCountBadge">📝 共 10 題</span>
+          </div>
+        </div>
+
+        <div class="hud-actions">
+          <button type="button" id="btnCamMode" class="icon-btn icon-btn-cam" title="切換追尾超跑視角／座艙方向盤視角 (快捷鍵 V)" aria-label="切換視角">🎥</button>
+          <button type="button" id="btnHelp" class="icon-btn" title="查看賽車簡報與底盤調校" aria-label="玩法說明">📖</button>
+          <button type="button" id="btnReport" class="icon-btn" title="查看賽道遙測戰報與錯題覆盤" aria-label="戰報與錯題覆盤">📊</button>
+          <button type="button" id="btnPause" class="icon-btn" title="老師講解暫停 (空白鍵)" aria-label="暫停">⏸️</button>
+          <button type="button" id="btnSound" class="icon-btn" title="切換音效" aria-label="切換音效">🔊</button>
+          <a href="../index.html" id="btnBackLobby" class="icon-btn icon-btn-exit" title="返回大廳一" aria-label="返回大廳一">🚪</a>
+        </div>
+      </div>
+
+      <!-- 第二列：核心戰術狀態晶片 ＋ 已安裝改裝晶片列 -->
+      <div class="hud-row hud-row-stats">
+        <div class="stat-cards">
+          <div class="stat-chip stat-shields" aria-label="碳纖防撞護盾">
+            <span class="stat-k">護盾</span>
+            <span class="stat-v" id="shieldsDisplay">🛡️🛡️🛡️🛡️</span>
+          </div>
+          <div class="stat-chip stat-combo" aria-label="答題連擊">
+            <span class="stat-k">🔥 連擊</span>
+            <span class="stat-v" id="comboDisplay">×0</span>
+          </div>
+          <div class="stat-chip stat-orb" aria-label="生質渦輪晶球與時速">
+            <span class="stat-k">⚡ 晶球</span>
+            <span class="stat-v" id="orbDisplay">0</span>
+          </div>
+          <div class="stat-chip stat-speed" aria-label="即時時速">
+            <span class="stat-k">🏎️ 時速</span>
+            <span class="stat-v" id="speedHudDisplay">162 km/h</span>
+          </div>
+          <div class="stat-chip stat-score" aria-label="賽道積分">
+            <span class="stat-k">🏆 積分</span>
+            <span class="stat-v" id="scoreDisplay">0</span>
+          </div>
+        </div>
+
+        <div class="arsenal-bar" aria-label="已安裝的維修站改裝晶片">
+          <span class="arsenal-label">🛠️ 改裝晶片：</span>
+          <div class="arsenal-slots" id="arsenalSlots">
+            <span class="arsenal-empty">連對 3 題開黃金尾流狂熱賽＋抽改裝！</span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- 主互動舞台：題幹卡 ＋ 60fps HiDPI 3D 起伏彎道畫布 ＋ 四色完整選項底座 -->
+    <main class="main-stage">
+      <!-- 題幹與快捷動作列 -->
+      <section class="question-deck" id="questionDeck" aria-label="當前生物試題">
+        <div class="quiz-meta-row">
+          <div class="question-meta">
+            <span class="q-badge" id="qNumberBadge">第 1 / 10 題</span>
+            <span class="q-diff" id="qDiffBadge">基礎</span>
+            <span class="q-hint" id="qActionHint">點選項或車道龍門立刻氮氣衝破！←/→ 換道超車吸晶球</span>
+          </div>
+
+          <div class="quiz-meta-right">
+            <button type="button" id="btnFocusSlow" class="util-pill-btn btn-focus" title="啟動煞車子彈時間放慢讀題 (快捷鍵 Shift / F)" disabled>
+              ⏳ 煞車凝神 <span id="focusCountText">1</span>
+            </button>
+            <button type="button" id="btnNitroCommit" class="util-pill-btn btn-nitro" title="朝目前鎖定車道氮氣破門 (快捷鍵 Enter / ↑ / W)" disabled>
+              🔥 氮氣衝破
+            </button>
+            <div class="timer-pill" id="timerWrap">
+              <span class="timer-icon">⏱️</span>
+              <span id="timerText">28s</span>
+              <div class="timer-bar-bg">
+                <div class="timer-bar-fill" id="timerBarFill"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <h1 class="question-text" id="questionText">正在載入共用生物題庫，請稍候…</h1>
+      </section>
+
+      <!-- 60fps HiDPI 3D 生態環島公路畫布 -->
+      <section class="arena-card" aria-label="3D 生態環島賽道視窗">
+        <div class="arena-frame" id="arenaFrame">
+          <canvas id="highwayCanvas" width="960" height="350" aria-label="3D 起伏彎道賽道與超跑畫布"></canvas>
+
+          <!-- 左上角賽車迷你遙測儀表 -->
+          <div class="telemetry-cluster" id="telemetryCluster" aria-hidden="true">
+            <div class="tele-speed-row">
+              <span class="tele-speed-num" id="teleSpeedNum">162</span>
+              <span class="tele-speed-unit">KM/H</span>
+              <span class="tele-gear" id="teleGear">D4</span>
+            </div>
+            <div class="tele-nitro-track">
+              <div class="tele-nitro-fill" id="teleNitroFill"></div>
+            </div>
+            <div class="tele-sub-row">
+              <span id="teleDist">0 m</span>
+              <span id="teleCamTag">追尾視角</span>
+            </div>
+          </div>
+
+          <!-- 賽段 / 進化 / 尾流超車 非阻塞橫幅 -->
+          <div class="wave-banner" id="waveBanner" aria-live="polite"></div>
+
+          <!-- 黃金尾流狂熱超車賽倒數列 -->
+          <div class="fever-overlay-bar hidden" id="feverOverlayBar" aria-live="polite">
+            <div class="fever-info">
+              <span class="fever-tag" id="feverBarTag">✨ 黃金尾流狂熱超車賽</span>
+              <span class="fever-sub" id="feverBarSub">快滑動或按 ←/→ 換道，狂掃黃金渦輪晶球與尾流超車！</span>
+            </div>
+            <div class="fever-right">
+              <div class="fever-progress-wrap">
+                <div class="fever-progress-fill" id="feverProgressFill"></div>
+              </div>
+              <span class="fever-sec" id="feverSecText">4.5s</span>
+              <button type="button" id="btnSkipFever" class="btn-skip-fever">下一題 →</button>
+            </div>
+          </div>
+
+          <!-- 右上角精簡操作提示（絕不遮擋超跑與方向盤） -->
+          <div class="stage-hint-tag" id="stageHintTag">
+            ←/→ 換道 · 點龍門衝破 · V 切換視角
+          </div>
+
+          <!-- 底部左右微觸控換道鍵 -->
+          <div class="arena-bottom-bar">
+            <button type="button" id="btnSteerLeft" class="mini-steer-btn" aria-label="向左換道">◀</button>
+            <button type="button" id="btnSteerRight" class="mini-steer-btn" aria-label="向右換道">▶</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 下方四色完整選項底座（絕不截斷長選項） -->
+      <section class="options-dock" id="optionsDock" aria-label="四色龍門完整選項">
+        <div class="options-grid" id="optionsGrid">
+          <!-- 由 game.js 動態渲染 A / B / C / D 選項卡 -->
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- 1. Paddock 賽前整備簡報彈窗（預設無 active，絕不提前閃屏） -->
+  <div id="briefingModal" class="gt-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="briefingTitle">
+    <div class="gt-modal-card briefing-card">
+      <div class="paddock-banner">
+        <img src="art/bio-gt-paddock.svg?v=gt1" alt="極速生物超跑海濱整備區" class="paddock-img" />
+        <div class="paddock-overlay">
+          <div class="modal-eyebrow">BIO-GT TURBO • HORIZON GRAND PRIX</div>
+          <h2 id="briefingTitle" class="paddock-title">極速生物超跑：生態環島大獎賽</h2>
+          <p class="paddock-sub">切車道・吸尾流・連擊進化黃金傳說磁浮神車！</p>
+        </div>
+      </div>
+
+      <div class="briefing-body">
+        <div class="evo-strip" aria-label="五段連擊超跑進化">
+          <div class="evo-pill"><span class="evo-dot dot-t1"></span><strong>溪谷巡航吉普</strong><small>0–1 連擊</small></div>
+          <div class="evo-pill"><span class="evo-dot dot-t2"></span><strong>疾風敞篷跑車</strong><small>2–3 連擊</small></div>
+          <div class="evo-pill"><span class="evo-dot dot-t3"></span><strong>獵豹碳纖超跑</strong><small>4–5 連擊</small></div>
+          <div class="evo-pill"><span class="evo-dot dot-t4"></span><strong>電漿渦輪概念車</strong><small>6–7 連擊</small></div>
+          <div class="evo-pill evo-gold"><span class="evo-dot dot-t5"></span><strong>黃金聖光磁浮車</strong><small>8+ 連擊</small></div>
+        </div>
+
+        <div class="guide-steps">
+          <div class="guide-step">
+            <div class="step-num">1</div>
+            <h3>選車道・氮氣衝破</h3>
+            <p>點龍門或下方選項即刻噴焰破門。前 8 秒速答再賺甩尾加分！</p>
+          </div>
+          <div class="guide-step">
+            <div class="step-num">2</div>
+            <h3>吸晶球・尾流超車</h3>
+            <p>滑動或 ←/→ 換道收集 ⚡ 晶球與護盾，擦身對手車觸發尾流超車！</p>
+          </div>
+          <div class="guide-step">
+            <div class="step-num">3</div>
+            <h3>3 連擊狂熱改裝</h3>
+            <p>解鎖黃金尾流狂熱賽，結束後進維修站三選一安裝超頻晶片！</p>
+          </div>
+        </div>
+
+        <!-- 選擇車系底盤調校 -->
+        <div class="chassis-box">
+          <div class="setup-title">🏎️ 選擇出賽超跑底盤調校</div>
+          <div class="chassis-grid" id="chassisGroup">
+            <button type="button" class="chassis-card active" data-chassis="aero">
+              <span class="chassis-icon">🏎️</span>
+              <div>
+                <strong>獵豹空力跑車 (Aero GT)</strong>
+                <small>廣域渦輪磁吸 ＋ 極速破門加分 +15%，衝榜超跑首選</small>
+              </div>
+            </button>
+            <button type="button" class="chassis-card" data-chassis="safari">
+              <span class="chassis-icon">🚙</span>
+              <div>
+                <strong>裝甲生態越野車 (Safari Armor)</strong>
+                <small>初始防撞護盾 +1 層（共 5 層），穩健抗撞闖關神器</small>
+              </div>
+            </button>
+          </div>
+        </div>
+
+        <!-- 教師預覽 / 未鎖定模式：設定單元與題數 -->
+        <div class="briefing-setup hidden" id="briefingSetupBox">
+          <div class="setup-title">🧬 大獎賽賽道與題庫設定</div>
+          <div class="setup-grid">
+            <label class="setup-field">
+              <span>生物題庫單元</span>
+              <select id="briefingUnitSelect" class="gt-select"></select>
+            </label>
+            <label class="setup-field">
+              <span>賽道里程（題數）</span>
+              <div class="setup-count-row">
+                <select id="briefingQCountSelect" class="gt-select">
+                  <option value="5">5 題（衝刺暖身約 2 分鐘）</option>
+                  <option value="8">8 題（輕量排位約 3 分鐘）</option>
+                  <option value="10" selected>10 題（標準正賽約 4 分鐘）</option>
+                  <option value="12">12 題（進階耐久約 5 分鐘）</option>
+                  <option value="15">15 題（環島挑戰約 6 分鐘）</option>
+                  <option value="20">20 題（大師盃賽約 8 分鐘）</option>
+                  <option value="25">25 題（全能制霸約 10 分鐘）</option>
+                  <option value="custom">自訂題數…</option>
+                </select>
+                <input id="briefingCustomQCount" class="gt-input-sm hidden" type="number" min="3" max="50" value="10" aria-label="自訂挑戰題數" />
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <!-- 學生派卷鎖定提示 -->
+        <div class="briefing-locked hidden" id="briefingLockedNote">
+          <span id="briefingLockedText">🎯 本場指定單元與題數已鎖定</span>
+        </div>
+
+        <!-- 節奏切換與視角預設 -->
+        <div class="speed-row">
+          <span class="speed-label">⏱️ 讀題節奏：</span>
+          <div class="speed-group" id="speedGroup">
+            <button type="button" class="seg-btn active" data-speed="normal">標準競速（28 秒）</button>
+            <button type="button" class="seg-btn" data-speed="slow">悠閒友善（38 秒）</button>
+          </div>
+        </div>
+
+        <div class="modal-actions-row">
+          <button type="button" id="btnCloseBriefing" class="btn-gt btn-gt-ghost hidden">返回賽道</button>
+          <button type="button" id="btnLaunchGame" class="btn-gt btn-gt-primary">🏎️ 踩下油門・衝出起跑線！</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. 誤撞閉鎖龍門・技師緊急維修解析彈窗 -->
+  <div id="explanationModal" class="gt-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="expTitle">
+    <div class="gt-modal-card exp-card">
+      <div class="exp-badge" id="expBadge">⚠️ 撞到閉鎖賽道龍門</div>
+      <div class="exp-head-row">
+        <div class="pit-avatar" aria-hidden="true">
+          <svg viewBox="0 0 88 88" width="68" height="68">
+            <circle cx="44" cy="44" r="38" fill="#e0f2fe" stroke="#0284c7" stroke-width="3" />
+            <!-- Mechanic helmet -->
+            <path d="M22 44 C22 26 66 26 66 44 L68 54 C68 62 20 62 20 54 Z" fill="#f97316" stroke="#0f172a" stroke-width="2.5" />
+            <rect x="28" y="39" width="32" height="14" rx="7" fill="#0f172a" />
+            <circle cx="38" cy="46" r="3.4" fill="#38bdf8" />
+            <circle cx="50" cy="46" r="3.4" fill="#38bdf8" />
+            <path d="M36 27 L52 27 L50 34 L38 34 Z" fill="#ffffff" />
+            <path d="M26 68 L62 68" stroke="#0284c7" stroke-width="4" stroke-linecap="round" />
+            <!-- Wrench badge -->
+            <rect x="57" y="55" width="20" height="20" rx="6" fill="#0284c7" stroke="#fff" stroke-width="2" />
+            <text x="67" y="70" text-anchor="middle" font-size="12" fill="#fff">🔧</text>
+          </svg>
+        </div>
+        <div>
+          <h2 class="exp-title" id="expTitle">維修技師緊急檢修！</h2>
+          <p class="exp-subnote" id="expSubNote">快速記下正確觀念，下一座龍門全速噴焰突破！</p>
+        </div>
+      </div>
+      <div class="exp-answers-row">
+        <div class="exp-ans-box exp-wrong-box">
+          <span>你的選擇</span>
+          <strong id="expWrongText">—</strong>
+        </div>
+        <div class="exp-ans-box exp-correct-box">
+          <span>✅ 正確龍門</span>
+          <strong id="expCorrectText">—</strong>
+        </div>
+      </div>
+      <div class="exp-body" id="expBodyText"></div>
+      <button type="button" id="btnAckExplanation" class="btn-gt btn-gt-primary">維修完成・重新踩油門 →</button>
+    </div>
+  </div>
+
+  <!-- 3. 維修站改裝晶片三選一彈窗 -->
+  <div id="draftModal" class="gt-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="draftTitle">
+    <div class="gt-modal-card draft-card">
+      <div class="modal-eyebrow">PIT STOP • BIO-GT TUNING CHIP</div>
+      <h2 id="draftTitle" class="modal-title">🛠️ 選擇一項<span>維修站改裝晶片</span></h2>
+      <p class="modal-sub">強化防撞護盾、進氣磁場與渦輪增壓，直衝黃金聖光磁浮神車！</p>
+      <div class="draft-cards-grid" id="draftCardsGrid"></div>
+    </div>
+  </div>
+
+  <!-- 4. 完賽 Top 3 錯題重飆覆盤 ＋ 雙成就勳章戰報 -->
+  <div id="missionEnd" class="gt-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="endTitle">
+    <div class="gt-modal-card end-card">
+      <div class="modal-eyebrow" id="endLabel">BIO-GT / 錯題重飆覆盤</div>
+      <h2 id="endTitle" class="end-title" tabindex="-1">準備重飆覆盤錯題</h2>
+      <div class="options-grid retry-grid" id="retryOptions"></div>
+      <div class="end-feedback" id="endFeedback"></div>
+      <button type="button" id="endNext" class="btn-gt btn-gt-primary hidden">下一題 →</button>
+    </div>
+  </div>
+
+  <!-- 5. 賽道遙測戰報與錯題檢視彈窗 -->
+  <div id="reportModal" class="gt-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="reportTitle">
+    <div class="gt-modal-card report-card">
+      <div class="report-head">
+        <div>
+          <div class="modal-eyebrow">GRAND PRIX TELEMETRY</div>
+          <h2 id="reportTitle" class="modal-title">📊 賽道遙測<span>戰報與錯題</span></h2>
+        </div>
+        <button type="button" id="btnCloseReport" class="icon-btn" aria-label="關閉戰報">✖</button>
+      </div>
+      <div class="report-stats-grid" id="reportStatsGrid"></div>
+      <div class="report-mistakes-wrap">
+        <h3>🔍 Top 3 誤撞龍門觀念解析</h3>
+        <div id="reportMistakesList" class="report-mistakes-list"></div>
+      </div>
+      <div class="modal-actions-row">
+        <button type="button" id="btnReplayFromReport" class="btn-gt btn-gt-primary hidden">🔄 再飆一局</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6. 教師空白鍵緊急暫停 -->
+  <div id="teacherPauseModal" class="gt-modal-overlay pause-overlay" role="dialog" aria-modal="true" aria-label="老師講解中">
+    <div class="gt-modal-card pause-card">
+      <div class="pause-emoji">👨‍🏫</div>
+      <h2>老師講解中，請看黑板</h2>
+      <p>賽道引擎與倒數計時已全面凍結，準備好後再繼續衝刺！</p>
+      <button type="button" id="btnResumeGame" class="btn-gt btn-gt-primary">▶️ 繼續大獎賽</button>
+    </div>
+  </div>
+
+  <!-- 大廳一標準身分登入 / 教師預覽 / 三階段結算中介外殼 -->
+  <script src="../score-submit-modal.js?v=20261227_gt1"></script>
+  <!-- 60fps HiDPI 3D 起伏彎道超跑渲染引擎 -->
+  <script src="renderer.js?v=gt2"></script>
+  <!-- 共用題庫與大獎賽主流程引擎 -->
+  <script src="game.js?v=gt2"></script>
+</body>
+</html>

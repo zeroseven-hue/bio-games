@@ -202,5 +202,22 @@
     "btnText": "🚀 進入蜂巢實驗室",
     "btnColor": "#0284c7",
     "url": "bio-hive/index.html"
+  },
+  {
+    "id": "bio_gt",
+    "title": "極速生物超跑：生態環島大獎賽",
+    "category": "shared",
+    "badgeText": "V1.0 全新登場",
+    "badgeColor": "#ea580c",
+    "icon": "🏎️",
+    "description": "陽光海濱 3D 起伏彎道超跑競速！支援追尾超跑／座艙方向盤雙視角切換、尾流超車吸晶球、龍門關鍵字氮氣破門，連擊五段進化黃金聖光磁浮神車！",
+    "tags": [
+      "🏎️ 雙視角3D賽道",
+      "💨 尾流超車吸晶球",
+      "👑 五段超跑進化"
+    ],
+    "btnText": "🏎️ 啟動大獎賽",
+    "btnColor": "#ea580c",
+    "url": "bio-gt/index.html"
   }
 ]
