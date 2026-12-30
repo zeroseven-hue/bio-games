@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#041525">
   <title>微觀特攻隊：細胞世界大暴走｜國中生物互動遊戲平台</title>
   <link rel="icon" href="assets/micro-crest.svg?v=micro1" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css?v=micro1">
+  <link rel="stylesheet" href="style.css?v=micro2">
   <script>window.BGS_THEME = 'scifi'; window.BGS_GAME_ICON = '🔬';</script>
   <script src="../qrcode.min.js?v=1.0"></script>
   <script>if(!window.QRCode){document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"><\/script>');}</script>
@@ -94,10 +94,13 @@
     <!-- 熱點按鈕容器 -->
     <div id="spots" class="hotspots"></div>
 
-    <!-- 駐場活體夥伴「葉可 Yeko」（左下安全角落，100% 不遮擋任何熱點） -->
+    <!-- 駐場活體夥伴「葉可 Yeko」（高品質立繪＋全息底座＋活體動態光效） -->
     <button type="button" class="stageYekoActor" id="stageYekoActor" title="點一點夥伴葉可噴發氧氣泡泡！" aria-label="互動駐場夥伴葉可">
-      <span class="stageYekoTag">🌱 葉可 · 點我噴O₂</span>
-      <img src="assets/yeko-actor.svg?v=micro1" alt="駐場活體夥伴葉可" draggable="false">
+      <span class="stageYekoTag">🌱 夥伴葉可 · 點我噴O₂</span>
+      <span class="yekoHoloPedestal" aria-hidden="true"></span>
+      <span class="yekoAuraRing" aria-hidden="true"></span>
+      <img src="assets/yeko-sprite.webp?v=micro2" alt="駐場活體夥伴葉可" class="yekoSpriteImg" draggable="false">
+      <canvas id="yekoFxCanvas" class="yekoFxCanvas" width="220" height="220" aria-hidden="true"></canvas>
     </button>
     <div class="yekoBubble hidden" id="yekoBubble" aria-live="polite"></div>
 
@@ -113,7 +116,7 @@
   <!-- 底部葉可即時通訊列 -->
   <section class="rpgBar" aria-label="夥伴葉可對話列">
     <button type="button" class="rpgAvatarBtn" id="yekoBtn" title="點一點夥伴葉可！" aria-label="互動夥伴葉可">
-      <img id="yeko" src="assets/yeko-actor.svg?v=micro1" alt="葉可" class="rpgAvatarImg" width="46" height="46">
+      <img id="yeko" src="assets/yeko-sprite.webp?v=micro2" alt="葉可" class="rpgAvatarImg" width="46" height="46">
     </button>
     <div class="rpgDialogue">
       <div class="rpgName">微觀生物夥伴・葉可 <span class="yekoTip">（點擊噴發 O₂ 氧氣泡泡與生物口訣）</span></div>
@@ -327,7 +330,7 @@
 
 <script defer src="../score-submit-modal.js?v=20261220_v2"></script>
 <script defer src="../escape-adapter.js?v=1.4"></script>
-<script defer src="renderer.js?v=micro1"></script>
-<script defer src="game.js?v=micro1"></script>
+<script defer src="renderer.js?v=micro2"></script>
+<script defer src="game.js?v=micro2"></script>
 </body>
 </html>

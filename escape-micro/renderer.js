@@ -883,6 +883,82 @@
       }
       ctx.globalAlpha = 1;
       ctx.restore();
+      this.renderYekoOverlay();
+    }
+
+    // 葉可立繪活體疊加光效（胸口葉綠素光核呼吸、護目鏡流光閃耀、葉耳微光粒子）
+    renderYekoOverlay() {
+      const yCanvas = document.getElementById('yekoFxCanvas');
+      if (!yCanvas) return;
+      const yctx = yCanvas.getContext('2d');
+      const W = yCanvas.width;
+      const H = yCanvas.height;
+      yctx.clearRect(0, 0, W, H);
+      if (this.reducedMotion) return;
+
+      const t = this.time;
+      const pulse = 0.5 + 0.5 * Math.sin(t * 3.1);
+
+      yctx.save();
+      yctx.globalCompositeOperation = 'screen';
+
+      // 胸前葉綠素能量核心晶球呼吸脈衝
+      const coreX = W * 0.54;
+      const coreY = H * 0.775;
+      const cg = yctx.createRadialGradient(coreX, coreY, 2, coreX, coreY, 22 + pulse * 10);
+      cg.addColorStop(0, `rgba(236, 253, 245, ${0.55 + pulse * 0.3})`);
+      cg.addColorStop(0.45, `rgba(52, 211, 153, ${0.28 + pulse * 0.2})`);
+      cg.addColorStop(1, 'rgba(16, 185, 129, 0)');
+      yctx.fillStyle = cg;
+      yctx.beginPath();
+      yctx.arc(coreX, coreY, 26 + pulse * 10, 0, Math.PI * 2);
+      yctx.fill();
+
+      // 背部能量核心微光
+      const backX = W * 0.28;
+      const backY = H * 0.74;
+      const bg = yctx.createRadialGradient(backX, backY, 2, backX, backY, 20 + pulse * 8);
+      bg.addColorStop(0, `rgba(167, 243, 208, ${0.42 + pulse * 0.25})`);
+      bg.addColorStop(0.5, `rgba(56, 189, 248, ${0.2 + pulse * 0.16})`);
+      bg.addColorStop(1, 'rgba(14, 165, 233, 0)');
+      yctx.fillStyle = bg;
+      yctx.beginPath();
+      yctx.arc(backX, backY, 24 + pulse * 8, 0, Math.PI * 2);
+      yctx.fill();
+
+      // 定期護目鏡閃光星芒（每 3.6 秒閃一次）
+      const glintCycle = (t % 3.6);
+      if (glintCycle < 0.75) {
+        const gp = Math.sin((glintCycle / 0.75) * Math.PI);
+        const gx = W * 0.44 + (glintCycle / 0.75) * W * 0.2;
+        const gy = H * 0.33 + Math.sin(glintCycle * 2) * 3;
+        yctx.fillStyle = `rgba(255, 255, 255, ${gp * 0.85})`;
+        yctx.beginPath();
+        yctx.arc(gx, gy, 3.2 * gp + 1, 0, Math.PI * 2);
+        yctx.fill();
+        yctx.strokeStyle = `rgba(209, 250, 229, ${gp * 0.85})`;
+        yctx.lineWidth = 1.6;
+        yctx.beginPath();
+        yctx.moveTo(gx - 9 * gp, gy);
+        yctx.lineTo(gx + 9 * gp, gy);
+        yctx.moveTo(gx, gy - 9 * gp);
+        yctx.lineTo(gx, gy + 9 * gp);
+        yctx.stroke();
+      }
+
+      // 葉耳周圍飄浮 3 顆極細葉綠素螢光微粒
+      for (let i = 0; i < 3; i++) {
+        const phase = t * (1.2 + i * 0.28) + i * 2.1;
+        const px = W * (0.2 + i * 0.3) + Math.sin(phase) * 14;
+        const py = H * (0.28 + (i % 2) * 0.14) - ((t * 18 + i * 28) % 34);
+        const pa = Math.sin((((t * 18 + i * 28) % 34) / 34) * Math.PI);
+        yctx.fillStyle = `rgba(190, 242, 100, ${pa * 0.82})`;
+        yctx.beginPath();
+        yctx.arc(px, py, 2.2 + (i % 2), 0, Math.PI * 2);
+        yctx.fill();
+      }
+
+      yctx.restore();
     }
   }
 
