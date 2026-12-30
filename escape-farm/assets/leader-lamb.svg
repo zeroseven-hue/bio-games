@@ -1,0 +1,132 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 190" width="180" height="190" fill="none">
+  <defs>
+    <radialGradient id="woolGrad" cx="42%" cy="32%" r="68%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="68%" stop-color="#fef9ef"/>
+      <stop offset="100%" stop-color="#eadbc2"/>
+    </radialGradient>
+    <linearGradient id="faceGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffe8d6"/>
+      <stop offset="100%" stop-color="#f1c5a8"/>
+    </linearGradient>
+    <linearGradient id="bellGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fef08a"/>
+      <stop offset="55%" stop-color="#f59e0b"/>
+      <stop offset="100%" stop-color="#b45309"/>
+    </linearGradient>
+    <linearGradient id="scarfGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#ef4444"/>
+      <stop offset="100%" stop-color="#dc2626"/>
+    </linearGradient>
+    <style>
+      .lb-body { transform-origin: 90px 164px; animation: lbBreathe 3s ease-in-out infinite; }
+      .lb-head { transform-origin: 90px 92px; animation: lbTilt 3.8s ease-in-out infinite; }
+      .lb-ear-l { transform-origin: 54px 74px; animation: lbEarL 4.4s ease-in-out infinite; }
+      .lb-ear-r { transform-origin: 126px 74px; animation: lbEarR 4.8s ease-in-out infinite; }
+      .lb-bell { transform-origin: 90px 118px; animation: lbBell 2.6s ease-in-out infinite; }
+      .lb-tail { transform-origin: 138px 134px; animation: lbTail 1.8s ease-in-out infinite; }
+      .lb-sprout { transform-origin: 92px 44px; animation: lbSprout 2.8s ease-in-out infinite; }
+      .lb-eyes-open { animation: lbBlink 4.6s infinite; }
+      .lb-eyes-blink { opacity: 0; animation: lbBlinkShut 4.6s infinite; }
+      @keyframes lbBreathe { 0%, 100% { transform: scaleY(1) translateY(0); } 50% { transform: scaleY(1.032) translateY(-2.5px); } }
+      @keyframes lbTilt { 0%, 100% { transform: rotate(-2deg); } 50% { transform: rotate(2.5deg); } }
+      @keyframes lbEarL { 0%, 84%, 100% { transform: rotate(0deg); } 88% { transform: rotate(-12deg); } 93% { transform: rotate(4deg); } }
+      @keyframes lbEarR { 0%, 80%, 100% { transform: rotate(0deg); } 85% { transform: rotate(12deg); } 90% { transform: rotate(-4deg); } }
+      @keyframes lbBell { 0%, 100% { transform: rotate(-7deg); } 50% { transform: rotate(7deg); } }
+      @keyframes lbTail { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(14deg); } }
+      @keyframes lbSprout { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(7deg); } }
+      @keyframes lbBlink { 0%, 92%, 100% { opacity: 1; } 94%, 98% { opacity: 0; } }
+      @keyframes lbBlinkShut { 0%, 92%, 100% { opacity: 0; } 94%, 98% { opacity: 1; } }
+      @media (prefers-reduced-motion: reduce) {
+        .lb-body, .lb-head, .lb-ear-l, .lb-ear-r, .lb-bell, .lb-tail, .lb-sprout, .lb-eyes-open, .lb-eyes-blink { animation: none !important; }
+      }
+    </style>
+  </defs>
+
+  <!-- Meadow grass contact shadow & tiny dandelion accents -->
+  <ellipse cx="90" cy="171" rx="56" ry="11" fill="#14532d" opacity="0.28"/>
+  <path d="M40 172 Q44 162 48 172 M132 172 Q137 160 141 172" stroke="#16a34a" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="48" cy="166" r="3.5" fill="#fde047"/>
+  <circle cx="136" cy="166" r="3" fill="#fff"/>
+
+  <g class="lb-body">
+    <!-- Little hooves / legs -->
+    <rect x="64" y="146" width="12" height="24" rx="5" fill="#5c4033" stroke="#3b261c" stroke-width="2.2"/>
+    <rect x="104" y="146" width="12" height="24" rx="5" fill="#5c4033" stroke="#3b261c" stroke-width="2.2"/>
+    <ellipse cx="70" cy="168" rx="7.5" ry="4" fill="#3b261c"/>
+    <ellipse cx="110" cy="168" rx="7.5" ry="4" fill="#3b261c"/>
+
+    <!-- Fluffy wagging tail -->
+    <g class="lb-tail">
+      <circle cx="144" cy="134" r="12" fill="url(#woolGrad)" stroke="#a88b6d" stroke-width="2.4"/>
+    </g>
+
+    <!-- Fluffy cloud wool torso -->
+    <path d="M46 130 C36 116 42 96 60 96 C66 86 84 84 94 90 C108 82 126 88 128 100 C146 102 150 124 136 138 C138 152 120 158 108 152 C98 160 76 160 68 152 C52 156 38 144 46 130 Z"
+          fill="url(#woolGrad)" stroke="#8c7258" stroke-width="2.8" stroke-linejoin="round"/>
+    <!-- Soft inner wool curl highlights -->
+    <path d="M60 128 Q68 134 76 127 M96 132 Q106 140 116 130 M78 142 Q88 148 98 141" stroke="#dcc7ac" stroke-width="2.2" stroke-linecap="round"/>
+
+    <!-- Red pasture scarf / collar -->
+    <path d="M60 108 Q90 124 120 108 L116 120 Q90 132 64 120 Z" fill="url(#scarfGrad)" stroke="#7f1d1d" stroke-width="2.2" stroke-linejoin="round"/>
+
+    <!-- Swinging Golden Pasture Bell -->
+    <g class="lb-bell">
+      <circle cx="90" cy="126" r="10.5" fill="url(#bellGrad)" stroke="#78350f" stroke-width="2.2"/>
+      <ellipse cx="87" cy="122.5" rx="3" ry="1.8" fill="#fef9c3" opacity="0.9"/>
+      <circle cx="90" cy="129" r="2.1" fill="#78350f"/>
+      <line x1="90" y1="131" x2="90" y2="134.5" stroke="#78350f" stroke-width="2" stroke-linecap="round"/>
+    </g>
+
+    <!-- Leader Lamb Head -->
+    <g class="lb-head">
+      <!-- Left Ear -->
+      <g class="lb-ear-l">
+        <path d="M56 76 C38 72 28 84 36 96 C44 100 56 92 60 84 Z" fill="url(#faceGrad)" stroke="#7c5640" stroke-width="2.4" stroke-linejoin="round"/>
+        <ellipse cx="45" cy="86" rx="8" ry="4.5" fill="#fca5a5" opacity="0.6" transform="rotate(-18 45 86)"/>
+      </g>
+      <!-- Right Ear -->
+      <g class="lb-ear-r">
+        <path d="M124 76 C142 72 152 84 144 96 C136 100 124 92 120 84 Z" fill="url(#faceGrad)" stroke="#7c5640" stroke-width="2.4" stroke-linejoin="round"/>
+        <ellipse cx="135" cy="86" rx="8" ry="4.5" fill="#fca5a5" opacity="0.6" transform="rotate(18 135 86)"/>
+      </g>
+
+      <!-- Head skin oval -->
+      <ellipse cx="90" cy="86" rx="36" ry="30" fill="url(#faceGrad)" stroke="#7c5640" stroke-width="2.8"/>
+
+      <!-- Fluffy wool bangs on forehead -->
+      <path d="M54 72 C52 54 68 46 80 52 C86 42 102 42 108 52 C122 48 132 60 126 74 C118 66 106 66 96 72 C88 64 74 64 66 72 C62 68 57 70 54 72 Z"
+            fill="url(#woolGrad)" stroke="#8c7258" stroke-width="2.6" stroke-linejoin="round"/>
+
+      <!-- Cute green meadow sprout on top of lamb head -->
+      <g class="lb-sprout">
+        <path d="M92 46 Q92 34 88 26" stroke="#15803d" stroke-width="3" stroke-linecap="round"/>
+        <path d="M89 31 C76 22 72 34 86 35 Z" fill="#4ade80" stroke="#166534" stroke-width="1.8" stroke-linejoin="round"/>
+        <path d="M90 27 C102 14 109 28 94 31 Z" fill="#22c55e" stroke="#166534" stroke-width="1.8" stroke-linejoin="round"/>
+      </g>
+
+      <!-- Rosy cheeks -->
+      <ellipse cx="64" cy="95" rx="8.5" ry="5" fill="#fb7185" opacity="0.48"/>
+      <ellipse cx="116" cy="95" rx="8.5" ry="5" fill="#fb7185" opacity="0.48"/>
+
+      <!-- Open expressive eyes -->
+      <g class="lb-eyes-open">
+        <circle cx="74" cy="84" r="6.8" fill="#1f1612"/>
+        <circle cx="71.8" cy="81.5" r="2.6" fill="#ffffff"/>
+        <circle cx="76.2" cy="86.2" r="1.2" fill="#ffffff"/>
+        <circle cx="106" cy="84" r="6.8" fill="#1f1612"/>
+        <circle cx="103.8" cy="81.5" r="2.6" fill="#ffffff"/>
+        <circle cx="108.2" cy="86.2" r="1.2" fill="#ffffff"/>
+      </g>
+      <!-- Blink eyes -->
+      <g class="lb-eyes-blink" stroke="#451a03" stroke-width="3" stroke-linecap="round">
+        <path d="M67 85 Q74 90 81 85"/>
+        <path d="M99 85 Q106 90 113 85"/>
+      </g>
+
+      <!-- Cute pink nose & happy smile -->
+      <path d="M85 95 C85 91.5 95 91.5 95 95 C95 98 92 100 90 100 C88 100 85 98 85 95 Z" fill="#f472b6" stroke="#9d174d" stroke-width="1.2"/>
+      <path d="M90 100 C89 105 83 107 79 103 M90 100 C91 105 97 107 101 103" stroke="#5c3317" stroke-width="2.4" stroke-linecap="round"/>
+    </g>
+  </g>
+</svg>
