@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
+  <defs>
+    <radialGradient id="wwOuter" cx="46%" cy="38%" r="58%">
+      <stop offset="0%" stop-color="#fff6cc"/>
+      <stop offset="48%" stop-color="#eab657"/>
+      <stop offset="86%" stop-color="#9c611e"/>
+      <stop offset="100%" stop-color="#58320c"/>
+    </radialGradient>
+    <radialGradient id="wwDial" cx="50%" cy="44%" r="54%">
+      <stop offset="0%" stop-color="#fffdf5"/>
+      <stop offset="72%" stop-color="#f5e6c4"/>
+      <stop offset="100%" stop-color="#d7b679"/>
+    </radialGradient>
+    <linearGradient id="wwTrim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fff3bc"/>
+      <stop offset="50%" stop-color="#e4a93d"/>
+      <stop offset="100%" stop-color="#7c4a12"/>
+    </linearGradient>
+    <radialGradient id="wwHeart" cx="40%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#ff99b8"/>
+      <stop offset="55%" stop-color="#e11d48"/>
+      <stop offset="100%" stop-color="#881337"/>
+    </radialGradient>
+  </defs>
+  <style>
+    .ww-gear { transform-origin: 60px 64px; animation: wwSpin 18s linear infinite; }
+    .ww-hand-min { transform-origin: 60px 64px; animation: wwTick 12s linear infinite; }
+    @keyframes wwSpin { to { transform: rotate(360deg); } }
+    @keyframes wwTick { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) { .ww-gear, .ww-hand-min { animation: none !important; } }
+  </style>
+  <!-- Top crown bow & stem -->
+  <circle cx="60" cy="12" r="7.5" fill="none" stroke="url(#wwTrim)" stroke-width="3.5"/>
+  <rect x="54" y="15" width="12" height="9" rx="3" fill="url(#wwTrim)" stroke="#5c330d" stroke-width="1.5"/>
+  <!-- Outer brass pocket-watch body -->
+  <circle cx="60" cy="64" r="46" fill="url(#wwOuter)" stroke="#5c330d" stroke-width="2.6"/>
+  <!-- Rotating inner gear rim -->
+  <g class="ww-gear">
+    <circle cx="60" cy="64" r="40" fill="none" stroke="#fff3c4" stroke-width="3.5" stroke-dasharray="5 5.4" opacity="0.88"/>
+  </g>
+  <!-- Ivory Roman dial -->
+  <circle cx="60" cy="64" r="35" fill="url(#wwDial)" stroke="#8c5416" stroke-width="2.4"/>
+  <circle cx="60" cy="64" r="31" fill="none" stroke="#c89d54" stroke-width="1.1" stroke-dasharray="2 3"/>
+  <!-- Cardinal hour pips -->
+  <g fill="#451a03" font-family="Georgia, serif" font-weight="900" font-size="9" text-anchor="middle" dominant-baseline="central">
+    <text x="60" y="39">XII</text>
+    <text x="85" y="64">III</text>
+    <text x="60" y="89">VI</text>
+    <text x="35" y="64">IX</text>
+  </g>
+  <!-- Subtle inner teal gear ring -->
+  <circle cx="60" cy="64" r="16" fill="none" stroke="#0d9488" stroke-width="1.5" stroke-dasharray="3 2.5" opacity="0.65"/>
+  <!-- Keyhole center silhouette -->
+  <path d="M55 62C55 58.8 57.2 56.5 60 56.5C62.8 56.5 65 58.8 65 62C65 64 63.8 65.7 62.2 66.5L64.4 77H55.6L57.8 66.5C56.2 65.7 55 64 55 62Z" fill="#2e1538" opacity="0.22"/>
+  <!-- Watch hands -->
+  <path d="M60 64L48 53" stroke="#3b1d5a" stroke-width="3.4" stroke-linecap="round"/>
+  <g class="ww-hand-min">
+    <path d="M60 64L60 40" stroke="#9f1239" stroke-width="2.6" stroke-linecap="round"/>
+    <circle cx="60" cy="40" r="2.2" fill="#e11d48"/>
+  </g>
+  <!-- Center heart ruby jewel -->
+  <path d="M60 69C60 69 53.5 64.8 53.5 61C53.5 58.8 55.3 57.4 57.2 57.4C58.6 57.4 59.6 58.2 60 59.3C60.4 58.2 61.4 57.4 62.8 57.4C64.7 57.4 66.5 58.8 66.5 61C66.5 64.8 60 69 60 69Z" fill="url(#wwHeart)" stroke="#fff3c4" stroke-width="1.2"/>
+</svg>

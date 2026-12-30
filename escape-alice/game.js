@@ -1,82 +1,91 @@
 /**
- * 奇幻仙境・愛麗絲的生物密室逃脫 (Alice in Wonderland Biology Escape) - 尊榮旗艦版 V1.1
- * 依據國中生物 108 課綱與 16 題標準架構設計 (6 / 5 / 5)
+ * 奇幻仙境：愛麗絲生物密室逃脫 (Alice in Wonderland Biology Escape) - 動態升級版 V2.0 (alice2)
+ * 100% 保留原有契約：
+ *  - 三關 6 / 5 / 5 共 16 個探索熱點精準座標
+ *  - 瘋帽子尺度茶杯排序 (MECHANISMS[1]) & 紅心皇后撲克牌構造層次排序 (MECHANISMS[2])
+ *  - manifest.json 連線選單 & escape-adapter.js 共用題庫 Hook (__ESCAPE_HOOK__)
+ *  - 全場/分關/不限時倒數、教師預覽 (?preview=teacher) & 學生實名登入三階段結算 (score-submit-modal.js)
  */
 
 'use strict';
 
 const $ = id => document.getElementById(id);
 
-// 1. 外部 WebP 場景資源 (由 Base64 獨立分離，避免 iPad 記憶體崩潰)
 const BG = [
-  'assets/scene0.webp', // 首頁封面
-  'assets/scene1.webp', // 第一關：蘑菇森林
-  'assets/scene2.webp', // 第二關：瘋帽子下午茶
-  'assets/scene3.webp'  // 第三關：紅心皇后城堡 / 結局
+  'assets/scene0.webp?v=alice2',
+  'assets/scene1.webp?v=alice2',
+  'assets/scene2.webp?v=alice2',
+  'assets/scene3.webp?v=alice2'
 ];
 
-// 2. 原生 16 道仙境情境試題模板 (6 / 5 / 5 梯隊配置)
+// 原生 16 道仙境情境試題模板 (6 / 5 / 5 梯隊配置，座標 100% 鎖定不變)
 const DEFAULT_LEVELS = [
   {
-    title: "兔子洞與魔法蘑菇森林",
-    story: "白兔的懷錶突然倒轉！解開六個生物謎題，穿過魔法樹洞。",
-    reward: "仙境初階探索家",
+    title: '兔子洞與魔法蘑菇森林',
+    story: '白兔的懷錶突然倒轉！解開六個生物謎題，穿過魔法樹洞。',
+    reward: '仙境初階探索家',
     quota: { '易': 4, '中': 2, '難': 0 },
     items: [
-      ["發光蘑菇", 17, 32, "蘑菇通常屬於哪一類生物？", ["植物", "真菌", "動物", "細菌"], 1, "蘑菇屬於真菌，不能靠光合作用製造養分。"],
-      ["白兔懷錶", 36, 70, "兔子的細胞通常不具有哪個構造？", ["細胞膜", "細胞核", "細胞壁", "細胞質"], 2, "一般動物細胞沒有細胞壁。"],
-      ["魔法樹洞", 63, 45, "下列哪一項是生物體構造與功能的基本單位？", ["組織", "器官", "細胞", "系統"], 2, "細胞是生物體構造與功能的基本單位。"],
-      ["樹上的葉片", 77, 24, "植物進行光合作用主要利用哪個胞器？", ["粒線體", "葉綠體", "液胞", "細胞核"], 1, "葉綠體是光合作用主要進行的場所。"],
-      ["迷路指示牌", 84, 70, "研究自然現象時，應先做什麼？", ["直接下結論", "觀察並提出問題", "只猜答案", "忽略資料"], 1, "從觀察與提問開始，才能進一步進行科學探究。"],
-      ["兔洞階梯", 52, 76, "用顯微鏡找尋標本時通常應先用？", ["低倍率", "高倍率", "最高倍率", "不用物鏡"], 0, "先使用低倍率較容易找到觀察目標。"]
+      ['發光蘑菇', 17, 32, '蘑菇通常屬於哪一類生物？', ['植物', '真菌', '動物', '細菌'], 1, '蘑菇屬於真菌，不能靠光合作用製造養分。'],
+      ['白兔懷錶', 36, 70, '兔子的細胞通常不具有哪個構造？', ['細胞膜', '細胞核', '細胞壁', '細胞質'], 2, '一般動物細胞沒有細胞壁。'],
+      ['魔法樹洞', 63, 45, '下列哪一項是生物體構造與功能的基本單位？', ['組織', '器官', '細胞', '系統'], 2, '細胞是生物體構造與功能的基本單位。'],
+      ['樹上的葉片', 77, 24, '植物進行光合作用主要利用哪個胞器？', ['粒線體', '葉綠體', '液胞', '細胞核'], 1, '葉綠體是光合作用主要進行的場所。'],
+      ['迷路指示牌', 84, 70, '研究自然現象時，應先做什麼？', ['直接下結論', '觀察並提出問題', '只猜答案', '忽略資料'], 1, '從觀察與提問開始，才能進一步進行科學探究。'],
+      ['兔洞階梯', 52, 76, '用顯微鏡找尋標本時通常應先用？', ['低倍率', '高倍率', '最高倍率', '不用物鏡'], 0, '先使用低倍率較容易找到觀察目標。']
     ]
   },
   {
-    title: "瘋帽子的奇怪下午茶",
-    story: "瘋帽子把微觀世界的大小尺度搞混了！尋找五個線索，認識奈米、微米與毫米，最後把五個魔法茶杯依尺度由小到大排好。",
-    reward: "仙境茶會解謎師",
+    title: '瘋帽子的奇怪下午茶',
+    story: '瘋帽子把微觀世界的大小尺度搞混了！尋找五個線索，最後把五個魔法茶杯依尺度由小到大排好。',
+    reward: '仙境茶會解謎師',
     quota: { '易': 1, '中': 3, '難': 1 },
     items: [
-      ["瘋帽子的帽子", 41, 29, "依照尺度簡報，哪一項的尺寸最小？", ["金原子直徑", "病毒", "細菌", "頭髮直徑"], 0, "金原子直徑約 0.3 奈米，比約 80 奈米的病毒還小。"],
-      ["跳舞的茶壺", 59, 60, "下列哪個單位表示的長度最小？", ["毫米（mm）", "微米（μm）", "奈米（nm）", "公分（cm）"], 2, "1 毫米＝1000 微米；1 微米＝1000 奈米，所以奈米最小。"],
-      ["倒掛時鐘", 18, 26, "依照簡報，哪個物體約為 3 微米？", ["病毒", "細菌", "卵細胞", "金原子"], 1, "簡報中的細菌約 3 微米；病毒約 80 奈米。"],
-      ["三層蛋糕", 80, 50, "頭髮直徑約 60 微米，換算成毫米約是多少？", ["0.006 毫米", "0.06 毫米", "0.6 毫米", "6 毫米"], 1, "1000 微米＝1 毫米，因此 60 微米＝0.06 毫米。"],
-      ["會說話的茶杯", 33, 76, "卵細胞約 0.1 毫米，與頭髮直徑約 60 微米相比，哪個比較大？", ["卵細胞", "頭髮直徑", "一樣大", "無法比較"], 0, "0.1 毫米＝100 微米，大於頭髮直徑的 60 微米。這裡比較的是簡報提供的大小。"]
+      ['瘋帽子的帽子', 41, 29, '依照尺度簡報，哪一項的尺寸最小？', ['金原子直徑', '病毒', '細菌', '頭髮直徑'], 0, '金原子直徑約 0.3 奈米，比約 80 奈米的病毒還小。'],
+      ['跳舞的茶壺', 59, 60, '下列哪個單位表示的長度最小？', ['毫米（mm）', '微米（μm）', '奈米（nm）', '公分（cm）'], 2, '1 毫米＝1000 微米；1 微米＝1000 奈米，所以奈米最小。'],
+      ['倒掛時鐘', 18, 26, '依照簡報，哪個物體約為 3 微米？', ['病毒', '細菌', '卵細胞', '金原子'], 1, '簡報中的細菌約 3 微米；病毒約 80 奈米。'],
+      ['三層蛋糕', 80, 50, '頭髮直徑約 60 微米，換算成毫米約是多少？', ['0.006 毫米', '0.06 毫米', '0.6 毫米', '6 毫米'], 1, '1000 微米＝1 毫米，因此 60 微米＝0.06 毫米。'],
+      ['會說話的茶杯', 33, 76, '卵細胞約 0.1 毫米，與頭髮直徑約 60 微米相比，哪個比較大？', ['卵細胞', '頭髮直徑', '一樣大', '無法比較'], 0, '0.1 毫米＝100 微米，大於頭髮直徑的 60 微米。這裡比較的是簡報提供的大小。']
     ]
   },
   {
-    title: "紅心皇后的終極審判",
-    story: "皇后守著最後的出口！完成五道題，再解開撲克牌排序機關，才能離開城堡。",
-    reward: "紅心城堡智勇騎士",
+    title: '紅心皇后的終極審判',
+    story: '皇后守著最後的出口！完成五道題，再解開撲克牌排序機關，才能離開城堡。',
+    reward: '紅心城堡智勇騎士',
     quota: { '易': 0, '中': 2, '難': 3 },
     items: [
-      ["紅心城門", 50, 36, "細胞內與控制大部分生命活動有關的構造是？", ["細胞核", "細胞壁", "液胞", "葉綠體"], 0, "細胞核與遺傳物質及生命活動控制有關。"],
-      ["左側撲克牌兵", 24, 64, "通常不具有細胞核的生物是？", ["酵母菌", "細菌", "洋蔥", "草履蟲"], 1, "細菌屬於原核生物，沒有由核膜包圍的細胞核。"],
-      ["右側撲克牌兵", 76, 64, "真菌和植物的重要不同之一是：真菌通常？", ["有葉綠體", "不能行光合作用", "沒有細胞膜", "全都單細胞"], 1, "真菌通常缺乏葉綠體，無法進行光合作用。"],
-      ["魔法階梯", 38, 78, "由許多相似細胞共同執行特定功能，通常稱為？", ["器官", "個體", "組織", "族群"], 2, "組織由具有相似構造或功能的細胞組成。"],
-      ["皇后旗幟", 82, 28, "下列哪種說法較符合科學態度？", ["有證據時也不修正想法", "依證據修正解釋", "只相信第一次猜測", "忽略新發現"], 1, "科學解釋應依新的可靠證據修正。"]
+      ['紅心城門', 50, 36, '細胞內與控制大部分生命活動有關的構造是？', ['細胞核', '細胞壁', '液胞', '葉綠體'], 0, '細胞核與遺傳物質及生命活動控制有關。'],
+      ['左側撲克牌兵', 24, 64, '通常不具有細胞核的生物是？', ['酵母菌', '細菌', '洋蔥', '草履蟲'], 1, '細菌屬於原核生物，沒有由核膜包圍的細胞核。'],
+      ['右側撲克牌兵', 76, 64, '真菌和植物的重要不同之一是：真菌通常？', ['有葉綠體', '不能行光合作用', '沒有細胞膜', '全都單細胞'], 1, '真菌通常缺乏葉綠體，無法進行光合作用。'],
+      ['魔法階梯', 38, 78, '由許多相似細胞共同執行特定功能，通常稱為？', ['器官', '個體', '組織', '族群'], 2, '組織由具有相似構造或功能的細胞組成。'],
+      ['皇后旗幟', 82, 28, '下列哪種說法較符合科學態度？', ['有證據時也不修正想法', '依證據修正解釋', '只相信第一次猜測', '忽略新發現'], 1, '科學解釋應依新的可靠證據修正。']
     ]
   }
 ];
 
-// 實時關卡題庫副本
 let levels = JSON.parse(JSON.stringify(DEFAULT_LEVELS));
 
-// 仙境對白與引導
 const dialogue = [
-  ['咦？白兔又跑哪裡去了？快來幫我找線索！', '兔子洞的空氣有一股奇異的氣味，仔細找找發光的東西！', '太棒了！魔法森林的通道已經開啟！'],
-  ['這些茶杯居然不照順序排隊！瘋帽子把微觀尺度搞混了。', '奈米、微米、毫米……到底誰比較大呢？', '茶會的魔法開始沸騰！準備排列尺度茶杯！'],
-  ['皇后在城堡門口審判！別緊張，冷靜運用生物學知識。', '撲克牌士兵正在巡邏，專心回答每一道謎題！', '出口就在眼前！快解開紅心皇后的撲克牌封印！']
+  ['咦？白兔又跑哪裡去了？快來幫我找發光的線索吧！', '蘑菇森林裡漂浮著發光孢子與蝴蝶光點，靠近線索時懷錶掃描環會加快旋轉！', '太棒了！魔法樹洞的鑰匙孔已經解鎖！'],
+  ['這些茶杯居然不照順序排隊！瘋帽子把微觀尺度搞混了。', '奈米、微米、毫米……記住 1 mm＝1000 μm＝1,000,000 nm！', '茶會的魔法開始沸騰！準備排列尺度茶杯！'],
+  ['紅心皇后在城堡門口審判！答錯會觸發撲克牌守衛震動結界喔。', '冷靜閱讀關鍵詞，每一道解答都能把能量飛進頂部懷錶羅盤！', '出口就在眼前！快解開紅心皇后的撲克牌封印！']
 ];
 
-// 突發劇情廣播（每關 50% 題目解開時非中斷觸發）
+const MASCOT_QUIPS = [
+  '「喵嗚～蘑菇是真菌不是植物，沒有葉綠體不能行光合作用喔！」',
+  '「白兔叮嚀：動物細胞沒有細胞壁，植物細胞才通常有細胞壁！」',
+  '「記好尺度口訣：奈米 (nm) ＜ 微米 (μm) ＜ 毫米 (mm)，每級差 1000 倍！」',
+  '「構造層次由小到大：細胞 → 組織 → 器官 → 器官系統 → 個體！」',
+  '「顯微鏡找目標先用低倍率，視野較大更容易對到標本喔！」',
+  '「葉綠體行光合作用製造養分，粒線體行呼吸作用釋放能量！」'
+];
+
 const storyBeats = [
   '🐇 白兔的懷錶鈴聲響起：「快點快點！魔法蘑菇森林的出口就在前方！」',
   '🫖 瘋帽子歡呼：「茶會上的魔法沸騰了！解開所有謎題就能解鎖五個尺度茶杯！」',
   '👑 紅心皇后下令：「竟敢挑戰撲克牌封印？拿出你們對細胞到個體的真本事吧！」'
 ];
 
-// 3. 核心狀態
+// 核心狀態
 let stage = -1;
 let complete = [new Set(), new Set(), new Set()];
 let awards = [];
@@ -88,15 +97,27 @@ let busy = false;
 let currentQuestion = -1;
 let lockedUntil = 0;
 let qSequence = 0;
+let cooldownTimer = null;
 let beatFired = [false, false, false];
 let startTime = 0;
 let totalElapsedSec = 0;
 let clockExpired = false;
 let clockLast = Date.now();
+let combo = 0;
+let wrongTotal = 0;
+let muted = false;
+let dialogIdx = 0;
+let comboTimer = null;
+let mascotBubbleTimer = null;
+let ritualCleanup = null;
+let fx = null;
+let sfx = null;
+const PROGRESS_KEY = 'alice-wonderland-v2-progress';
 
-// 4. URL 參數與學生模式鎖定
+// URL 參數與權限判定
 const PARAMS = new URLSearchParams(location.search);
 const studentMode = PARAMS.get('student') === '1' || window.__ESCAPE_STUDENT_EXPORT__ === true;
+const isTeacherPreviewParam = PARAMS.get('preview') === 'teacher' && PARAMS.get('student') !== '1';
 
 if (studentMode) {
   document.body.classList.add('is-student-mode');
@@ -106,12 +127,11 @@ if (studentMode) {
   });
 }
 
-// 5. 計時模式與時間參數
+// 計時參數
 const clampMinutes = (v, fallback, max = 120) => {
   const n = Number(v);
   return Number.isFinite(n) && n >= 1 && n <= max ? Math.round(n) : fallback;
 };
-
 let timeMode = PARAMS.get('clock') === 'stage' || PARAMS.get('mode') === 'stage' ? 'stage' : 'total';
 let totalMinutes = clampMinutes(PARAMS.get('total') || PARAMS.get('timer'), 10);
 let stageMinutes = [4, 3, 3];
@@ -124,6 +144,25 @@ if (PARAMS.has('times')) {
 let timerOff = PARAMS.get('timer') === 'off' || PARAMS.get('notime') === '1';
 let seconds = totalMinutes * 60;
 
+function initFX() {
+  if (!fx && typeof window.WonderlandFX === 'function' && $('fxCanvas')) {
+    fx = new window.WonderlandFX($('fxCanvas'));
+  }
+  if (!sfx && typeof window.WonderlandAudio === 'function') {
+    sfx = new window.WonderlandAudio();
+    sfx.setMuted(muted);
+  }
+}
+
+function startFXLoop() {
+  initFX();
+  fx?.startLoop();
+}
+
+function stopFXLoop() {
+  fx?.stopLoop();
+}
+
 function updateClockMode() {
   timeMode = $('timeModeSelect')?.value === 'stage' ? 'stage' : 'total';
   totalMinutes = clampMinutes($('totalMinutesInput')?.value, 10);
@@ -132,17 +171,42 @@ function updateClockMode() {
 }
 
 function fmt(n) {
-  return String(Math.floor(n / 60)).padStart(2, '0') + ':' + String(n % 60).padStart(2, '0');
+  const s = Math.max(0, Math.floor(n));
+  return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
 }
 
 function clockText() {
-  if (timerOff) return '⏳ 探索中 (無倒數)';
-  return '⏳ ' + (timeMode === 'total' ? '全場 ' : `第 ${stage + 1} 關 `) + fmt(seconds);
+  if (preview) return '⏳ 教師預覽';
+  if (timerOff) return '⏳ 不限時探索';
+  return '⏳ ' + (timeMode === 'total' ? '' : `G${stage + 1} `) + fmt(seconds);
 }
 
 function say(msg) {
   const sp = $('speech');
   if (sp) sp.textContent = msg;
+}
+
+function showMascotBubble(text) {
+  const b = $('mascotBubble');
+  if (!b) return;
+  b.textContent = text;
+  b.classList.remove('hidden');
+  clearTimeout(mascotBubbleTimer);
+  mascotBubbleTimer = setTimeout(() => b.classList.add('hidden'), 4200);
+}
+
+function triggerMascotInteract() {
+  sfx?.playMascot();
+  fx?.triggerMascotBurst(8, 82);
+  ['stageMascotActor', 'mascotBtn'].forEach(id => {
+    const el = $(id);
+    if (!el) return;
+    el.classList.remove('hop');
+    void el.offsetWidth;
+    el.classList.add('hop');
+  });
+  const quip = MASCOT_QUIPS[Math.floor(Math.random() * MASCOT_QUIPS.length)];
+  showMascotBubble(quip);
 }
 
 function overlay(html) {
@@ -154,64 +218,142 @@ function overlay(html) {
 
 function closeOverlay() {
   qSequence++;
+  clearInterval(cooldownTimer);
   $('overlay')?.classList.add('hidden');
   busy = false;
 }
 
-// 突發廣播橫幅
 function triggerStoryBeat(stageIdx) {
   if (beatFired[stageIdx]) return;
   beatFired[stageIdx] = true;
   const banner = $('storyBeatBanner');
   const txt = $('storyBeatText');
   if (!banner || !txt) return;
-
   txt.textContent = storyBeats[stageIdx] || '奇幻仙境的光芒正在律動！';
   banner.classList.remove('hidden');
-  setTimeout(() => {
-    banner.classList.add('hidden');
-  }, 4500);
+  setTimeout(() => banner.classList.add('hidden'), 4500);
 }
 
-// 6. 換關與場景渲染
+// 雙開「鑰匙孔魔法門」轉場
+function playKeyholeDoors(doorIdx, onMid, onDone) {
+  const doors = $('keyholeDoors');
+  if (!doors) {
+    if (onMid) onMid();
+    if (onDone) onDone();
+    return;
+  }
+  const names = ['DOOR I', 'DOOR II', 'DOOR III'];
+  if ($('kdSealNum')) $('kdSealNum').textContent = names[Math.min(2, Math.max(0, doorIdx))];
+  if ($('kdSealStatus')) $('kdSealStatus').textContent = 'UNLOCKING...';
+  doors.classList.add('active', 'closed');
+  doors.classList.remove('unlocked');
+  sfx?.playDoorOpen();
+
+  setTimeout(() => {
+    if ($('kdSealStatus')) $('kdSealStatus').textContent = 'OPEN';
+    doors.classList.add('unlocked');
+    if (onMid) onMid();
+  }, 520);
+  setTimeout(() => {
+    doors.classList.remove('closed');
+    if (onDone) onDone();
+  }, 980);
+  setTimeout(() => {
+    doors.classList.remove('active', 'unlocked');
+  }, 1720);
+}
+
+function saveProgress() {
+  if (preview || studentMode === false && stage < 0) return;
+  if (stage < 0 || stage > 2) return;
+  try {
+    sessionStorage.setItem(PROGRESS_KEY, JSON.stringify({
+      ts: Date.now(),
+      stage,
+      complete: complete.map(s => [...s]),
+      awards,
+      mechanismDone,
+      seconds,
+      combo,
+      wrongTotal,
+      beatFired
+    }));
+  } catch (_) {}
+}
+
+function syncHUD() {
+  const totalSolved = complete.reduce((acc, s) => acc + s.size, 0);
+  if ($('totalProgress')) $('totalProgress').textContent = `${totalSolved} / 16`;
+  if ($('awardsBadge')) $('awardsBadge').textContent = `🏅 認證 ${awards.length} / 3`;
+
+  [0, 1, 2].forEach(i => {
+    const chip = $(`sealChip${i}`);
+    if (!chip) return;
+    const cleared = complete[i].size === levels[i].items.length && (i === 0 || mechanismDone[i] || awards.includes(i));
+    chip.classList.toggle('cleared', cleared);
+    chip.classList.toggle('active', i === stage && !cleared);
+  });
+
+  if (stage >= 0 && stage <= 2) {
+    const items = levels[stage].items;
+    const count = complete[stage].size;
+    if ($('hubGems')) {
+      $('hubGems').innerHTML = items.map((_, i) => `<span class="hubGem ${complete[stage].has(i) ? 'lit' : ''}"></span>`).join('');
+    }
+    if ($('hubCountText')) $('hubCountText').textContent = `${count}/${items.length}`;
+    if ($('stageDots')) {
+      $('stageDots').innerHTML = items.map((_, i) => `<span class="dot ${complete[stage].has(i) ? 'on' : ''}"></span>`).join('');
+    }
+    if ($('bottomText')) {
+      $('bottomText').textContent = `本關進度：${count} / ${items.length}　｜　${levels[stage].story}`;
+    }
+  }
+}
+
 function goto(n, isPreview = false) {
   if (clockExpired && n >= 0 && !isPreview) return;
   closeOverlay();
+  if (typeof ritualCleanup === 'function') { ritualCleanup(); ritualCleanup = null; }
+  $('ritualOverlay')?.classList.add('hidden');
   mechanismState = null;
+
   const previous = stage;
   preview = isPreview;
   stage = n;
   running = n >= 0 && n < 3 && !preview;
+  dialogIdx = 0;
 
-  if (n >= 0 && n < 3) {
-    if ((n !== previous || isPreview) && (timeMode === 'stage' || preview)) {
-      seconds = (stageMinutes[n] || 4) * 60;
-    }
+  if (n >= 0 && n < 3 && (n !== previous || isPreview) && (timeMode === 'stage' || preview)) {
+    seconds = (stageMinutes[n] || 4) * 60;
   }
 
-  const timerEl = $('timer');
-  if (timerEl) {
-    timerEl.textContent = preview ? '⏳ 教師預覽' : n < 0 ? (timerOff ? '⏳ 無倒數' : '⏳ 10:00') : clockText();
-  }
-
+  if ($('timer')) $('timer').textContent = n < 0 ? (timerOff ? '⏳ 不限時' : '⏳ 10:00') : clockText();
   const sceneBg = BG[n < 0 ? 0 : n > 2 ? 3 : n + 1];
   const sceneEl = $('scene');
-  if (sceneEl) sceneEl.style.backgroundImage = `url("${sceneBg}")`;
+  if (sceneEl) {
+    sceneEl.style.backgroundImage = `url("${sceneBg}")`;
+    sceneEl.classList.toggle('teacherInspect', preview);
+  }
+  const introImg = $('introImage');
+  if (introImg) introImg.style.backgroundImage = `url("${BG[0]}")`;
 
   $('home')?.classList.toggle('hidden', n !== -1);
-  $('stageInfo')?.classList.toggle('hidden', n < 0 || n > 2);
   $('hintBtn')?.classList.toggle('hidden', n < 0 || n > 2);
   $('teacher')?.classList.add('hidden');
 
-  const stageLabel = $('stageLabel');
-  if (stageLabel) {
-    stageLabel.textContent = n < 0 ? '｜遊戲首頁' : n > 2 ? '｜成功逃脫' : `｜第 ${n + 1} 關`;
+  if ($('stageName')) {
+    $('stageName').textContent = n < 0 ? '奇幻仙境：愛麗絲密室' : n > 2 ? '奇幻仙境：成功逃脫' : `第 ${n + 1} 關｜${levels[n].title}`;
+  }
+  if ($('stageSub')) {
+    $('stageSub').textContent = n < 0 ? '懷錶齒輪封印 · 觀察與生命的奧祕' : n > 2 ? '全數封印解除' : `探索仙境線索 · 共 ${levels[n].items.length} 道謎題`;
   }
 
-  $('hotspots').innerHTML = '';
+  if ($('hotspots')) $('hotspots').innerHTML = '';
 
   if (n < 0) {
-    say('仙境裡的一切都好奇怪！快來一起冒險吧！');
+    stopFXLoop();
+    say('仙境裡的一切都好奇怪！準備好一起追逐白兔先生了嗎？');
+    syncHUD();
     return;
   }
   if (n === 3) {
@@ -219,47 +361,44 @@ function goto(n, isPreview = false) {
     return;
   }
 
-  $('levelName').textContent = `第 ${n + 1} 關｜${levels[n].title}`;
-  $('levelStory').textContent = levels[n].story;
+  startFXLoop();
   say(dialogue[n][0]);
   render();
 }
 
 function render() {
   const container = $('hotspots');
-  if (!container) return;
+  if (!container || stage < 0 || stage > 2) return;
   container.innerHTML = '';
 
   const items = levels[stage].items;
+  const solvedNodes = [];
   items.forEach((q, i) => {
     const isSolved = complete[stage].has(i);
+    if (isSolved) solvedNodes.push([q[1], q[2]]);
     const b = document.createElement('button');
+    b.type = 'button';
     b.className = 'hotspot' + (isSolved ? ' solved' : '');
-    b.style.setProperty('--x', q[1] + '%');
-    b.style.setProperty('--y', q[2] + '%');
-    b.style.setProperty('--delay', (-i * 2.2) + 's');
+    b.style.left = q[1] + '%';
+    b.style.top = q[2] + '%';
+    b.style.setProperty('--delay', (-i * 1.4) + 's');
     b.innerHTML = `<span>${isSolved ? '✓' : '✦'}</span><em>${q[0]}</em>`;
     b.setAttribute('aria-label', '探索 ' + q[0]);
     b.onclick = () => question(i);
     container.appendChild(b);
   });
 
-  const solvedCount = complete[stage].size;
-  const totalCount = items.length;
-  $('progress').textContent = `🔍 已解開 ${solvedCount} / ${totalCount} 道謎題`;
+  fx?.setStage(stage);
+  fx?.setSolvedNodes(solvedNodes);
+  fx?.setNearby(null);
+  syncHUD();
 
-  const fill = $('progressFill');
-  if (fill) {
-    fill.style.width = Math.round((solvedCount / totalCount) * 100) + '%';
-  }
-
-  // 檢查是否達成 50% 突發劇情廣播
-  if (solvedCount >= Math.ceil(totalCount / 2)) {
+  if (complete[stage].size >= Math.ceil(items.length / 2)) {
     triggerStoryBeat(stage);
   }
 }
 
-// 7. 選項洗牌與題目視窗
+// 選項洗牌與明亮羊皮紙題目彈窗
 function shuffleOptions(q) {
   const indices = [0, 1, 2, 3];
   for (let i = indices.length - 1; i > 0; i--) {
@@ -271,6 +410,7 @@ function shuffleOptions(q) {
 
 function question(i) {
   if (clockExpired) return;
+  sfx?.playOpen();
   currentQuestion = i;
   lockedUntil = 0;
   const q = levels[stage].items[i];
@@ -278,9 +418,9 @@ function question(i) {
   if (complete[stage].has(i)) {
     overlay(`
       <h2>✅ ${q[0]}</h2>
-      <p style="color:#6ee7b7;font-weight:700">此謎題已順利解開！</p>
-      <p style="background:rgba(255,255,255,0.08);padding:12px;border-radius:10px">${q[6]}</p>
-      <button class="primary" id="dismiss">返回探索</button>
+      <p style="color:#15803d;font-weight:800">此謎題已順利解開！</p>
+      <p style="background:#dcfce7;border-left:5px solid #16a34a;padding:12px;border-radius:10px">${q[6]}</p>
+      <div class="modalActions"><button class="goldBtn" id="dismiss" type="button">返回探索</button></div>
     `);
     $('dismiss').onclick = closeOverlay;
     return;
@@ -288,10 +428,11 @@ function question(i) {
 
   overlay(`
     <h2>🔎 ${q[0]}</h2>
-    <p style="font-size:1.1rem;color:#fdf4ff;line-height:1.6">${q[3]}</p>
+    <p class="qStem">${q[3]}</p>
     <div id="answers">${shuffleOptions(q)}</div>
     <p id="res"></p>
-    <button class="pill" id="dismiss">先返回探索</button>
+    <div id="cooldownBarWrap" class="cooldownBarWrap hidden"><div id="cooldownBarFill" class="cooldownBarFill"></div></div>
+    <div class="modalActions"><button class="softBtn" id="dismiss" type="button">先返回探索</button></div>
   `);
 
   $('dismiss').onclick = closeOverlay;
@@ -301,55 +442,145 @@ function question(i) {
 }
 
 function answer(k) {
-  if (clockExpired) return;
-  if (Date.now() < lockedUntil) return;
+  if (clockExpired || Date.now() < lockedUntil) return;
   const q = levels[stage].items[currentQuestion];
+  const resEl = $('res');
 
   if (k !== q[5]) {
     lockedUntil = Date.now() + 4000;
-    $('res').textContent = '愛麗絲：差一點！先讀讀題目，4 秒後再試。';
+    combo = 0;
+    wrongTotal++;
+    fx?.setCombo(0);
+    fx?.triggerWardImpact();
+    sfx?.playWardCrack();
+
+    const sc = $('scene');
+    if (sc) {
+      sc.classList.remove('ward-shake');
+      void sc.offsetWidth;
+      sc.classList.add('ward-shake');
+    }
+    const mascot = $('stageMascotActor');
+    if (mascot) {
+      mascot.classList.remove('startled');
+      void mascot.offsetWidth;
+      mascot.classList.add('startled');
+      setTimeout(() => mascot.classList.remove('startled'), 480);
+    }
+
+    if (resEl) {
+      resEl.className = 'is-wrong';
+      resEl.textContent = '🃏 撲克牌守衛發動震動結界！差一點，請先仔細讀題，4 秒後再試。';
+    }
     const b = document.querySelector(`[data-a="${k}"]`);
     if (b) b.classList.add('wrong');
     document.querySelectorAll('[data-a]').forEach(btn => btn.disabled = true);
 
+    const barWrap = $('cooldownBarWrap');
+    const barFill = $('cooldownBarFill');
+    if (barWrap && barFill) {
+      barWrap.classList.remove('hidden');
+      barFill.style.width = '100%';
+    }
+    const startMs = Date.now();
+    clearInterval(cooldownTimer);
     const token = ++qSequence;
-    setTimeout(() => {
-      if (token !== qSequence || !$('answers')) return;
-      document.querySelectorAll('[data-a]').forEach(btn => btn.disabled = false);
-      $('res').textContent = '再仔細看看四個選項，找出最合理的答案。';
-    }, 4000);
+    cooldownTimer = setInterval(() => {
+      if (token !== qSequence || !$('answers')) {
+        clearInterval(cooldownTimer);
+        return;
+      }
+      const leftMs = Math.max(0, 4000 - (Date.now() - startMs));
+      if (barFill) barFill.style.width = `${(leftMs / 4000) * 100}%`;
+      if (leftMs <= 0) {
+        clearInterval(cooldownTimer);
+        barWrap?.classList.add('hidden');
+        document.querySelectorAll('[data-a]').forEach(btn => btn.disabled = false);
+        if (resEl) {
+          resEl.className = '';
+          resEl.textContent = '結界能量稍微平息了，再仔細看看四個選項吧！';
+        }
+      }
+    }, 100);
     return;
   }
 
   qSequence++;
+  clearInterval(cooldownTimer);
+  $('cooldownBarWrap')?.classList.add('hidden');
   complete[stage].add(currentQuestion);
+  combo += 1;
+  fx?.setCombo(combo);
+  if (combo >= 2) sfx?.playCombo(combo);
+  else sfx?.playCorrect(complete[stage].size);
+
   document.querySelectorAll('[data-a]').forEach(btn => {
     btn.disabled = true;
     if (+btn.dataset.a === k) btn.classList.add('correct');
   });
 
-  $('res').textContent = '答對了！' + q[6];
-  $('dismiss').textContent = '繼續冒險';
-  $('dismiss').onclick = () => {
-    closeOverlay();
-    render();
-    if (complete[stage].size === levels[stage].items.length) {
-      afterQuestions();
-    } else {
-      say('找到一個答案了！我們繼續探索。');
-    }
-  };
+  if (resEl) {
+    resEl.className = 'is-correct';
+    resEl.textContent = '✔ 答對了！' + q[6];
+  }
+  const dismissBtn = $('dismiss');
+  if (dismissBtn) {
+    dismissBtn.className = 'goldBtn';
+    dismissBtn.textContent = '收下齒輪金鑰，繼續冒險 ➜';
+    dismissBtn.onclick = () => {
+      const solvedItem = q;
+      closeOverlay();
+      render();
+      saveProgress();
+
+      // 彗星齒輪金鑰飛入頂部懷錶羅盤 + 修復結界裂紋
+      fx?.healWardCracks();
+      fx?.triggerKeyFlight(solvedItem[1], solvedItem[2], combo, () => {
+        sfx?.playGearLock();
+        const hub = $('watchHubAnchor');
+        if (hub) {
+          hub.classList.remove('pulse');
+          void hub.offsetWidth;
+          hub.classList.add('pulse');
+        }
+      });
+
+      const mascot = $('stageMascotActor');
+      if (mascot) {
+        mascot.classList.remove('hop');
+        void mascot.offsetWidth;
+        mascot.classList.add('hop');
+      }
+
+      if (combo >= 2) {
+        const cb = $('comboBanner');
+        if (cb) {
+          cb.textContent = `🔥 ${combo} 連破譯！懷錶齒輪共鳴 ×${combo}`;
+          cb.classList.remove('hidden');
+          clearTimeout(comboTimer);
+          comboTimer = setTimeout(() => cb.classList.add('hidden'), 2200);
+        }
+        showMascotBubble(`太神啦！${combo} 連破譯，金鑰拖著星光飛進懷錶羅盤了！`);
+      }
+
+      if (complete[stage].size === levels[stage].items.length) {
+        setTimeout(() => afterQuestions(), 760);
+      } else {
+        say('找到一個答案了！齒輪金鑰已飛入羅盤，繼續探索吧。');
+      }
+    };
+  }
 }
 
-// 8. 仙境特色機關（茶杯尺度排序 ＆ 撲克牌構造層次排序）
+// 仙境特色機關（尺度茶杯排序 ＆ 撲克牌構造層次排序）
 const MECHANISMS = {
   1: {
     label: '🫖 瘋帽子的尺度魔法茶杯',
     icon: '☕',
-    description: '瘋帽子把大小尺度搞亂了！請根據微觀尺度，依「由小到大」排列五個茶杯。點選兩只茶杯即可交換位置。記得：1 毫米＝1000 微米，1 微米＝1000 奈米。',
+    description: '瘋帽子把大小尺度搞亂了！請依「由小到大」排列五個茶杯。點選兩只茶杯即可交換位置。（1 毫米＝1000 微米，1 微米＝1000 奈米）',
     correct: ['金原子（0.3 奈米）', '病毒（80 奈米）', '細菌（3 微米）', '頭髮直徑（60 微米）', '卵細胞（0.1 毫米）'],
     start: ['卵細胞（0.1 毫米）', '細菌（3 微米）', '金原子（0.3 奈米）', '頭髮直徑（60 微米）', '病毒（80 奈米）'],
-    explain: '由小到大順序：金原子約 0.3 奈米 → 病毒約 80 奈米 → 細菌約 3 微米（3000 奈米）→ 頭髮直徑約 60 微米 → 卵細胞約 0.1 毫米（100 微米）。數值屬生物科學近似參考值。'
+    explain: '由小到大順序：金原子約 0.3 奈米 → 病毒約 80 奈米 → 細菌約 3 微米（3000 奈米）→ 頭髮直徑約 60 微米 → 卵細胞約 0.1 毫米（100 微米）。'
   },
   2: {
     label: '🃏 紅心皇后的撲克牌封印',
@@ -401,21 +632,20 @@ function drawMechanism(message = '') {
     <div class="mechanic-grid">${cards}</div>
     <p class="mechanic-progress" id="mechanicMessage">${message || '請交換順序，全部正確後按「驗證排列」。'}</p>
     <div class="mechanic-actions">
-      <button class="primary" id="verifyMechanic">🔓 驗證排列</button>
-      <button class="pill" id="resetMechanic">↻ 重新排列</button>
-      ${st.teacherDemo ? '<button class="pill" id="exitMechanic">結束教師測試</button>' : ''}
+      <button class="goldBtn" id="verifyMechanic" type="button">🔓 驗證排列</button>
+      <button class="softBtn" id="resetMechanic" type="button">↻ 重新排列</button>
+      ${st.teacherDemo ? '<button class="softBtn" id="exitMechanic" type="button">結束教師測試</button>' : ''}
     </div>
-    <p class="small" style="text-align:center;margin-top:8px">💡 貼心操作：點選兩張卡片即可交換位置，平板觸控超順暢。</p>
+    <p class="small" style="text-align:center;margin-top:8px">💡 點選兩張卡片即可交換位置，平板觸控超順暢。</p>
   `);
 
   document.querySelectorAll('[data-swap]').forEach(b => {
     b.onclick = () => {
+      sfx?.playClick();
       const i = +b.dataset.swap;
-      if (st.selected < 0) {
-        st.selected = i;
-      } else if (st.selected === i) {
-        st.selected = -1;
-      } else {
+      if (st.selected < 0) st.selected = i;
+      else if (st.selected === i) st.selected = -1;
+      else {
         [st.items[st.selected], st.items[i]] = [st.items[i], st.items[st.selected]];
         st.selected = -1;
       }
@@ -432,13 +662,14 @@ function drawMechanism(message = '') {
   $('verifyMechanic').onclick = () => {
     st.tries++;
     if (st.items.every((x, i) => x === def.correct[i])) {
+      sfx?.playCorrect(5);
       if (!st.teacherDemo) mechanismDone[st.n] = true;
       mechanismState = null;
       overlay(`
         <h2>✨ 機關成功解鎖！</h2>
-        <p style="background:rgba(255,255,255,0.08);padding:14px;border-radius:12px;line-height:1.7">${def.explain}</p>
-        <p style="color:#6ee7b7;font-weight:700">${st.teacherDemo ? '這是教師機關預覽，不會計入學生通關。' : '你已解開魔法封印，可以領取這一關的榮譽獎狀！'}</p>
-        <button class="primary" id="mechanismFinish">${st.teacherDemo ? '返回教師工具' : '領取通關獎狀 ➜'}</button>
+        <p style="background:#dcfce7;border-left:5px solid #16a34a;padding:12px;border-radius:10px">${def.explain}</p>
+        <p style="color:#15803d;font-weight:800">${st.teacherDemo ? '這是教師機關預覽，不會計入學生通關。' : '你已解開魔法封印，準備親手轉開鑰匙孔魔法門！'}</p>
+        <div class="modalActions"><button class="goldBtn" id="mechanismFinish" type="button">${st.teacherDemo ? '返回教師工具' : '前往鑰匙孔解鎖儀式 ➜'}</button></div>
       `);
       $('mechanismFinish').onclick = () => {
         closeOverlay();
@@ -450,8 +681,10 @@ function drawMechanism(message = '') {
         }
       };
     } else {
+      sfx?.playWardCrack();
+      fx?.triggerWardImpact();
       st.selected = -1;
-      $('mechanicMessage').textContent = `第 ${st.tries} 次檢查：順序還不對。${st.n === 1 ? '先統一尺度單位（1mm=1000μm=1,000,000nm），再比較哪個物體較小。' : '從最小的細胞開始，再想想器官由什麼組成。'}`;
+      $('mechanicMessage').textContent = `第 ${st.tries} 次檢查：順序還不對。${st.n === 1 ? '先統一尺度單位（1mm=1000μm=1,000,000nm），再比較大小。' : '從最小的細胞開始，再想想器官由什麼組成。'}`;
     }
   };
 
@@ -465,15 +698,142 @@ function drawMechanism(message = '') {
   }
 }
 
-// 9. 獎狀與通關結算
+// 過關「親手觸控鑰匙孔解鎖小儀式」
+function buildKeyholeRitual(idx, isPreview, onUnlocked) {
+  if (typeof ritualCleanup === 'function') { ritualCleanup(); ritualCleanup = null; }
+  const promptEl = $('ritualPrompt');
+  const stageEl = $('ritualStage');
+  const btn = $('ritualContinueBtn');
+  if (!promptEl || !stageEl || !btn) { onUnlocked(); return; }
+  stageEl.innerHTML = '';
+
+  if (isPreview) {
+    promptEl.textContent = '教師示範樣張｜免操作可直接關閉或預覽其他關卡。';
+    btn.disabled = false;
+    return;
+  }
+  btn.disabled = true;
+
+  if (idx === 0) {
+    promptEl.textContent = '儀式 I：點擊「黃金鑰匙」插入魔法樹洞鑰匙孔並轉動解鎖！';
+    const keyBtn = document.createElement('button');
+    keyBtn.type = 'button';
+    keyBtn.className = 'keyholeBtn';
+    keyBtn.textContent = '🗝️';
+    keyBtn.setAttribute('aria-label', '轉動魔法鑰匙');
+    let done = false;
+    keyBtn.addEventListener('click', () => {
+      if (done) return;
+      done = true;
+      keyBtn.classList.add('turned');
+      promptEl.textContent = '✨ 魔法樹洞鑰匙孔已開啟！準備前往瘋帽子下午茶！';
+      sfx?.playKeyTurn();
+      onUnlocked();
+    });
+    stageEl.append(keyBtn);
+  } else if (idx === 1) {
+    promptEl.textContent = '儀式 II：點擊兩個懷錶齒輪轉輪，讓金色缺口朝上對齊青色箭頭！';
+    const row = document.createElement('div');
+    row.className = 'gearRow';
+    const angles = [[90, 180, 270][Math.floor(Math.random() * 3)], [90, 180, 270][Math.floor(Math.random() * 3)]];
+    let done = false;
+    angles.forEach((deg, k) => {
+      const unit = document.createElement('div');
+      unit.className = 'gearUnit';
+      const ptr = document.createElement('div');
+      ptr.className = 'gearPtr';
+      ptr.textContent = '▼';
+      const wheel = document.createElement('button');
+      wheel.type = 'button';
+      wheel.className = 'gearWheel';
+      wheel.style.transform = `rotate(${deg}deg)`;
+      wheel.setAttribute('aria-label', `旋轉懷錶齒輪 ${k + 1}`);
+      wheel.addEventListener('click', () => {
+        if (done) return;
+        angles[k] += 90;
+        wheel.style.transform = `rotate(${angles[k]}deg)`;
+        const ok = angles[k] % 360 === 0;
+        wheel.classList.toggle('aligned', ok);
+        sfx?.tone(ok ? 880 : 440, 0.09, 'triangle', 0.08);
+        if (angles.every(a => a % 360 === 0)) {
+          done = true;
+          promptEl.textContent = '✨ 懷錶齒輪校準完成！通往紅心皇后城堡之門即將開啟！';
+          sfx?.playKeyTurn();
+          onUnlocked();
+        }
+      });
+      unit.append(ptr, wheel);
+      row.append(unit);
+    });
+    stageEl.append(row);
+  } else {
+    promptEl.textContent = '儀式 III：長按「紅心皇冠鑰匙孔」注入生物知識光芒至 100%！';
+    const wrap = document.createElement('div');
+    wrap.style.cssText = 'display:flex;flex-direction:column;align-items:center;gap:8px;';
+    wrap.innerHTML = `
+      <button type="button" class="crownHoldBtn" id="crownHoldBtn" aria-label="長按紅心皇冠鑰匙孔">
+        <svg class="crownRingSvg" viewBox="0 0 132 132">
+          <circle class="crownRingBg" cx="66" cy="66" r="60"></circle>
+          <circle class="crownRingFill" id="crownRingFill" cx="66" cy="66" r="60"></circle>
+        </svg>
+        <span class="crownCoreIcon">👑</span>
+      </button>
+      <div class="crownPct" id="crownPct">按住解封：0%</div>
+    `;
+    stageEl.append(wrap);
+    const pad = wrap.querySelector('#crownHoldBtn');
+    const fill = wrap.querySelector('#crownRingFill');
+    const pct = wrap.querySelector('#crownPct');
+    const C = 377;
+    const dur = 1100;
+    let holding = false, done = false, t0 = 0, raf = 0;
+
+    const tickHold = (now) => {
+      if (!holding || done) return;
+      const p = Math.min(1, (now - t0) / dur);
+      fill.style.strokeDashoffset = String(C * (1 - p));
+      pct.textContent = `注入知識光芒：${Math.round(p * 100)}%`;
+      if (p >= 1) {
+        done = true; holding = false;
+        pct.textContent = '✨ 紅心皇后終極封印已解除！100%';
+        promptEl.textContent = '🎉 恭喜你破解全部奇幻仙境謎題！';
+        sfx?.playKeyTurn();
+        onUnlocked();
+        return;
+      }
+      raf = requestAnimationFrame(tickHold);
+    };
+    const startHold = (e) => {
+      if (e?.cancelable) e.preventDefault();
+      if (done || holding) return;
+      holding = true;
+      t0 = performance.now();
+      sfx?.tone(330, 0.32, 'sine', 0.08, 0, 660);
+      raf = requestAnimationFrame(tickHold);
+    };
+    const stopHold = () => {
+      if (done) return;
+      holding = false;
+      cancelAnimationFrame(raf);
+      fill.style.strokeDashoffset = String(C);
+      pct.textContent = '按住解封：0%';
+    };
+    pad.addEventListener('pointerdown', startHold);
+    pad.addEventListener('pointerup', stopHold);
+    pad.addEventListener('pointerleave', stopHold);
+    pad.addEventListener('pointercancel', stopHold);
+    ritualCleanup = () => cancelAnimationFrame(raf);
+  }
+}
+
 function certificate(n, isTeacher = false) {
   return `
     <div class="cert">
       <div class="symbol">🏅</div>
       <h2>奇幻仙境通關獎狀</h2>
-      <p style="color:#fde047;font-weight:800;font-size:1.1rem">第 ${n + 1} 關 · ${levels[n].title}</p>
+      <p style="color:#92400e;font-weight:800;font-size:1.05rem">第 ${n + 1} 關 · ${levels[n].title}</p>
       <h3>${levels[n].reward}</h3>
-      <p style="font-size:0.95rem;color:#cbd5e1">${isTeacher ? '教師示範樣張｜非正式通關紀錄' : '順利解開仙境生物謎題，獲得本關認證！'}</p>
+      <p style="font-size:0.95rem;color:#5c3a1d">${isTeacher ? '教師示範樣張｜非正式通關紀錄' : '順利解開仙境生物謎題，獲得本關認證！'}</p>
     </div>
   `;
 }
@@ -481,22 +841,26 @@ function certificate(n, isTeacher = false) {
 function clearLevel() {
   if (timeMode === 'stage') running = false;
   if (!preview && !awards.includes(stage)) awards.push(stage);
+  syncHUD();
   const next = stage + 1;
 
-  overlay(
-    certificate(stage, preview) +
-    `<p style="text-align:center;font-size:1.1rem;margin:12px 0">愛麗絲：太棒了！我們離仙境出口更近一步！</p>
-    <div style="text-align:center"><button class="primary" id="next">${next === 3 ? '查看最終結局 👑' : '前往下一關 ➜'}</button></div>`
-  );
+  $('ritualAwardTitle').textContent = levels[stage].reward;
+  $('ritualAwardStage').textContent = `第 ${stage + 1} 關｜${levels[stage].title}`;
+  $('ritualDesc').textContent = dialogue[stage][2];
+  $('ritualContinueBtn').textContent = next === 3 ? '👑 查看最終逃脫結局' : '🗝️ 推開鑰匙孔魔法門';
+  $('ritualTeacherClose')?.classList.toggle('hidden', !preview);
 
-  $('next').onclick = () => goto(next, preview);
+  buildKeyholeRitual(stage, preview, () => {
+    $('ritualContinueBtn').disabled = false;
+  });
+  $('ritualOverlay')?.classList.remove('hidden');
 }
 
 function showCert(n) {
   running = false;
   overlay(
     certificate(n, true) +
-    '<p style="text-align:center;margin-top:14px"><button class="primary" id="dismiss">返回教師預覽</button></p>'
+    '<div class="modalActions"><button class="goldBtn" id="dismiss" type="button">返回教師預覽</button></div>'
   );
   $('dismiss').onclick = () => {
     closeOverlay();
@@ -505,75 +869,77 @@ function showCert(n) {
 }
 
 function ending() {
-  say('成功了！這次全靠你解開所有生物謎題！');
+  stopFXLoop();
+  running = false;
+  sfx?.playDoorOpen();
+  say('成功了！這次全靠你解開所有奇幻仙境生物謎題！');
   const elapsed = Math.floor((Date.now() - startTime) / 1000) || totalElapsedSec || 120;
   const timeStr = fmt(elapsed);
   const totalSolved = complete.reduce((acc, s) => acc + s.size, 0);
   const select = $('unitSelect');
   const unitTitle = select?.options[select.selectedIndex]?.text || '仙境愛麗絲示範題庫';
 
-  const html = `
+  overlay(`
     <div class="cert">
       <div class="symbol">👑</div>
       <h2>奇幻仙境成功逃脫！</h2>
       <h3>仙境生物探險家</h3>
-      <p style="font-size:1.1rem;line-height:1.7;color:#fef08a">
+      <p style="font-size:1rem;line-height:1.65;color:#451a03">
         你追上白兔、破解微觀尺度茶會，並通過了皇后的終極審判！<br>
-        生物學的精準觀察與邏輯思維，成功引領你重返現實世界。
+        生物學的觀察與邏輯思維，成功引領你重返現實世界。
       </p>
-      <div style="background:rgba(255,255,255,0.1);padding:10px 14px;border-radius:10px;margin:12px 0;font-size:0.95rem;color:#e9d5ff">
+      <div style="background:#fef3c7;border:1px solid #d97706;padding:8px 12px;border-radius:10px;margin:10px 0;font-size:0.95rem;color:#451a03;font-weight:800">
         獲得認證：${awards.length} / 3 關　｜　解開謎題：${totalSolved} / 16　｜　耗時：${timeStr}
       </div>
     </div>
-
-    <!-- 學生作業繳交指引卡 -->
     <div class="nextStepCard">
-      <div style="font-weight:800;font-size:1.05rem;color:#fbbf24;margin-bottom:6px">📸 挑戰達成！下一步處置方式：</div>
-      <div style="font-size:0.92rem;line-height:1.6;color:#f1f5f9">
-        1. 請直接<strong>「螢幕截圖」</strong>此成績畫面作為過關憑證。<br>
-        2. 點擊下方<strong>「📋 複製探險戰報」</strong>，將文字戰報貼至 Google Classroom 繳交！
-      </div>
+      <strong>📸 挑戰達成！下一步：</strong>點擊「🚀 查看結算與交卷檢核」完成成績上傳與平板歸還檢核；斷網亦可複製戰報備用。
     </div>
-
-    <div class="buttons" style="display:flex;justify-content:center;gap:10px;margin-top:16px;flex-wrap:wrap">
-      <button id="submitGasScoreBtn" class="primary" style="background:linear-gradient(135deg, #0284c7, #0369a1);font-size:1.05rem;padding:12px 22px;color:white;font-weight:bold;cursor:pointer;">🚀 查看結算與交卷檢核</button>
-      <button id="copyResultBtn" class="goldBtn" style="font-size:1.05rem;padding:12px 22px">📋 複製探險戰報 (斷網備用)</button>
-      <button class="primary" id="again">返回首頁</button>
+    <div class="modalActions">
+      <button id="submitGasScoreBtn" class="goldBtn" type="button">🚀 查看結算與交卷檢核</button>
+      <button id="copyResultBtn" class="softBtn" type="button">📋 複製探險戰報</button>
+      <button class="softBtn" id="again" type="button">↻ 返回首頁</button>
     </div>
-  `;
-
-  overlay(html);
+  `);
 
   $('again').onclick = () => {
     complete = [new Set(), new Set(), new Set()];
     awards = [];
     mechanismDone = [false, false, false];
     beatFired = [false, false, false];
+    combo = 0;
+    wrongTotal = 0;
     goto(-1);
   };
 
   $('submitGasScoreBtn').onclick = () => {
-    if (typeof showScoreSubmitModal === 'function') {
-      showScoreSubmitModal({
-        gameTitle: '愛麗絲仙境・密室逃脫',
+    stopFXLoop();
+    running = false;
+    if (typeof window.showScoreSubmitModal === 'function') {
+      window.showScoreSubmitModal({
+        theme: 'fantasy',
+        gameIcon: '🐇',
+        gameTitle: '奇幻仙境：愛麗絲生物密室逃脫',
+        gameId: 'escape-alice',
         score: Math.round((totalSolved / 16) * 100),
         scoreDisplay: `${totalSolved} / 16 謎題破解`,
-        duration: timeStr
+        duration: timeStr,
+        accuracy: `${totalSolved}/16`,
+        errorCount: wrongTotal,
+        onBonusChallenge: () => { $('again').click(); },
+        onRetry: () => { $('again').click(); }
       });
     }
   };
 
   $('copyResultBtn').onclick = async () => {
-    const text = `♠ 奇幻仙境・愛麗絲的生物密室逃脫｜探險戰報\n` +
+    const text = `🐇 奇幻仙境：愛麗絲生物密室逃脫｜探險戰報\n` +
       `🏅 榮譽認證：${awards.map(a => levels[a]?.reward).filter(Boolean).join('、') || '仙境生物探險家'}\n` +
       `✅ 解開謎題：${totalSolved} / 16\n` +
       `⏱️ 探索歷時：${timeStr}\n` +
       `📚 測驗單元：${unitTitle}\n` +
       `🎉 順利破解仙境機關，成功回到現實世界！`;
-
-    try {
-      await navigator.clipboard.writeText(text);
-    } catch (_) {
+    try { await navigator.clipboard.writeText(text); } catch (_) {
       try {
         const ta = document.createElement('textarea');
         ta.value = text;
@@ -581,19 +947,18 @@ function ending() {
         ta.select();
         document.execCommand('copy');
         document.body.removeChild(ta);
-      } catch (err) {}
+      } catch (__) {}
     }
     $('copyNoticeOverlay')?.classList.remove('hidden');
   };
 }
 
-// 10. 加時功能與時間耗盡處置
 function addTime(addSec = 180) {
   seconds += addSec;
   clockExpired = false;
   running = true;
   clockLast = Date.now();
-  $('timer').textContent = clockText();
+  if ($('timer')) $('timer').textContent = clockText();
   closeOverlay();
   $('timeoutOverlay')?.classList.add('hidden');
 }
@@ -603,18 +968,14 @@ function handleTimeOut() {
   clockExpired = true;
   running = false;
   mechanismState = null;
-
-  const overlayEl = $('timeoutOverlay');
-  const badgeArea = $('timeoutBadgesArea');
-  if (badgeArea) {
-    badgeArea.textContent = `已獲得認證：${awards.length} / 3 關（${awards.map(a => levels[a].reward).join('、') || '暫無'}）`;
+  if ($('timeoutBadgesArea')) {
+    $('timeoutBadgesArea').textContent = `已獲得認證：${awards.length} / 3 關（${awards.map(a => levels[a].reward).join('、') || '暫無'}）`;
   }
-  if (overlayEl) overlayEl.classList.remove('hidden');
+  $('timeoutOverlay')?.classList.remove('hidden');
 }
 
-// 11. 題庫標準化與 6 / 5 / 5 難度派題演算法
+// 題庫標準化與 6 / 5 / 5 難度派題演算法
 const labels = ['A', 'B', 'C', 'D'];
-
 function normalizeQuestion(q) {
   if (!q || typeof q.question !== 'string' || !Array.isArray(q.options) || q.options.length < 2) return null;
   let ans = q.answer;
@@ -643,8 +1004,6 @@ function normalizeQuestion(q) {
 function assignQuestions(pool) {
   const normList = (pool || []).map(normalizeQuestion).filter(Boolean);
   let safePool = normList.length ? normList : [];
-
-  // 若題庫少於 16 題，循環回填保證安全填滿 16 個節點
   if (safePool.length < 16) {
     const origLen = safePool.length || 1;
     let i = 0;
@@ -661,18 +1020,13 @@ function assignQuestions(pool) {
       i++;
     }
   }
-
-  // 依難度分組
   const groups = { '易': [], '中': [], '難': [] };
-  const shuffled = safePool.slice().sort(() => Math.random() - 0.5);
-  shuffled.forEach(q => groups[q.difficulty].push(q));
+  safePool.slice().sort(() => Math.random() - 0.5).forEach(q => groups[q.difficulty].push(q));
 
-  // 派發至關卡各節點
   const newLevels = JSON.parse(JSON.stringify(DEFAULT_LEVELS));
   newLevels.forEach(lvl => {
     const picked = [];
     const quota = lvl.quota || { '易': 2, '中': 2, '難': 1 };
-
     for (const level of ['易', '中', '難']) {
       for (let n = 0; n < quota[level]; n++) {
         if (groups[level].length) picked.push(groups[level].pop());
@@ -680,13 +1034,9 @@ function assignQuestions(pool) {
     }
     while (picked.length < lvl.items.length) {
       const remainingPool = ['易', '中', '難'].flatMap(k => groups[k]);
-      if (remainingPool.length) {
-        picked.push(groups[remainingPool[0].difficulty].pop());
-      } else {
-        picked.push(safePool[Math.floor(Math.random() * safePool.length)]);
-      }
+      if (remainingPool.length) picked.push(groups[remainingPool[0].difficulty].pop());
+      else picked.push(safePool[Math.floor(Math.random() * safePool.length)]);
     }
-
     picked.sort(() => Math.random() - 0.5);
     lvl.items.forEach((item, itemIdx) => {
       const q = picked[itemIdx];
@@ -696,29 +1046,20 @@ function assignQuestions(pool) {
       item[6] = q.explanation;
     });
   });
-
   return newLevels;
 }
 
-// 12. 連線全平台題庫清單 (manifest.json)
 async function loadManifestAndPopulateSelect() {
   const select = $('unitSelect');
   if (!select) return;
-
   try {
-    const candidates = ['../questions/manifest.json', 'questions/manifest.json'];
     let res = null;
-    for (const url of candidates) {
-      try {
-        const r = await fetch(url);
-        if (r.ok) { res = r; break; }
-      } catch (_) {}
+    for (const url of ['../questions/manifest.json?t=' + Date.now(), 'questions/manifest.json?t=' + Date.now()]) {
+      try { const r = await fetch(url); if (r.ok) { res = r; break; } } catch (_) {}
     }
     if (!res) throw new Error('無法連線題庫清單');
-
     const manifest = await res.json();
     select.innerHTML = '<option value="demo">✨ 仙境愛麗絲示範題庫 (16 題原生試題)</option>';
-
     if (Array.isArray(manifest.publishers)) {
       manifest.publishers.forEach(pub => {
         if (pub.status === 'placeholder' || !Array.isArray(pub.semesters)) return;
@@ -736,17 +1077,16 @@ async function loadManifestAndPopulateSelect() {
         });
       });
     }
-
-    const targetUnit = PARAMS.get('unit');
+    const targetUnit = PARAMS.get('unit') || PARAMS.get('file');
     if (targetUnit) {
       select.value = targetUnit;
       await switchUnit(targetUnit);
-    } else {
+    } else if ($('loadInfo')) {
       $('loadInfo').textContent = '✅ 已成功連線全平台題庫；當前採用「仙境愛麗絲示範題庫 (16 題)」。';
     }
   } catch (err) {
     console.warn('連線 manifest.json 失敗，保持示範題庫:', err);
-    $('loadInfo').textContent = '展示模式：使用內建 16 題愛麗絲生物試題。';
+    if ($('loadInfo')) $('loadInfo').textContent = '展示模式：使用內建 16 題愛麗絲生物試題。';
   }
 }
 
@@ -759,37 +1099,29 @@ async function switchUnit(unitPath) {
     if (info) info.textContent = '展示模式：使用內建 16 題愛麗絲生物試題。';
     return;
   }
-
   try {
     if (info) info.textContent = '正在載入題庫：' + unitPath + '……';
-    const urls = ['../questions/' + unitPath, 'questions/' + unitPath];
     let res = null;
-    for (const u of urls) {
-      try {
-        const r = await fetch(u);
-        if (r.ok) { res = r; break; }
-      } catch (_) {}
+    for (const u of ['../questions/' + unitPath, 'questions/' + unitPath]) {
+      try { const r = await fetch(u); if (r.ok) { res = r; break; } } catch (_) {}
     }
     if (!res) throw new Error('找不到題庫檔案');
-
     const data = await res.json();
     const rawList = data.questions || (Array.isArray(data) ? data : []);
     if (!rawList.length) throw new Error('該單元無可用題目');
-
     levels = assignQuestions(rawList);
     const select = $('unitSelect');
     const selectedText = select?.options[select.selectedIndex]?.text || unitPath;
     if (badge) badge.textContent = '✅ 已連線題庫：' + selectedText;
     if (info) info.textContent = `✅ 成功載入！共 ${rawList.length} 題，已依 6/5/5 難度梯隊分關派發。`;
+    if (stage >= 0 && stage <= 2) render();
   } catch (err) {
     console.error('切換題庫失敗:', err);
-    alert('載入題庫失敗，將恢復預設示範題庫。');
     levels = JSON.parse(JSON.stringify(DEFAULT_LEVELS));
     if (badge) badge.textContent = '⚠️ 載入失敗，已切回示範題庫';
   }
 }
 
-// 13. 學生派卷 QR Code 生成器
 function generateStudentQR() {
   const qrArea = $('studentQRArea');
   const qrBox = $('studentQRCode');
@@ -808,229 +1140,223 @@ function generateStudentQR() {
   const qp = new URLSearchParams();
   qp.set('student', '1');
   if (unitVal && unitVal !== 'demo') qp.set('unit', unitVal);
-  if (noTime) {
-    qp.set('timer', 'off');
-  } else {
+  if (noTime) qp.set('timer', 'off');
+  else {
     qp.set('clock', cMode);
-    if (cMode === 'total') {
-      qp.set('total', String(totMin));
-    } else {
-      qp.set('times', `${t0},${t1},${t2}`);
-    }
+    if (cMode === 'total') qp.set('total', String(totMin));
+    else qp.set('times', `${t0},${t1},${t2}`);
   }
-
-  const loc = window.location;
-  const finalUrl = `${loc.protocol}//${loc.host}${loc.pathname}?${qp.toString()}`;
-
+  const finalUrl = `${location.protocol}//${location.host}${location.pathname}?${qp.toString()}`;
   urlInput.value = finalUrl;
   if (testLink) testLink.href = finalUrl;
   qrArea.classList.remove('hidden');
-
   qrBox.innerHTML = '';
-  let rendered = false;
-  if (window.QRCode) {
-    try {
-      new QRCode(qrBox, {
-        text: finalUrl,
-        width: 170,
-        height: 170,
-        colorDark: '#1a0b2e',
-        colorLight: '#ffffff',
-        correctLevel: QRCode.CorrectLevel.M
-      });
-      rendered = true;
-    } catch (e) {
-      console.warn('QRCode render fallback:', e);
+  try {
+    if (window.QRCode) {
+      new QRCode(qrBox, { text: finalUrl, width: 160, height: 160, colorDark: '#1a0b2e', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M });
+    } else {
+      qrBox.innerHTML = `<img src="https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(finalUrl)}" alt="派發 QR Code" style="width:160px;height:160px;border-radius:8px">`;
     }
-  }
-  if (!rendered) {
-    qrBox.innerHTML = `<img src="https://api.qrserver.com/v1/create-qr-code/?size=170x170&data=${encodeURIComponent(finalUrl)}" alt="派發 QR Code" style="width:170px;height:170px;border-radius:8px">`;
-  }
-  qrArea.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  } catch (_) {}
 }
 
 function copyStudentUrl() {
   const input = $('studentUrlInput');
   const feedback = $('copyUrlFeedback');
-  if (!input || !input.value) generateStudentQR();
+  if (!input?.value) generateStudentQR();
   const url = input?.value;
   if (!url) return;
-
   navigator.clipboard.writeText(url).then(() => {
-    if (feedback) feedback.textContent = '✅ 已成功複製學生派發網址至剪貼簿！';
+    if (feedback) feedback.textContent = '✅ 已成功複製學生派發網址！';
     setTimeout(() => { if (feedback) feedback.textContent = ''; }, 3000);
-  }).catch(() => {
-    prompt('請手動複製學生派發網址：', url);
-  });
+  }).catch(() => prompt('請手動複製學生派發網址：', url));
 }
 
-// 學生端視窗啟動器（具備彈出視窗防封鎖備援）
-function launchStudentView(e) {
-  if (e) e.preventDefault();
-  generateStudentQR();
-  const url = $('studentUrlInput')?.value;
-  if (!url) return;
+// 冷熱距離感應懷錶掃描放大鏡
+function setupExplorationLens() {
+  const scene = $('scene');
+  const lens = $('lens');
+  if (!scene || !lens) return;
+  let x = 0.5, y = 0.5, near = -1, prevNear = -1, hideTimer = null;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
-  const win = window.open(url, '_blank', 'noopener,noreferrer');
-  if (!win || win.closed || typeof win.closed === 'undefined') {
-    // 瀏覽器攔截彈出視窗時的防呆備援
-    const go = confirm('偵測到瀏覽器攔截了自動彈出分頁！\n\n是否直接在當前視窗開啟學生版挑戰？\n（按「確定」前往學生版，按「取消」手動複製網址）');
-    if (go) {
-      window.location.href = url;
+  function updateLens(e) {
+    if (stage < 0 || stage > 2 || busy) return;
+    const r = scene.getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    x = clamp((e.clientX - r.left) / r.width, 0.04, 0.96);
+    y = clamp((e.clientY - r.top) / r.height, 0.06, 0.94);
+    const px = x * r.width;
+    const py = y * r.height;
+    lens.style.left = px + 'px';
+    lens.style.top = py + 'px';
+    lens.classList.add('visible');
+
+    const zoom = 1.45;
+    const rad = lens.getBoundingClientRect().width / 2 || 48;
+    lens.style.setProperty('--lens-image', getComputedStyle(scene).backgroundImage);
+    lens.style.setProperty('--lens-bg-size', `${r.width * zoom}px ${r.height * zoom}px`);
+    lens.style.setProperty('--lens-bg-position', `${rad - px * zoom}px ${rad - py * zoom}px`);
+
+    const items = levels[stage].items;
+    let best = Infinity;
+    near = -1;
+    items.forEach((o, i) => {
+      if (complete[stage].has(i)) return;
+      const d = Math.hypot((x - o[1] / 100) * r.width, (y - o[2] / 100) * r.height);
+      if (d < best) { best = d; near = i; }
+    });
+    const maxDetect = Math.max(220, Math.min(r.width, r.height) * 0.42);
+    const prox = best < Infinity ? Math.max(0, Math.min(1, 1 - best / maxDetect)) : 0;
+    fx?.setPointer(x, y, true);
+    fx?.setProximity(prox);
+
+    if (best > Math.max(66, Math.min(r.width, r.height) * 0.1)) near = -1;
+    const pill = $('lensRadarPill');
+    if (pill) {
+      if (near >= 0) pill.textContent = `🎯 ${items[near][0]}！`;
+      else if (prox > 0.62) pill.textContent = '🔥 超近了！';
+      else if (prox > 0.34) pill.textContent = '✨ 感應微光…';
+      else pill.textContent = '🔎 搜尋中';
     }
+    [...$('hotspots').children].forEach((b, i) => b.classList.toggle('nearby', i === near));
+    lens.classList.toggle('found', near >= 0);
+    fx?.setNearby(near >= 0 ? [items[near][1], items[near][2]] : null);
+    if (near >= 0 && near !== prevNear) sfx?.playNear();
+    prevNear = near;
+
+    clearTimeout(hideTimer);
+    hideTimer = setTimeout(() => {
+      lens.classList.remove('visible');
+      fx?.setPointer(x, y, false);
+    }, 900);
   }
+
+  scene.addEventListener('pointermove', updateLens);
+  scene.addEventListener('pointerleave', () => {
+    clearTimeout(hideTimer);
+    lens.classList.remove('visible');
+    fx?.setPointer(x, y, false);
+  });
 }
 
-// 14. 可拖曳愛麗絲吉祥物
-function initDraggableAlice() {
-  const alice = $('alice');
-  if (!alice) return;
-
-  let isDragging = false;
-  let startX = 0, startY = 0;
-  let initLeft = 0, initTop = 0;
-
-  alice.addEventListener('pointerdown', e => {
-    if (e.target && (e.target.id === 'speech' || e.target.closest('#speech'))) return;
-    if (!e.target.closest('svg') && !e.target.classList.contains('dragHint') && e.target !== alice) return;
-    isDragging = true;
-    alice.classList.add('is-dragging');
-    startX = e.clientX;
-    startY = e.clientY;
-    const rect = alice.getBoundingClientRect();
-    initLeft = rect.left;
-    initTop = rect.top;
-    alice.setPointerCapture(e.pointerId);
+function renderMap() {
+  const holder = $('mapStages');
+  if (!holder) return;
+  holder.innerHTML = '';
+  levels.forEach((lvl, i) => {
+    const n = complete[i].size;
+    const d = document.createElement('div');
+    d.className = 'mapStage';
+    d.innerHTML = `<strong>${n === lvl.items.length ? '✓ ' : '🗝️ '}第 ${i + 1} 關｜${lvl.title}</strong><small>已解開 ${n} / ${lvl.items.length} 道線索${awards.includes(i) ? ' · 已獲認證' : ''}</small>`;
+    holder.appendChild(d);
   });
-
-  alice.addEventListener('pointermove', e => {
-    if (!isDragging) return;
-    const dx = e.clientX - startX;
-    const dy = e.clientY - startY;
-    let nextLeft = Math.max(10, Math.min(window.innerWidth - 120, initLeft + dx));
-    let nextTop = Math.max(50, Math.min(window.innerHeight - 150, initTop + dy));
-    alice.style.left = nextLeft + 'px';
-    alice.style.top = nextTop + 'px';
-    alice.style.bottom = 'auto';
-    alice.style.right = 'auto';
-  });
-
-  const stopDrag = e => {
-    if (!isDragging) return;
-    isDragging = false;
-    alice.classList.remove('is-dragging');
-    try { alice.releasePointerCapture(e.pointerId); } catch (_) {}
-  };
-
-  alice.addEventListener('pointerup', stopDrag);
-  alice.addEventListener('pointercancel', stopDrag);
-
-  // 點擊對話泡泡可展開/收合
-  const speech = $('speech');
-  if (speech) {
-    speech.addEventListener('click', () => {
-      speech.classList.toggle('collapsed');
-    });
-  }
 }
 
-// 15. 事件綁定與初始化
+function resetAllAndStart() {
+  updateClockMode();
+  seconds = timerOff ? 999999 : timeMode === 'total' ? totalMinutes * 60 : (stageMinutes[0] || 4) * 60;
+  clockLast = Date.now();
+  startTime = Date.now();
+  complete = [new Set(), new Set(), new Set()];
+  awards = [];
+  mechanismDone = [false, false, false];
+  beatFired = [false, false, false];
+  combo = 0;
+  wrongTotal = 0;
+  sfx?.unlock();
+  playKeyholeDoors(0, () => goto(0));
+}
+
 function init() {
-  // 計時器設定聯動
-  const timeModeSelect = $('timeModeSelect');
-  const stageTimesRow = $('stageTimesRow');
-  const totalMinutesLabel = $('totalMinutesLabel');
-  if (timeModeSelect) {
-    timeModeSelect.addEventListener('change', () => {
-      const isStage = timeModeSelect.value === 'stage';
-      if (stageTimesRow) stageTimesRow.classList.toggle('hidden', !isStage);
-      if (totalMinutesLabel) totalMinutesLabel.classList.toggle('hidden', isStage);
-      updateClockMode();
-    });
-  }
+  initFX();
+  const introImg = $('introImage');
+  if (introImg) introImg.style.backgroundImage = `url("${BG[0]}")`;
 
-  $('totalMinutesInput')?.addEventListener('change', updateClockMode);
+  $('timeModeSelect')?.addEventListener('change', () => {
+    const isStage = $('timeModeSelect').value === 'stage';
+    $('stageTimesRow')?.classList.toggle('hidden', !isStage);
+    $('totalMinutesLabel')?.classList.toggle('hidden', isStage);
+    updateClockMode();
+    generateStudentQR();
+  });
+  $('totalMinutesInput')?.addEventListener('change', () => { updateClockMode(); generateStudentQR(); });
   $('noTimeCheck')?.addEventListener('change', () => {
     updateClockMode();
-    const durationB = $('introDuration');
-    if (durationB) {
-      durationB.innerHTML = timerOff ? '<b>⏱️ 當前設定：無時間壓力（不倒數模式）</b>' : `<b>⏱️ 預設時間：全場 ${totalMinutes} 分鐘</b>`;
+    if ($('introDuration')) {
+      $('introDuration').textContent = timerOff ? '當前設定：無時間壓力（不倒數）' : `預設時間：全場 ${totalMinutes} 分鐘`;
     }
   });
-
-  // 題庫切換
-  $('unitSelect')?.addEventListener('change', e => {
-    switchUnit(e.target.value);
-  });
-
-  // 學生派發 QR Code 與分頁開啟
+  ['timeStage0', 'timeStage1', 'timeStage2'].forEach(id => $(id)?.addEventListener('input', generateStudentQR));
+  $('unitSelect')?.addEventListener('change', e => switchUnit(e.target.value));
   $('genQRBtn')?.addEventListener('click', generateStudentQR);
   $('copyUrlBtn')?.addEventListener('click', copyStudentUrl);
-  $('testStudentLaunchBtn')?.addEventListener('click', launchStudentView);
-  $('testStudentLaunchLink')?.addEventListener('click', launchStudentView);
+  $('testStudentLaunchBtn')?.addEventListener('click', e => { e.preventDefault(); generateStudentQR(); const u = $('studentUrlInput')?.value; if (u) window.open(u, '_blank', 'noopener,noreferrer'); });
+  $('testStudentLaunchLink')?.addEventListener('click', e => { e.preventDefault(); generateStudentQR(); const u = $('studentUrlInput')?.value; if (u) window.open(u, '_blank', 'noopener,noreferrer'); });
+  $('settings')?.addEventListener('toggle', () => { if ($('settings').open) generateStudentQR(); });
 
-  // 設定面板即時聯動生成派發網址
-  $('settings')?.addEventListener('toggle', () => {
-    if ($('settings').open) generateStudentQR();
-  });
-  $('timeModeSelect')?.addEventListener('change', generateStudentQR);
-  $('totalMinutesInput')?.addEventListener('input', generateStudentQR);
-  ['timeStage0', 'timeStage1', 'timeStage2'].forEach(id => {
-    $(id)?.addEventListener('input', generateStudentQR);
-  });
-
-  // 開始遊戲
-  $('start')?.addEventListener('click', () => {
-    updateClockMode();
-    seconds = timerOff ? 999999 : timeMode === 'total' ? totalMinutes * 60 : (stageMinutes[0] || 4) * 60;
-    clockLast = Date.now();
-    startTime = Date.now();
-    complete = [new Set(), new Set(), new Set()];
-    awards = [];
-    mechanismDone = [false, false, false];
-    beatFired = [false, false, false];
-    goto(0);
-  });
-
-  // 背景故事介紹
+  $('start')?.addEventListener('click', resetAllAndStart);
   $('storyBtn')?.addEventListener('click', () => {
     overlay(`
       <h2>📜 仙境傳說背景</h2>
-      <p style="line-height:1.8">
+      <p style="line-height:1.75">
         午後的草地上，一隻穿著背心的白兔匆忙跑過，嘴裡唸著：「糟糕！要遲到了！」<br><br>
-        愛麗絲追隨白兔跳進了神奇的樹洞，卻發現自己置身於一個顛覆常理的奇幻仙境。在這裡，魔法的運作完全遵循大自然深層的生物法則——真菌與植物的界線、細胞微觀結構的運作、奈米到毫米的尺度秩序，以及多細胞生物精密的構造層次。<br><br>
-        紅心皇后在此設下了嚴苛的知識封印，唯有具備敏銳觀察力與扎實生物學素養的探險家，才能破解層層機關，平安重返現實世界！
+        愛麗絲追隨白兔跳進樹洞，進入了遵循生物法則運作的奇幻仙境——真菌與植物的界線、細胞微觀構造、奈米到毫米的尺度秩序，以及多細胞生物的構造層次。<br><br>
+        唯有具備敏銳觀察力與生物學素養的探險家，才能破解層層機關，轉開鑰匙孔魔法門重返現實世界！
       </p>
-      <div style="text-align:center;margin-top:16px"><button class="primary" id="closeStory">我知道了，準備挑戰</button></div>
+      <div class="modalActions"><button class="goldBtn" id="closeStory" type="button">我知道了，準備挑戰</button></div>
     `);
     $('closeStory').onclick = closeOverlay;
   });
 
-  // 教師抽屜與預覽按鈕
-  $('teacherToggle')?.addEventListener('click', () => {
-    if (!studentMode) $('teacher')?.classList.toggle('hidden');
-  });
-  $('teacherPreviewBtn')?.addEventListener('click', () => {
-    if (!studentMode) goto(0, true);
-  });
-  $('closeTeacher')?.addEventListener('click', () => {
-    $('teacher')?.classList.add('hidden');
+  $('soundBtn')?.addEventListener('click', () => {
+    muted = !muted;
+    sfx?.setMuted(muted);
+    $('soundBtn').textContent = muted ? '🔇' : '🔊';
+    if (!muted) sfx?.playClick();
   });
 
-  // 教師跳關按鈕
-  document.querySelectorAll('[data-stage]').forEach(b => {
-    b.onclick = () => { if (!studentMode) goto(+b.dataset.stage, true); };
-  });
-  document.querySelectorAll('[data-jump]').forEach(b => {
-    b.onclick = () => { if (!studentMode) goto(+b.dataset.jump, true); };
+  $('helpBtn')?.addEventListener('click', () => {
+    showMascotBubble('移動滑鼠尋找發光線索，靠近會亮起懷錶掃描環！點我可以聽生物口訣喔！');
   });
 
-  // 測試獎狀
-  document.querySelectorAll('[data-cert]').forEach(b => {
-    b.onclick = () => { if (!studentMode) showCert(+b.dataset.cert); };
+  $('stageMascotActor')?.addEventListener('click', e => { e.stopPropagation(); triggerMascotInteract(); });
+  $('mascotBtn')?.addEventListener('click', triggerMascotInteract);
+  $('rpgNext')?.addEventListener('click', () => {
+    if (stage < 0 || stage > 2) return;
+    dialogIdx = (dialogIdx + 1) % dialogue[stage].length;
+    say(dialogue[stage][dialogIdx]);
   });
 
-  // 測試機關
+  $('ritualContinueBtn')?.addEventListener('click', () => {
+    if ($('ritualContinueBtn').disabled) return;
+    if (typeof ritualCleanup === 'function') { ritualCleanup(); ritualCleanup = null; }
+    $('ritualOverlay')?.classList.add('hidden');
+    const next = stage + 1;
+    if (next === 3) goto(3, preview);
+    else playKeyholeDoors(next, () => goto(next, preview));
+  });
+  $('ritualTeacherClose')?.addEventListener('click', () => {
+    if (typeof ritualCleanup === 'function') { ritualCleanup(); ritualCleanup = null; }
+    $('ritualOverlay')?.classList.add('hidden');
+    $('teacher')?.classList.remove('hidden');
+  });
+
+  $('mapBtn')?.addEventListener('click', () => { renderMap(); $('mapOverlay')?.classList.remove('hidden'); });
+  $('closeMap')?.addEventListener('click', () => $('mapOverlay')?.classList.add('hidden'));
+  $('mapContinue')?.addEventListener('click', () => $('mapOverlay')?.classList.add('hidden'));
+  $('fullscreenBtn')?.addEventListener('click', () => {
+    if (document.fullscreenElement) document.exitFullscreen?.();
+    else document.documentElement.requestFullscreen?.().catch(() => {});
+  });
+
+  // 教師抽屜與跳關
+  $('teacherToggle')?.addEventListener('click', () => { if (!studentMode) $('teacher')?.classList.toggle('hidden'); });
+  $('teacherPreviewBtn')?.addEventListener('click', () => { if (!studentMode) goto(0, true); });
+  $('closeTeacher')?.addEventListener('click', () => $('teacher')?.classList.add('hidden'));
+  document.querySelectorAll('[data-stage]').forEach(b => { b.onclick = () => { if (!studentMode) goto(+b.dataset.stage, true); }; });
+  document.querySelectorAll('[data-jump]').forEach(b => { b.onclick = () => { if (!studentMode) goto(+b.dataset.jump, true); }; });
+  document.querySelectorAll('[data-cert]').forEach(b => { b.onclick = () => { if (!studentMode) showCert(+b.dataset.cert); }; });
   document.querySelectorAll('[data-puzzle]').forEach(b => {
     b.onclick = () => {
       if (studentMode) return;
@@ -1039,71 +1365,121 @@ function init() {
     };
   });
 
-  // 提示按鈕
+  // 線索雷達波
   $('hintBtn')?.addEventListener('click', () => {
     if (stage < 0 || stage > 2) return;
     const unsolvedIdx = levels[stage].items.findIndex((_, j) => !complete[stage].has(j));
     if (unsolvedIdx >= 0) {
-      say(`愛麗絲：試著找找「${levels[stage].items[unsolvedIdx][0]}」附近的微光！`);
+      sfx?.playHint();
+      fx?.triggerHintWave();
+      const q = levels[stage].items[unsolvedIdx];
+      say(`雷達鎖定：「${q[0]}」附近有尚未解開的微光！`);
+      showMascotBubble(`提示雷達鎖定「${q[0]}」囉！`);
+      const spots = document.querySelectorAll('#hotspots .hotspot');
+      if (spots[unsolvedIdx]) {
+        spots[unsolvedIdx].classList.add('hint');
+        setTimeout(() => spots[unsolvedIdx]?.classList.remove('hint'), 3200);
+      }
     } else {
-      say('所有線索都找齊了！準備前往下一道關卡！');
+      say('所有線索都找齊了！準備解鎖鑰匙孔魔法門！');
     }
   });
 
-  // 延長加時按鈕
   $('addTimeBtn')?.addEventListener('click', () => addTime(180));
   $('extend3MinBtn')?.addEventListener('click', () => addTime(180));
   $('extend5MinBtn')?.addEventListener('click', () => addTime(300));
-  $('finishNowBtn')?.addEventListener('click', () => {
-    $('timeoutOverlay')?.classList.add('hidden');
-    ending();
+  $('finishNowBtn')?.addEventListener('click', () => { $('timeoutOverlay')?.classList.add('hidden'); ending(); });
+  $('closeCopyNotice')?.addEventListener('click', () => $('copyNoticeOverlay')?.classList.add('hidden'));
+
+  // 鍵盤 1-4 / A-D 快速作答
+  window.addEventListener('keydown', e => {
+    if (/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName || '')) return;
+    if ($('overlay')?.classList.contains('hidden')) return;
+    if (!$('answers')) return;
+    const map = { '1': 0, '2': 1, '3': 2, '4': 3, a: 0, b: 1, c: 2, d: 3 };
+    const idx = map[String(e.key || '').toLowerCase()];
+    if (idx !== undefined) {
+      const btn = document.querySelectorAll('#answers .choice')[idx];
+      if (btn && !btn.disabled) btn.click();
+    }
   });
 
-  // 關閉複製成績提示
-  $('closeCopyNotice')?.addEventListener('click', () => {
-    $('copyNoticeOverlay')?.classList.add('hidden');
+  // 防手滑離開保護（僅限正式學生局）
+  window.addEventListener('beforeunload', e => {
+    if (running && !preview && stage >= 0 && stage <= 2) {
+      saveProgress();
+      e.preventDefault();
+      e.returnValue = '';
+    }
   });
 
-  // 定時器迴圈 (每 250ms 更新一次)
   setInterval(() => {
     const now = Date.now();
     const elapsed = Math.max(0, Math.floor((now - clockLast) / 1000));
     if (elapsed < 1) return;
     clockLast += elapsed * 1000;
     if (!running || preview || clockExpired || timerOff) return;
-
     totalElapsedSec += elapsed;
     seconds = Math.max(0, seconds - elapsed);
-    $('timer').textContent = clockText();
-
-    if (seconds === 0) {
-      handleTimeOut();
-    }
+    if ($('timer')) $('timer').textContent = clockText();
+    if (seconds === 0) handleTimeOut();
   }, 250);
 
-  // 初始化可拖曳愛麗絲
-  initDraggableAlice();
-
-  // 載入題庫清單
+  setupExplorationLens();
   loadManifestAndPopulateSelect();
-
-  // 預先生成學生派發網址與按鈕狀態
   generateStudentQR();
-
-  // 初始進入首頁
   goto(-1);
 }
 
-// 註冊全域 Hook
-window.startGame = function() {
+// ⭐ 共用外殼標準進入點 (BioGameSuite / score-submit-modal.js)
+window.startGame = async function () {
+  initFX();
   $('home')?.classList.add('hidden');
-  goto(0);
+  const student = window.BioGameSuite?.getStudent?.() || window.currentStudent;
+  if (student && student.unit && student.unit !== 'FAST_DEFAULT') {
+    try { await switchUnit(student.unit); } catch (_) {}
+  }
+  if (isTeacherPreviewParam) {
+    document.body.classList.add('has-preview-banner');
+    setTimeout(() => {
+      const banner = document.getElementById('bgsTeacherPreviewBanner');
+      if (banner) {
+        banner.querySelector('button')?.addEventListener('click', () => document.body.classList.remove('has-preview-banner'), { once: true });
+      }
+    }, 150);
+    goto(0, true);
+  } else {
+    resetAllAndStart();
+  }
 };
 
+window.addEventListener('biogame:start', e => {
+  if (e?.detail?.isTeacherPreview) {
+    document.body.classList.add('has-preview-banner');
+    setTimeout(() => {
+      const banner = document.getElementById('bgsTeacherPreviewBanner');
+      if (banner) {
+        banner.querySelector('button')?.addEventListener('click', () => document.body.classList.remove('has-preview-banner'), { once: true });
+      }
+    }, 150);
+  }
+  if (stage < 0 && typeof window.startGame === 'function') {
+    window.startGame();
+  }
+});
+
+// ⭐ 密室逃脫共用題庫適配器 Hook
 window.__ESCAPE_HOOK__ = {
   type: 'alice',
-  levels: levels
+  get levels() { return levels; },
+  set levels(val) {
+    levels = val;
+    if (stage >= 0 && stage <= 2) render();
+  }
 };
 
-// 啟動遊戲
-window.addEventListener('DOMContentLoaded', init);
+if (document.readyState === 'loading') {
+  window.addEventListener('DOMContentLoaded', init);
+} else {
+  init();
+}
