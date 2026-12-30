@@ -32,11 +32,11 @@ const DEFAULT_QUESTIONS = [
 
 // 2. 五組動物角色設定（高對比隊徽與獨特剪影 SVG）
 const TEAM_PRESETS = [
-  { id: 0, name: "第 1 組 乳牛", short: "第 1 組", color: "#38BDF8", svg: `<svg class="racer-svg" viewBox="0 0 80 70"><rect x="16" y="26" width="44" height="28" rx="12" fill="#F8FAFC" stroke="#0F172A" stroke-width="2.5"/><circle cx="30" cy="36" r="6" fill="#1E293B"/><circle cx="48" cy="44" r="5" fill="#1E293B"/><circle cx="58" cy="24" r="13" fill="#F8FAFC" stroke="#0F172A" stroke-width="2.5"/><ellipse cx="64" cy="29" rx="7" ry="5" fill="#FBCFE8"/><path d="M51 12 L47 5 M64 12 L68 5" stroke="#FDE047" stroke-width="3.5" stroke-linecap="round"/><circle cx="56" cy="21" r="2.2" fill="#0F172A"/><path d="M22 54 L22 64 M34 54 L34 64 M48 54 L48 64 M56 54 L56 64" stroke="#0F172A" stroke-width="4" stroke-linecap="round"/><rect x="44" y="31" width="12" height="5" rx="2" fill="#38BDF8"/></svg>` },
-  { id: 1, name: "第 2 組 綿羊", short: "第 2 組", color: "#F472B6", svg: `<svg class="racer-svg" viewBox="0 0 80 70"><g fill="#F1F5F9" stroke="#CBD5E1" stroke-width="2"><circle cx="26" cy="38" r="13"/><circle cx="40" cy="32" r="14"/><circle cx="48" cy="42" r="13"/><circle cx="34" cy="46" r="12"/></g><circle cx="60" cy="32" r="11" fill="#334155"/><circle cx="63" cy="30" r="2.2" fill="#FFF"/><ellipse cx="52" cy="31" rx="5" ry="3" fill="#475569" transform="rotate(-25 52 31)"/><path d="M26 56 L26 65 M48 56 L48 65" stroke="#334155" stroke-width="4" stroke-linecap="round"/><rect x="47" y="38" width="11" height="5" rx="2" fill="#F472B6"/></svg>` },
-  { id: 2, name: "第 3 組 小豬", short: "第 3 組", color: "#FB923C", svg: `<svg class="racer-svg" viewBox="0 0 80 70"><ellipse cx="38" cy="40" rx="22" ry="15" fill="#F9A8D4" stroke="#BE185D" stroke-width="2"/><circle cx="58" cy="32" r="12" fill="#F9A8D4" stroke="#BE185D" stroke-width="2"/><ellipse cx="68" cy="34" rx="5" ry="4" fill="#F472B6" stroke="#BE185D" stroke-width="1.5"/><circle cx="67" cy="34" r="1.2" fill="#831843"/><circle cx="70" cy="34" r="1.2" fill="#831843"/><polygon points="50,22 54,12 60,21" fill="#F472B6"/><circle cx="59" cy="29" r="2.2" fill="#0F172A"/><path d="M26 53 L26 63 M48 53 L48 63" stroke="#BE185D" stroke-width="4" stroke-linecap="round"/><rect x="44" y="37" width="11" height="5" rx="2" fill="#FB923C"/></svg>` },
-  { id: 3, name: "第 4 組 羊駝", short: "第 4 組", color: "#A78BFA", svg: `<svg class="racer-svg" viewBox="0 0 80 70"><rect x="18" y="34" width="34" height="20" rx="10" fill="#FEF3C7" stroke="#D97706" stroke-width="2"/><rect x="44" y="14" width="12" height="28" rx="6" fill="#FEF3C7" stroke="#D97706" stroke-width="2"/><circle cx="54" cy="17" r="9" fill="#FEF3C7" stroke="#D97706" stroke-width="2"/><ellipse cx="49" cy="6" rx="2.5" ry="6" fill="#FDE68A" stroke="#D97706" stroke-width="1.5"/><ellipse cx="56" cy="6" rx="2.5" ry="6" fill="#FDE68A" stroke="#D97706" stroke-width="1.5"/><circle cx="57" cy="16" r="2" fill="#0F172A"/><path d="M24 54 L24 65 M44 54 L44 65" stroke="#B45309" stroke-width="4" stroke-linecap="round"/><rect x="43" y="29" width="13" height="5" rx="2" fill="#A78BFA"/></svg>` },
-  { id: 4, name: "第 5 組 牧羊犬", short: "第 5 組", color: "#4ADE80", svg: `<svg class="racer-svg" viewBox="0 0 80 70"><rect x="16" y="32" width="38" height="20" rx="10" fill="#D97706" stroke="#78350F" stroke-width="2"/><circle cx="56" cy="26" r="12" fill="#D97706" stroke="#78350F" stroke-width="2"/><polygon points="48,17 51,6 57,15" fill="#78350F"/><polygon points="58,15 64,6 66,18" fill="#78350F"/><ellipse cx="64" cy="29" rx="5" ry="3.5" fill="#FEF3C7"/><circle cx="67" cy="28" r="2" fill="#0F172A"/><circle cx="57" cy="23" r="2.2" fill="#0F172A"/><path d="M23 52 L23 64 M47 52 L47 64" stroke="#78350F" stroke-width="4" stroke-linecap="round"/><rect x="44" y="34" width="12" height="5" rx="2" fill="#4ADE80"/></svg>` }
+  { id: 0, name: "第 1 組 乳牛", short: "第 1 組", color: "#38BDF8", svg: `<img class="racer-svg" alt="" src="pilot0.webp">` },
+  { id: 1, name: "第 2 組 綿羊", short: "第 2 組", color: "#F472B6", svg: `<img class="racer-svg" alt="" src="pilot1.webp">` },
+  { id: 2, name: "第 3 組 小豬", short: "第 3 組", color: "#FB923C", svg: `<img class="racer-svg" alt="" src="pilot2.webp">` },
+  { id: 3, name: "第 4 組 羊駝", short: "第 4 組", color: "#A78BFA", svg: `<img class="racer-svg" alt="" src="pilot3.webp">` },
+  { id: 4, name: "第 5 組 牧羊犬", short: "第 5 組", color: "#4ADE80", svg: `<img class="racer-svg" alt="" src="pilot4.webp">` }
 ];
 
 // 3. 隨機外星事件卡
@@ -211,7 +211,7 @@ function startNewGame() {
   clearInterval(state.lockInterval);
   state.teams = TEAM_PRESETS.slice(0, state.config.teamCount).map(t => ({
     ...t,
-    score: 0,
+    score: 0, streak: 0,
     safe: false
   }));
   state.deck = shuffle(state.rawBank);
@@ -237,8 +237,9 @@ function startNewGame() {
 // 渲染賽道與動物
 function renderLanes() {
   const container = $("lanesContainer");
+  const old=Array.from(container.querySelectorAll(".racer-unit"),el=>el.style.left);
   container.innerHTML = "";
-  const maxGoal = Math.max(state.config.totalRounds * 1.6, 5);
+  const maxGoal = Math.max(state.config.totalRounds * 2, 6, ...state.teams.map(t=>t.score));
 
   const trailingIds = state.phase === "sudden_death"
     ? new Set(state.sdTeams)
@@ -282,7 +283,16 @@ function renderLanes() {
       toggleTeacherAdjust(team.id, unit);
     });
 
+
+    row.style.setProperty("--color",team.color);
+    row.append(unit.querySelector(".team-pill"));
+    row.querySelector(".team-pill-name").textContent=(idx+1)+" 組";
+    if(team.streak && state.phase!=="sudden_death")row.querySelector(".team-pill").classList.add("charged");
     row.appendChild(unit);
+    if(old[idx] && old[idx]!==unit.style.left && !reduced.matches){
+      unit.animate([{left:old[idx]},{left:unit.style.left}],{duration:610,easing:"ease-out"});
+      setTimeout(drawTractorBeam,630);
+    }
     container.appendChild(row);
   });
 
@@ -302,11 +312,11 @@ function drawTractorBeam() {
     ? state.sdTeams
     : getTrailingTeams(state.teams).map(t => t.id);
 
-  const isRed = state.phase === "sudden_death" || isFeverTime();
+  const isRed = document.body.classList.contains("danger");
   const beamColor = isRed ? "#FF3366" : "#39FF14";
 
   const ufoX = ufo.left - stage.left + ufo.width * 0.5;
-  const ufoY = ufo.top - stage.top + ufo.height * 0.68;
+  const ufoY = ufo.top - stage.top + ufo.height * 0.91;
 
   // 定義漸層
   const defs = document.createElementNS("http://www.w3.org/2000/svg", "defs");
@@ -322,8 +332,8 @@ function drawTractorBeam() {
     const el = $(`racer-${id}`);
     if (!el) return;
     const r = el.getBoundingClientRect();
-    const tx = r.left - stage.left + 32;
-    const ty = r.top - stage.top + 38;
+    const tx = r.left - stage.left + r.width/2;
+    const ty = r.top - stage.top + r.height/2;
 
     const poly = document.createElementNS("http://www.w3.org/2000/svg", "polygon");
     poly.setAttribute("class", "beam-cone");
@@ -368,8 +378,8 @@ function spawnFloatText(teamId, text, color = "#4ADE80") {
   div.className = "float-text";
   div.textContent = text;
   div.style.color = color;
-  div.style.left = `${r.left - stage.left + 12}px`;
-  div.style.top = `${r.top - stage.top - 10}px`;
+  div.style.left = `${Math.min(stage.width-210,r.left - stage.left + 50)}px`;
+  div.style.top = `${Math.max(58,r.top - stage.top - 10)}px`;
   $("fxLayer").appendChild(div);
   setTimeout(() => div.remove(), 1150);
 }
@@ -399,6 +409,7 @@ function updateTopStatus() {
 function loadNextTurn() {
   $("explainOverlay").classList.add("hidden");
   state.currentQuestion = drawQuestion();
+  document.body.classList.toggle("danger",isFeverTime()||state.phase==="sudden_death");
 
   const teamIdx = state.phase === "sudden_death"
     ? state.sdTeams[state.sdTurnPtr]
@@ -432,6 +443,13 @@ function loadNextTurn() {
     if (isTargeted) turnCard.classList.add("targeted-glow");
   }
 
+
+  const buzz=state.phase==="sudden_death" && state.config.tieMode==="buzz";
+  if(!buzz)$("activeTeamDisplay").insertAdjacentHTML("afterbegin",team.svg);
+  if(state.phase==="playing"){
+    $("boostPill").classList.remove("hidden");
+    $("boostPill").textContent=team.streak?"⚡ 再答對多 1 步":isFeverTime()?"雙倍衝刺":(state.currentRound>=2 && getTrailingTeams(state.teams).includes(team))?"追趕 ×1.5":"連對兩題 +1";
+  }
   renderQuestionUI();
   renderLanes();
   updateTopStatus();
@@ -522,7 +540,7 @@ function handleAnswer(selectedIdx, btnEl) {
     state.sdRoundResults[teamIdx] = isCorrect;
     if (isCorrect) {
       SoundFX.correct();
-      
+
       spawnFloatText(team.id, "✅ 存活！", "#4ADE80");
     } else {
       SoundFX.wrong();
@@ -543,9 +561,12 @@ function handleAnswer(selectedIdx, btnEl) {
     if (wasTrailing && state.currentRound >= 2 && !isFeverTime()) {
       step = 1.5;
     }
+    const combo=team.streak===1;
+    team.streak=combo?0:1;
+    if(combo)step++;
     team.score += step;
     racerEl?.classList.add("anim-jump");
-    spawnFloatText(team.id, `+${step} 步！`, "#4ADE80");
+    spawnFloatText(team.id, `${combo?"連擊！":""}+${step} 步！`, "#4ADE80");
     renderLanes();
     $("racer-"+team.id)?.classList.add("anim-jump");
 
@@ -557,6 +578,8 @@ function handleAnswer(selectedIdx, btnEl) {
     }
   } else {
     SoundFX.wrong();
+    team.streak=0;
+    racerEl?.parentElement.querySelector(".team-pill").classList.remove("charged");
     racerEl?.classList.add("anim-slip");
     spawnFloatText(team.id, "💫 滑倒停頓", "#FB7185");
   }
@@ -580,6 +603,8 @@ function openEmpModal(team) {
   state.phase = "emp";
   const leaders = getLeadingTeams(state.teams).filter(t => t.id !== team.id);
   const leaderName = leaders.length ? leaders[0].name : "領先組";
+  $("empAttackBtn").disabled=!leaders.length;
+  $("empAttackBtn").classList.toggle("hidden",!leaders.length);
   $("empDesc").textContent = `${team.name} 在 Fever Time 逆轉答對！請選擇戰術：`;
   $("empTargetText").textContent = `讓 ${leaderName} 倒退 -1 格`;
   $("empModal").classList.remove("hidden");
@@ -599,9 +624,9 @@ function applyEmpChoice(mode) {
     }
   }
   SoundFX.unlock();
-  renderLanes();
   state.phase = "playing";
-  advanceTurn();
+  renderLanes();
+  showExplainCard(true,state.currentQuestion);
 }
 
 // 前進到下一組或下一輪
@@ -713,16 +738,11 @@ function triggerAbductionFinale(loserTeam) {
   $("buzzControls").classList.add("hidden");
   document.querySelectorAll(".opt-btn").forEach(b=>b.disabled=true);
   clearInterval(state.lockInterval);
-  SoundFX.abduct();
-
-  const el = $(`racer-${loserTeam.id}`);
-  if (el) el.classList.add("abducting");
-
-  setTimeout(() => {
+  captureTeam(loserTeam,()=>{
     $("finaleAvatar").innerHTML = loserTeam.svg;
     $("finaleTitle").textContent = `${loserTeam.name} 已被外星人帶走！`;
 
-    const sorted = [...state.teams].sort((a, b) => b.score - a.score);
+    const sorted = [...state.teams].sort((a, b) => b.score - a.score || Number(a.id===loserTeam.id)-Number(b.id===loserTeam.id));
     const list = $("rankingList");
     list.innerHTML = "";
     sorted.forEach((t, idx) => {
@@ -730,13 +750,13 @@ function triggerAbductionFinale(loserTeam) {
       const div = document.createElement("div");
       div.className = `rank-item ${isLoser ? "is-loser" : ""}`;
       div.innerHTML = `
-        <span>${isLoser ? "🛸 墊底值日生" : `🏆 第 ${idx + 1} 名`} — ${t.name}</span>
+        <span>${isLoser ? "🛸 墊底值日生" : `🏆 第 ${1+sorted.findIndex(other=>other.score===t.score)} 名`} — ${t.name}</span>
         <span>${t.score.toFixed(1).replace(/\.0$/, "")} 步</span>
       `;
       list.appendChild(div);
     });
     $("finaleModal").classList.remove("hidden");
-  }, 1500);
+  });
 }
 
 // ===== 綁定介面事件 =====
@@ -801,6 +821,7 @@ function bindEvents() {
 
   $("startGameBtn").addEventListener("click", startNewGame);
   $("playAgainBtn").addEventListener("click", () => {
+    state.phase="idle";
     $("finaleModal").classList.add("hidden");
     $("settingsModal").classList.remove("hidden");
   });
@@ -833,7 +854,7 @@ function bindEvents() {
 
   // 鍵盤空白鍵快速接下一組
   window.addEventListener("keydown", (e) => {
-    if (e.code === "Space" && !$("explainOverlay").classList.contains("hidden")) {
+    if (!e.repeat && e.code === "Space" && !$("explainOverlay").classList.contains("hidden")) {
       e.preventDefault();
       advanceTurn();
     }
@@ -886,3 +907,47 @@ bank.onchange=loadUnit;
   }catch{$("status").textContent="無法連線至共用題庫，可使用內建題或匯入。";}
   finally{ $("startGameBtn").disabled=bank.disabled=false; }
 })();
+
+const reduced=matchMedia("(prefers-reduced-motion: reduce)");
+$("lineup").innerHTML=TEAM_PRESETS.map(t=>t.svg).join("")+'<img src="pilot5.webp" alt="">';
+function captureTeam(team,done){
+  const scene=$("capture"),signal=$("signal"),timers=[];
+  $("finaleModal").classList.add("hidden");
+  $("app").inert=true;
+  scene.querySelector(".victim").src="pilot"+team.id+".webp";
+  signal.textContent=team.name+"　鎖定！";
+  scene.classList.remove("hidden");
+  $("skip").focus({preventScroll:true});
+  const cue=(ms,fn)=>timers.push(setTimeout(fn,ms));
+  function finish(){
+    timers.forEach(clearTimeout);
+    scene.classList.add("hidden");
+    $("app").inert=false;
+    done();
+    $("replay").onclick=()=>captureTeam(team,()=>$("finaleModal").classList.remove("hidden"));
+  }
+  $("skip").onclick=finish;
+  if(reduced.matches){cue(1300,finish);return}
+  for(let i=0;i<3;i++)cue(700+i*550,()=>{
+    signal.textContent=team.name+"　"+(3-i);
+    SoundFX.playTone(420+120*i,"triangle",.28,.19,240);
+  });
+  cue(2350,()=>{signal.textContent="牽引光束啟動";SoundFX.abduct()});
+  cue(3950,()=>{signal.textContent="捕捉成功！";SoundFX.playTone(850,"sine",.75,.13,65)});
+  cue(4950,finish);
+}
+for(let i=0;i<36;i++){
+  const light=document.createElement("i");
+  light.className=i<3?"pulse":"spark";
+  light.style.setProperty("--x",(35+Math.random()*30)+"%");
+  light.style.setProperty("--delay",(i<3?1+i*.25:1.45+Math.random()*.75)+"s");
+  $("capture").append(light);
+}
+window.addEventListener("keydown",e=>{
+  if(e.repeat||e.ctrlKey||e.altKey||e.metaKey||document.querySelector(".modal-backdrop:not(.hidden),#capture:not(.hidden),#explainOverlay:not(.hidden)"))return;
+  const key=e.key.toUpperCase();
+  if(/^[A-D1-4]$/.test(key)){
+    const idx="ABCD".includes(key)?"ABCD".indexOf(key):Number(key)-1;
+    document.querySelectorAll(".opt-btn")[idx]?.click();
+  }
+});

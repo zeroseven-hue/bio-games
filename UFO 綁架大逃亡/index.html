@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>UFO 綁架大逃亡｜國中生物團體答題賽</title>
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=2" />
 </head>
 <body>
   <div id="app" class="app-shell">
@@ -39,35 +39,7 @@
 
       <!-- 飛碟與動態牽引光束 -->
       <div class="ufo-wrapper" id="ufoWrapper">
-        <svg class="ufo-svg" viewBox="0 0 220 120" aria-hidden="true">
-          <defs>
-            <linearGradient id="ufoMetal" x1="0%" y1="0%" x2="0%" y2="100%">
-              <stop offset="0%" stop-color="#E2E8F0" />
-              <stop offset="50%" stop-color="#94A3B8" />
-              <stop offset="100%" stop-color="#475569" />
-            </linearGradient>
-            <linearGradient id="ufoGlass" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stop-color="#7DD3FC" stop-opacity="0.9" />
-              <stop offset="100%" stop-color="#0284C7" stop-opacity="0.55" />
-            </linearGradient>
-          </defs>
-          <!-- 玻璃罩 -->
-          <path d="M62 55 C62 20, 158 20, 158 55 Z" fill="url(#ufoGlass)" stroke="#BAE6FD" stroke-width="2" />
-          <!-- 裡面小外星人剪影 -->
-          <ellipse cx="110" cy="42" rx="11" ry="13" fill="#4ADE80" />
-          <ellipse cx="105" cy="41" rx="3" ry="4.5" fill="#0F172A" transform="rotate(-15 105 41)" />
-          <ellipse cx="115" cy="41" rx="3" ry="4.5" fill="#0F172A" transform="rotate(15 115 41)" />
-          <!-- 飛碟主體 -->
-          <ellipse cx="110" cy="66" rx="95" ry="26" fill="url(#ufoMetal)" stroke="#CBD5E1" stroke-width="2" />
-          <ellipse cx="110" cy="78" rx="48" ry="11" fill="#1E293B" />
-          <ellipse cx="110" cy="80" rx="34" ry="7" fill="#39FF14" class="ufo-core-glow" />
-          <!-- 跑馬燈 -->
-          <circle cx="42" cy="65" r="5" fill="#38BDF8" class="ufo-light" />
-          <circle cx="76" cy="74" r="5" fill="#FACC15" class="ufo-light delay-1" />
-          <circle cx="110" cy="77" r="5" fill="#FF3366" class="ufo-light delay-2" />
-          <circle cx="144" cy="74" r="5" fill="#FACC15" class="ufo-light delay-1" />
-          <circle cx="178" cy="65" r="5" fill="#38BDF8" class="ufo-light" />
-        </svg>
+        <img class="ufo-svg" src="pilot5.webp" alt="外星追捕艇">
       </div>
 
       <!-- 動態牽引光束 SVG 疊層 -->
@@ -155,7 +127,7 @@
         <button class="close-x" id="closeSettingsBtn">✕</button>
       </div>
 
-      <p class="brief">各組輪流答題，答對就往穀倉前進。最後墊底的小組會被飛碟吸走！</p><div class="settings-grid">
+      <p class="brief">答對前進，每連對兩題多跑 1 步。最後兩輪答對跑 2 步，末位平手加賽！</p><div id="lineup"></div><div class="settings-grid">
         <div class="setting-group">
           <label>分組數量</label>
           <div class="seg-group" id="teamCountSeg">
@@ -258,12 +230,12 @@
       <h1 id="finaleTitle">第 X 組已被外星人帶走！</h1>
       <p class="finale-duty">今日地球收尾任務：<br /><strong>關窗、關門、關燈與檢查歸還平板車</strong></p>
       <div class="ranking-list" id="rankingList"></div>
-      <div class="finale-actions">
+      <div class="finale-actions"><button class="icon-btn" id="replay">重播捕捉</button>
         <button class="start-game-btn" id="playAgainBtn">🔄 再來一局</button>
       </div>
     </div>
   </div>
 
-  <script src="script.js"></script>
+  <section id="capture" class="hidden"><div class="shaft"></div><div class="orbit"></div><img class="victim" alt=""><img class="craft" src="pilot5.webp" alt=""><strong id="signal"></strong><button class="icon-btn" id="skip">略過動畫</button></section><script src="script.js?v=2"></script>
 </body>
 </html>
