@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0b1628">
   <title>皇家古堡生物密室逃脫｜國中生物互動遊戲平台</title>
   <link rel="icon" href="assets/royal-crest.svg?v=castle1" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css?v=castle2">
+  <link rel="stylesheet" href="style.css?v=castle3">
   <script>window.BGS_THEME = 'fantasy'; window.BGS_GAME_ICON = '🏰';</script>
   <script src="../qrcode.min.js?v=1.0"></script>
   <script>if(!window.QRCode){document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"><\/script>');}</script>
@@ -66,12 +66,21 @@
     <div class="sceneTint"></div>
     <canvas id="fxCanvas" class="fxCanvas" width="1672" height="941" aria-hidden="true"></canvas>
     <div class="sealHubAnchor" id="sealHubAnchor" aria-hidden="true">
-      <img src="assets/royal-crest.svg?v=castle1" alt="" width="34" height="34">
+      <div class="hubGearWrap">
+        <span class="hubGearRing"></span>
+        <img src="assets/royal-crest.svg?v=castle1" alt="" width="34" height="34">
+      </div>
+      <div class="hubGems" id="hubGems"></div>
       <span id="hubCountText">0/6</span>
     </div>
+    <div id="comboBanner" class="comboBanner hidden" aria-live="polite"></div>
+    <button type="button" class="stageOwlActor" id="stageOwlActor" title="點一點駐場學者奧利！" aria-label="互動舞台學者奧利">
+      <span class="stageOwlTag">🦉 學者奧利</span>
+      <img src="assets/ollie-owl.svg?v=castle1" alt="駐場皇家學者奧利" draggable="false">
+    </button>
     <div id="hotspots" class="hotspots"></div>
     <div class="sceneCaption" id="sceneCaption">點選或拖曳放大鏡尋找青色微光，解開古堡生物謎題</div>
-    <div class="lens" id="lens" aria-hidden="true"></div>
+    <div class="lens" id="lens" aria-hidden="true"><span class="lensRadarPill" id="lensRadarPill">搜尋中</span></div>
     <div class="owlBubble hidden" id="owlBubble" aria-live="polite"></div>
   </main>
 
@@ -324,7 +333,7 @@
 
 <script defer src="../score-submit-modal.js?v=20261220_v2"></script>
 <script defer src="../escape-adapter.js?v=1.4"></script>
-<script defer src="renderer.js?v=castle1"></script>
-<script defer src="game.js?v=castle2"></script>
+<script defer src="renderer.js?v=castle3"></script>
+<script defer src="game.js?v=castle3"></script>
 </body>
 </html>

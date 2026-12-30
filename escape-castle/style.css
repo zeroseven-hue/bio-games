@@ -382,7 +382,7 @@ body.has-preview-banner .scene {
   z-index: 2;
 }
 
-/* 頂部中央封印鎖芯徽章（奧術能量絲線匯聚終點） */
+/* 頂部中央「皇家寶石齒輪封印羅盤」（彗星金鑰飛入終點） */
 .sealHubAnchor {
   position: absolute;
   top: 10px;
@@ -391,30 +391,183 @@ body.has-preview-banner .scene {
   z-index: 4;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 4px 12px 4px 6px;
+  gap: 8px;
+  padding: 5px 14px 5px 7px;
   border-radius: 999px;
-  background: rgba(8, 17, 34, 0.84);
-  border: 1.5px solid rgba(228, 181, 92, 0.72);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5), 0 0 18px rgba(50, 231, 220, 0.18);
+  background: rgba(8, 17, 34, 0.9);
+  border: 1.5px solid rgba(228, 181, 92, 0.85);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.58), 0 0 22px rgba(50, 231, 220, 0.24);
   pointer-events: none;
   font-size: 13px;
   font-weight: 900;
   color: #ffe4a1;
   font-variant-numeric: tabular-nums;
 }
+.hubGearWrap {
+  position: relative;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+}
+.hubGearRing {
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 2px dashed #f6cc70;
+  animation: rcSpin 14s linear infinite;
+}
 .sealHubAnchor img {
-  width: 26px;
-  height: 26px;
+  width: 28px;
+  height: 28px;
   display: block;
 }
+.hubGems {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.hubGem {
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+  transform: rotate(45deg);
+  border: 1px solid rgba(255, 224, 150, 0.55);
+  background: rgba(15, 28, 48, 0.9);
+  transition: all 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.hubGem.lit {
+  background: linear-gradient(135deg, #b8fffb, #1ec9be);
+  border-color: #ffffff;
+  box-shadow: 0 0 10px rgba(50, 231, 220, 0.9);
+  transform: rotate(45deg) scale(1.18);
+}
 .sealHubAnchor.pulse {
-  animation: hubReceive 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+  animation: hubReceive 0.48s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 @keyframes hubReceive {
   0% { transform: translateX(-50%) scale(1); }
-  50% { transform: translateX(-50%) scale(1.22); box-shadow: 0 0 28px rgba(50, 231, 220, 0.9); }
+  45% { transform: translateX(-50%) scale(1.24); box-shadow: 0 0 34px rgba(50, 231, 220, 0.95); }
   100% { transform: translateX(-50%) scale(1); }
+}
+
+/* COMBO 連擊流光橫幅 */
+.comboBanner {
+  position: absolute;
+  top: 58px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 8;
+  pointer-events: none;
+  padding: 7px 22px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(146, 64, 14, 0.94), rgba(217, 119, 6, 0.96), rgba(146, 64, 14, 0.94));
+  border: 2px solid #fff0b8;
+  color: #fffbe6;
+  font-size: 16px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55), 0 0 26px rgba(251, 191, 36, 0.65);
+  animation: comboPop 0.36s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes comboPop {
+  from { transform: translateX(-50%) translateY(-16px) scale(0.75); opacity: 0; }
+  to { transform: translateX(-50%) translateY(0) scale(1); opacity: 1; }
+}
+
+/* 舞台右下駐場活體學者奧利（三關皆為 100% 淨空安全區） */
+.stageOwlActor {
+  position: absolute;
+  right: 1.8%;
+  bottom: 7%;
+  z-index: 6;
+  width: clamp(70px, 8.2vw, 102px);
+  border: none;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+  pointer-events: all;
+  transform-origin: bottom center;
+  animation: owlStageFloat 3.4s ease-in-out infinite;
+  transition: filter 0.16s ease, transform 0.2s ease;
+}
+.stageOwlActor img {
+  width: 100%;
+  height: auto;
+  display: block;
+  filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.65));
+  pointer-events: none;
+}
+.stageOwlActor:hover {
+  filter: brightness(1.12) drop-shadow(0 0 16px rgba(50, 231, 220, 0.65));
+}
+.stageOwlActor.hop {
+  animation: owlHop 0.52s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
+}
+.stageOwlActor.startled {
+  animation: owlStartle 0.45s linear !important;
+  filter: drop-shadow(0 0 20px rgba(244, 63, 94, 0.85));
+}
+.stageOwlTag {
+  position: absolute;
+  top: -18px;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-size: 11px;
+  font-weight: 900;
+  color: #fef3c7;
+  background: rgba(8, 17, 34, 0.88);
+  border: 1px solid rgba(228, 181, 92, 0.72);
+  border-radius: 999px;
+  padding: 1px 7px;
+  pointer-events: none;
+}
+@keyframes owlStageFloat {
+  0%, 100% { transform: translateY(0) rotate(-2deg); }
+  50% { transform: translateY(-7px) rotate(2deg); }
+}
+@keyframes owlStartle {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-10px) rotate(-10deg); }
+  45% { transform: translateX(10px) rotate(10deg); }
+  70% { transform: translateX(-6px) rotate(-5deg); }
+}
+
+/* 答錯結界震動 */
+.scene.ward-shake {
+  animation: wardShake 0.44s cubic-bezier(.36, .07, .19, .97) both;
+}
+@keyframes wardShake {
+  10%, 90% { transform: translate3d(-5px, 2px, 0); }
+  20%, 80% { transform: translate3d(7px, -2px, 0); }
+  30%, 50%, 70% { transform: translate3d(-8px, 2px, 0); }
+  40%, 60% { transform: translate3d(8px, -2px, 0); }
+}
+
+/* 放大鏡冷熱距離感應膠囊 */
+.lensRadarPill {
+  position: absolute;
+  top: -26px;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-size: 11px;
+  font-weight: 900;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(8, 17, 34, 0.9);
+  border: 1px solid rgba(228, 181, 92, 0.65);
+  color: #fde68a;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+.scene .lens.visible .lensRadarPill { opacity: 1; }
+.scene .lens.found .lensRadarPill {
+  color: #042827;
+  background: #67fff4;
+  border-color: #ffffff;
 }
 
 .hotspots {
@@ -1373,7 +1526,7 @@ body.is-student-mode #teacherQuickBtn {
 }
 
 @media (max-width: 780px) {
-  .brand small, .owlTip, .sealChipGroup, .sceneCaption { display: none; }
+  .brand small, .owlTip, .sealChipGroup, .sceneCaption, .stageOwlActor { display: none; }
   .hud { padding: 6px 10px; gap: 6px; }
   .brandCrest { width: 32px; height: 32px; }
   .brand strong { font-size: 14px; }

@@ -118,6 +118,7 @@ const state = {
   active: null,
   lock: false,
   wrong: 0,
+  combo: 0,
   startedAt: 0,
   interval: null,
   wrongByKey: {},
@@ -339,6 +340,9 @@ function renderStage() {
 
   const count = solvedNodes.length;
   $('stageDots').innerHTML = st.objects.map((_, i) => `<span class="dot ${state.solved.has(`${state.stage}-${i}`) ? 'on' : ''}"></span>`).join('');
+  if ($('hubGems')) {
+    $('hubGems').innerHTML = st.objects.map((_, i) => `<span class="hubGem ${state.solved.has(`${state.stage}-${i}`) ? 'lit' : ''}"></span>`).join('');
+  }
   $('totalProgress').textContent = `${state.solved.size} / 16`;
   if ($('hubCountText')) $('hubCountText').textContent = `${count}/${st.objects.length}`;
   $('bottomText').textContent = `本重封印：${count} / ${st.objects.length}　｜　全程 ${state.solved.size} / 16`;
@@ -401,6 +405,7 @@ function answer(i) {
 
   if (i === q.answer) {
     state.lock = true;
+    state.combo += 1;
     buttons[i].classList.add('correct');
     buttons.forEach((b) => { b.disabled = true; });
     state.solved.add(`${state.stage}-${state.active}`);
@@ -413,10 +418,28 @@ function answer(i) {
     $('continueBtn').textContent = '收下皇家印記，繼續探索 →';
     show('continueBtn');
     const stageSolved = stages[state.stage].objects.filter((_, k) => state.solved.has(`${state.stage}-${k}`)).length;
-    sfx?.playCorrect(stageSolved);
+    fx?.setCombo(state.combo);
+    if (state.combo >= 2) sfx?.playCombo(state.combo);
+    else sfx?.playCorrect(stageSolved);
   } else {
     state.lock = true;
     state.wrong++;
+    state.combo = 0;
+    fx?.setCombo(0);
+    fx?.triggerWardImpact();
+    const sc = $('scene');
+    if (sc) {
+      sc.classList.remove('ward-shake');
+      void sc.offsetWidth;
+      sc.classList.add('ward-shake');
+    }
+    const owlStage = $('stageOwlActor');
+    if (owlStage) {
+      owlStage.classList.remove('startled');
+      void owlStage.offsetWidth;
+      owlStage.classList.add('startled');
+      setTimeout(() => owlStage.classList.remove('startled'), 480);
+    }
     buttons[i].classList.add('wrong');
     buttons.forEach((b) => { b.disabled = true; });
     const wrongKey = `${state.stage}-${state.active}`;
@@ -424,7 +447,7 @@ function answer(i) {
     feedbackEl.classList.add('is-wrong');
     feedbackEl.textContent = '再試一次！\n' + (q.explanation || '請仔細檢查題目中的關鍵詞與各選項。') + '\n\n請仔細閱讀解析，5 秒後可重新作答。';
     show('feedback');
-    sfx?.playWrong();
+    sfx?.playWardCrack();
 
     const totalMs = 5000;
     const startMs = Date.now();
@@ -464,22 +487,42 @@ function continueQuestion() {
   hide('questionOverlay');
   renderStage();
 
-  // 發射青金星芒迸發與飛入符印動畫
+  // 彗星金鑰飛射咬合寶石齒輪羅盤 + 修復結界裂紋 + COMBO 橫幅
   if (activeObj && fx) {
-    fx.triggerSolveBurst(activeObj[1], activeObj[2]);
-    const hub = $('sealHubAnchor');
-    if (hub) {
-      hub.classList.remove('pulse');
-      void hub.offsetWidth;
-      hub.classList.add('pulse');
+    fx.healWardCracks();
+    fx.triggerKeyFlight(activeObj[1], activeObj[2], state.combo, () => {
+      sfx?.playGearLock();
+      const hub = $('sealHubAnchor');
+      if (hub) {
+        hub.classList.remove('pulse');
+        void hub.offsetWidth;
+        hub.classList.add('pulse');
+      }
+    });
+  }
+  const owlStage = $('stageOwlActor');
+  if (owlStage) {
+    owlStage.classList.remove('hop');
+    void owlStage.offsetWidth;
+    owlStage.classList.add('hop');
+    setTimeout(() => owlStage.classList.remove('hop'), 540);
+  }
+  if (state.combo >= 2) {
+    const cb = $('comboBanner');
+    if (cb) {
+      cb.textContent = `🔥 ${state.combo} 連破譯！皇家奧術共鳴 ×${state.combo}`;
+      cb.classList.remove('hidden');
+      clearTimeout(state.comboTimer);
+      state.comboTimer = setTimeout(() => cb.classList.add('hidden'), 2200);
     }
+    showOwlBubble(`漂亮！${state.combo} 連破譯，金鑰拖著星光飛進羅盤啦！`);
   }
 
   const st = stages[state.stage];
   if (st.objects.every((_, i) => state.solved.has(`${state.stage}-${i}`))) {
-    setTimeout(() => showStageAward(state.stage), 520);
+    setTimeout(() => showStageAward(state.stage), 780);
   } else {
-    $('sceneCaption').textContent = '✔ 皇家印證通過！能量已匯入封印徽章，繼續尋找青色微光。';
+    $('sceneCaption').textContent = '✔ 皇家印證通過！符文金鑰已飛入封印羅盤，繼續尋找青色微光。';
   }
 }
 
@@ -831,14 +874,23 @@ function showOwlBubble(text) {
   clearTimeout(owlBubbleTimer);
   owlBubbleTimer = setTimeout(() => b.classList.add('hidden'), 4200);
 }
-$('owlBtn')?.addEventListener('click', () => {
+function triggerOwlInteract() {
   sfx?.playOwl();
-  const btn = $('owlBtn');
-  btn.classList.remove('bounce');
-  void btn.offsetWidth;
-  btn.classList.add('bounce');
+  fx?.triggerOwlFeathers(92, 82);
+  ['owlBtn', 'stageOwlActor'].forEach((id) => {
+    const el = $(id);
+    if (!el) return;
+    el.classList.remove('bounce', 'hop');
+    void el.offsetWidth;
+    el.classList.add(id === 'owlBtn' ? 'bounce' : 'hop');
+  });
   const quip = OWL_QUIPS[Math.floor(Math.random() * OWL_QUIPS.length)];
   showOwlBubble(quip);
+}
+$('owlBtn')?.addEventListener('click', triggerOwlInteract);
+$('stageOwlActor')?.addEventListener('click', (e) => {
+  e.stopPropagation();
+  triggerOwlInteract();
 });
 
 /* 鍵盤 1-4 / A-D 快速作答 */
@@ -941,7 +993,19 @@ loadBank().catch((e) => {
       const d = Math.hypot((x - o[1] / 100) * r.width, (y - o[2] / 100) * r.height);
       if (d < best) { best = d; near = i; }
     });
+    const maxDetect = Math.max(220, Math.min(r.width, r.height) * 0.42);
+    const prox = best < Infinity ? Math.max(0, Math.min(1, 1 - best / maxDetect)) : 0;
+    fx?.setProximity(prox);
+
     if (best > Math.max(66, Math.min(r.width, r.height) * 0.105)) near = -1;
+
+    const radarPill = $('lensRadarPill');
+    if (radarPill) {
+      if (near >= 0) radarPill.textContent = '🎯 發現線索！點擊';
+      else if (prox > 0.62) radarPill.textContent = '🔥 超近了！再找找';
+      else if (prox > 0.34) radarPill.textContent = '✨ 感應微光…';
+      else radarPill.textContent = '🔎 搜尋中';
+    }
 
     [...$('hotspots').children].forEach((b, i) => b.classList.toggle('nearby', i === near));
     lens.classList.toggle('found', near >= 0);
