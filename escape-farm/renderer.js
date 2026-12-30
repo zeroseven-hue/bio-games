@@ -4,7 +4,7 @@
  *  - Stage 2（三界生態森林農場）：穿林翠綠金光束、漂浮真菌發光孢子與飛舞粉蝶粒子、蒲公英種子
  *  - Stage 3（暮色野狼追擊牧場）：琥珀夕陽霞光束、疾風蒲公英與金穗星塵、野狼限時邊緣警戒脈衝
  *  - 通用回饋：冷熱距離感應雷達準星、拖尾「🍎 金蘋果 / ⭐ 牧場金星」飛入穀倉風車羅盤、
- *    答錯非血腥牧場結界裂紋（答對翠綠修復）、領頭小綿羊愛心幸運草噴發、擬真「咩～」合成叫聲
+ *    答錯非血腥牧場結界裂紋（答對翠綠修復）、3D 伴讀小雞愛心幸運草噴發、清脆「啾啾～」合成叫聲
  */
 (function (global) {
   'use strict';
@@ -245,7 +245,7 @@
       if (!this.running) this.render();
     }
 
-    triggerLambHearts(normX = 0.88, normY = 0.68) {
+    triggerChickHearts(normX = 0.88, normY = 0.78) {
       const x = normX * LOGICAL_W;
       const y = normY * LOGICAL_H;
       const glyphs = ['💗', '💖', '🍀', '⭐', '🎵', '🌼'];
@@ -263,6 +263,10 @@
       }
       this.rings.push({ x, y, r: 14, maxR: 130, color: '#f472b6', life: 0.48, maxLife: 0.48 });
       this.spawnSparks(x, y, '#fde047', 12);
+    }
+
+    triggerLambHearts(normX = 0.88, normY = 0.78) {
+      this.triggerChickHearts(normX, normY);
     }
 
     triggerWardImpact() {
@@ -729,46 +733,15 @@
       this.tone(220, 0.18, 'sawtooth', 0.05, 0, 145);
       this.tone(165, 0.24, 'triangle', 0.07, 0.06, 110);
     }
-    playLambBaa() {
+    playChickChirp() {
       if (this.muted) return;
       this.unlock();
       if (!this.ctx) return;
-      const now = this.ctx.currentTime;
-      const osc = this.ctx.createOscillator();
-      const vib = this.ctx.createOscillator();
-      const vibGain = this.ctx.createGain();
-      const filter = this.ctx.createBiquadFilter();
-      const gain = this.ctx.createGain();
-
-      osc.type = 'sawtooth';
-      osc.frequency.setValueAtTime(390, now);
-      osc.frequency.linearRampToValueAtTime(440, now + 0.07);
-      osc.frequency.linearRampToValueAtTime(365, now + 0.36);
-
-      // Cute sheep vibrato ("咩～")
-      vib.type = 'sine';
-      vib.frequency.setValueAtTime(26, now);
-      vibGain.gain.setValueAtTime(24, now);
-      vib.connect(vibGain);
-      vibGain.connect(osc.frequency);
-
-      filter.type = 'bandpass';
-      filter.frequency.setValueAtTime(1050, now);
-      filter.Q.setValueAtTime(3.2, now);
-
-      gain.gain.setValueAtTime(0.0001, now);
-      gain.gain.linearRampToValueAtTime(0.095, now + 0.045);
-      gain.gain.setValueAtTime(0.075, now + 0.24);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.42);
-
-      osc.connect(filter);
-      filter.connect(gain);
-      gain.connect(this.ctx.destination);
-
-      osc.start(now);
-      vib.start(now);
-      osc.stop(now + 0.45);
-      vib.stop(now + 0.45);
+      this.tone(1180, 0.11, 'sine', 0.085, 0, 1720);
+      this.tone(1320, 0.13, 'triangle', 0.065, 0.12, 1880);
+    }
+    playLambBaa() {
+      this.playChickChirp();
     }
     playBarnLatch() {
       this.unlock();
