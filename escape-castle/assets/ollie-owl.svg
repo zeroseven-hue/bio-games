@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
+  <defs>
+    <radialGradient id="owlBackdrop" cx="50%" cy="40%" r="55%">
+      <stop offset="0%" stop-color="#2a456e"/>
+      <stop offset="100%" stop-color="#0b1526"/>
+    </radialGradient>
+    <linearGradient id="owlCloak" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#5d3f28"/>
+      <stop offset="100%" stop-color="#2f1e12"/>
+    </linearGradient>
+    <linearGradient id="owlGold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fff0b5"/>
+      <stop offset="100%" stop-color="#b77928"/>
+    </linearGradient>
+    <linearGradient id="wingGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#7c5636"/>
+      <stop offset="100%" stop-color="#3f2818"/>
+    </linearGradient>
+  </defs>
+  <style>
+    .owl-body { transform-origin: 60px 104px; animation: owlBreath 3.6s ease-in-out infinite; }
+    .owl-wing-r { transform-origin: 84px 72px; animation: wingIdle 4.4s ease-in-out infinite; }
+    .owl-eyelid { transform-origin: 60px 56px; animation: owlBlink 5.2s ease-in-out infinite; }
+    .owl-glint { animation: lensGlint 6s ease-in-out infinite; }
+    @keyframes owlBreath { 0%,100% { transform: scaleY(1) translateY(0); } 50% { transform: scaleY(1.03) translateY(-1.2px); } }
+    @keyframes wingIdle { 0%,80%,100% { transform: rotate(0deg); } 88% { transform: rotate(-7deg); } 94% { transform: rotate(3deg); } }
+    @keyframes owlBlink { 0%,92%,100% { transform: scaleY(0); } 95%,97% { transform: scaleY(1); } }
+    @keyframes lensGlint { 0%,84%,100% { opacity: 0; transform: translateX(-4px); } 90% { opacity: 0.78; transform: translateX(4px); } }
+    @media (prefers-reduced-motion: reduce) { .owl-body, .owl-wing-r, .owl-eyelid, .owl-glint { animation: none !important; } }
+  </style>
+  <!-- Portrait frame -->
+  <circle cx="60" cy="60" r="56" fill="url(#owlBackdrop)" stroke="url(#owlGold)" stroke-width="3.5"/>
+  <circle cx="60" cy="60" r="51" fill="none" stroke="#32e7dc" stroke-width="1" opacity="0.45"/>
+
+  <g class="owl-body">
+    <!-- Left wing -->
+    <path d="M27 78C25 66 31 58 39 62L42 94C33 92 28 86 27 78Z" fill="url(#wingGrad)" stroke="#24150a" stroke-width="2"/>
+    <!-- Right wing holding quill -->
+    <g class="owl-wing-r">
+      <path d="M93 78C95 66 89 58 81 62L78 94C87 92 92 86 93 78Z" fill="url(#wingGrad)" stroke="#24150a" stroke-width="2"/>
+      <!-- Glowing teal magic quill -->
+      <path d="M88 78L104 49" stroke="#e9c87a" stroke-width="2.2" stroke-linecap="round"/>
+      <path d="M104 49C109 42 108 35 103 33C97 38 94 46 95 55C100 54 103 52 104 49Z" fill="#7ffcf3" stroke="#0d9488" stroke-width="1.2"/>
+    </g>
+    <!-- Scholar belly & feather tuft -->
+    <ellipse cx="60" cy="84" rx="25" ry="22" fill="url(#owlCloak)" stroke="#24150a" stroke-width="2"/>
+    <ellipse cx="60" cy="87" rx="17" ry="15" fill="#e9dac0"/>
+    <!-- Belly feather chevrons -->
+    <path d="M51 81Q55 84 59 81M61 81Q65 84 69 81M54 89Q60 93 66 89" stroke="#9e7a54" stroke-width="1.7" stroke-linecap="round"/>
+    <!-- Royal scarf -->
+    <path d="M40 70Q60 80 80 70L82 78Q60 88 38 78Z" fill="#1e3a6e" stroke="url(#owlGold)" stroke-width="1.8"/>
+    <circle cx="60" cy="78" r="4.2" fill="url(#owlGold)" stroke="#5c330d" stroke-width="1.2"/>
+
+    <!-- Owl head -->
+    <path d="M35 45L32 29L46 37Q60 32 74 37L88 29L85 45C88 53 86 67 74 72Q60 76 46 72C34 67 32 53 35 45Z" fill="#6f4d30" stroke="#24150a" stroke-width="2.2" stroke-linejoin="round"/>
+    <!-- Cream facial disc -->
+    <path d="M40 53C40 43 52 40 60 47C68 40 80 43 80 53C80 63 70 69 60 66C50 69 40 63 40 53Z" fill="#f3e5cc"/>
+    <!-- Golden scholar cap -->
+    <path d="M38 35L60 22L82 35L60 42L38 35Z" fill="#1b2e50" stroke="url(#owlGold)" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M77 37V48" stroke="#f6ce7a" stroke-width="2"/>
+    <circle cx="77" cy="49" r="2.6" fill="#f6ce7a"/>
+
+    <!-- Eyes -->
+    <circle cx="49" cy="55" r="7.4" fill="#fff8e1" stroke="#3c2614" stroke-width="2"/>
+    <circle cx="71" cy="55" r="7.4" fill="#fff8e1" stroke="#3c2614" stroke-width="2"/>
+    <circle cx="50" cy="55" r="4.2" fill="#1a2433"/>
+    <circle cx="70" cy="55" r="4.2" fill="#1a2433"/>
+    <circle cx="51.6" cy="53.3" r="1.6" fill="#ffffff"/>
+    <circle cx="71.6" cy="53.3" r="1.6" fill="#ffffff"/>
+    <!-- Blinking eyelids -->
+    <g class="owl-eyelid">
+      <rect x="41" y="47" width="16" height="16" rx="8" fill="#6f4d30"/>
+      <rect x="63" y="47" width="16" height="16" rx="8" fill="#6f4d30"/>
+    </g>
+    <!-- Gold monocle over right eye -->
+    <circle cx="71" cy="55" r="9.4" fill="#7ffcf3" fill-opacity="0.16" stroke="url(#owlGold)" stroke-width="2.2"/>
+    <path class="owl-glint" d="M66 49L72 61" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/>
+    <path d="M80 56Q85 65 78 73" stroke="#e4b154" stroke-width="1.4" stroke-dasharray="2 2"/>
+    <!-- Beak -->
+    <path d="M55 59L65 59L60 67Z" fill="#e69e35" stroke="#5c330d" stroke-width="1.5" stroke-linejoin="round"/>
+  </g>
+</svg>

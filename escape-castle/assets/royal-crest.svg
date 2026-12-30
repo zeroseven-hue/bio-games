@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
+  <defs>
+    <radialGradient id="waxGlow" cx="50%" cy="42%" r="54%">
+      <stop offset="0%" stop-color="#fff4c4"/>
+      <stop offset="45%" stop-color="#e7b65c"/>
+      <stop offset="85%" stop-color="#9e621f"/>
+      <stop offset="100%" stop-color="#5c330d"/>
+    </radialGradient>
+    <linearGradient id="shieldBg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1f355c"/>
+      <stop offset="100%" stop-color="#0b1629"/>
+    </linearGradient>
+    <linearGradient id="goldTrim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fff2b8"/>
+      <stop offset="45%" stop-color="#e4b154"/>
+      <stop offset="100%" stop-color="#8c5416"/>
+    </linearGradient>
+  </defs>
+  <!-- Outer notched royal wax seal ring -->
+  <circle cx="60" cy="60" r="56" fill="url(#waxGlow)" stroke="#5c330d" stroke-width="2.5"/>
+  <circle cx="60" cy="60" r="49" fill="none" stroke="#fff3c4" stroke-width="1.5" stroke-dasharray="4 3" opacity="0.85"/>
+  <circle cx="60" cy="60" r="45" fill="url(#shieldBg)" stroke="url(#goldTrim)" stroke-width="3"/>
+  <!-- Corner laurel arcs -->
+  <path d="M27 72C22 57 25 41 37 30" stroke="#32e7dc" stroke-width="2.2" stroke-linecap="round" opacity="0.65"/>
+  <path d="M93 72C98 57 95 41 83 30" stroke="#32e7dc" stroke-width="2.2" stroke-linecap="round" opacity="0.65"/>
+  <!-- Heraldic crest shield -->
+  <path d="M60 28L83 38V61C83 76 72 86 60 92C48 86 37 76 37 61V38L60 28Z" fill="#132544" stroke="url(#goldTrim)" stroke-width="3" stroke-linejoin="round"/>
+  <!-- Crown above shield emblem -->
+  <path d="M44 31L48 21L55 27L60 17L65 27L72 21L76 31H44Z" fill="url(#goldTrim)" stroke="#5c330d" stroke-width="1.6" stroke-linejoin="round"/>
+  <!-- Teal arcane jewel inside crown -->
+  <circle cx="60" cy="25" r="2.6" fill="#7ffcf3"/>
+  <!-- Stylized royal biology DNA / key emblem inside shield -->
+  <path d="M51 45C51 54 69 54 69 63C69 72 51 72 51 80" stroke="#7ffcf3" stroke-width="2.8" stroke-linecap="round"/>
+  <path d="M69 45C69 54 51 54 51 63C51 72 69 72 69 80" stroke="#f6ce7a" stroke-width="2.8" stroke-linecap="round"/>
+  <line x1="54" y1="49" x2="66" y2="49" stroke="#e2fffb" stroke-width="1.8" stroke-linecap="round"/>
+  <line x1="52" y1="63" x2="68" y2="63" stroke="#e2fffb" stroke-width="1.8" stroke-linecap="round"/>
+  <line x1="54" y1="76" x2="66" y2="76" stroke="#e2fffb" stroke-width="1.8" stroke-linecap="round"/>
+  <!-- Center star spark -->
+  <circle cx="60" cy="63" r="4.2" fill="#e8fffc" stroke="#16b9b2" stroke-width="1.5"/>
+  <!-- Engraved cardinal pips -->
+  <circle cx="60" cy="10" r="2.4" fill="#fff2b8"/>
+  <circle cx="60" cy="110" r="2.4" fill="#fff2b8"/>
+  <circle cx="10" cy="60" r="2.4" fill="#fff2b8"/>
+  <circle cx="110" cy="60" r="2.4" fill="#fff2b8"/>
+</svg>
