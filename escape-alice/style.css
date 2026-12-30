@@ -1065,7 +1065,7 @@ body.has-preview-banner .scene {
 
 /* ==================== 抗日光燈眩光「明亮羊皮紙」題目與機關彈窗 ==================== */
 .parchmentCard {
-  width: min(840px, 100%);
+  width: min(880px, 100%);
   max-height: 92dvh;
   overflow: auto;
   background: linear-gradient(180deg, #fefcf6 0%, #f5ebd2 100%);
@@ -1076,7 +1076,7 @@ body.has-preview-banner .scene {
     inset 0 0 0 3px #fefcf6,
     inset 0 0 0 5px rgba(180, 83, 9, 0.32),
     0 24px 80px rgba(0, 0, 0, 0.72);
-  padding: clamp(16px, 2.4vw, 24px);
+  padding: clamp(16px, 2.2vw, 22px);
   animation: parchmentIn 0.24s cubic-bezier(0.22, 1, 0.36, 1);
 }
 /* 羊皮紙面板內統一升級為溫潤古銅象牙按鈕（消除突兀暗紫色） */
@@ -1259,20 +1259,12 @@ body.has-preview-banner .scene {
   border-color: #b45309;
   box-shadow: 0 10px 22px rgba(120, 53, 15, 0.22);
 }
-.mechanic-item.is-poker {
-  padding: 8px 7px;
-  min-height: 178px;
-  border-radius: 14px;
-  background: linear-gradient(165deg, #ffffff 0%, #fdf8ec 100%);
-  border-color: #b45309;
-  box-shadow: 0 8px 18px rgba(30, 27, 75, 0.16), inset 0 0 0 2px #fffdf8;
-}
 .pokerInnerFrame {
   width: 100%;
   height: 100%;
   border: 1.5px solid rgba(180, 83, 9, 0.38);
   border-radius: 9px;
-  padding: 12px 4px 10px;
+  padding: 10px 4px 10px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1280,20 +1272,6 @@ body.has-preview-banner .scene {
   gap: 4px;
   background: rgba(255, 253, 245, 0.55);
 }
-.pokerCorner {
-  position: absolute;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  line-height: 0.95;
-  font-family: Georgia, serif;
-  font-size: 13px;
-  font-weight: 900;
-  pointer-events: none;
-}
-.pokerCorner i { font-style: normal; font-size: 11px; margin-top: 1px; }
-.pokerCorner.tl { top: 6px; left: 7px; }
-.pokerCorner.br { bottom: 6px; right: 7px; transform: rotate(180deg); }
 
 .slotBadge {
   display: inline-grid;
@@ -1314,21 +1292,61 @@ body.has-preview-banner .scene {
   font-size: 11px;
 }
 
-.mechArtWrap {
+.mechArtWrap, .atlasThumb {
+  display: block;
+  margin: 0 auto;
+}
+/* 3D 繪本精品 5 格圖鑑 Atlas 精準切片 */
+.atlasThumb {
+  width: 100%;
+  background-repeat: no-repeat;
+  background-size: 500% 100%;
+  border-radius: 10px;
+}
+.teacupThumb {
+  max-width: 126px;
+  aspect-ratio: 250 / 260;
+  background-image: url("assets/teacup-scale-atlas.webp?v=alice5");
+  mix-blend-mode: multiply;
+}
+.pokerThumb {
+  max-width: 118px;
+  aspect-ratio: 250 / 260;
+  background-image: url("assets/poker-levels-atlas.webp?v=alice5");
+  mix-blend-mode: multiply;
+}
+.item-hint {
+  font-size: 11px;
+  font-weight: 800;
+  color: #6b21a8;
+  background: #f5f3ff;
+  border: 1px solid #d8b4fe;
+  border-radius: 999px;
+  padding: 1px 7px;
+  white-space: nowrap;
+}
+.mechanic-item.is-poker {
+  padding: 8px 7px;
+  min-height: 204px;
+  border-radius: 14px;
+  background: linear-gradient(165deg, #fffdf9 0%, #f9f1de 100%);
+  border-color: #b45309;
+  box-shadow: 0 8px 20px rgba(30, 27, 75, 0.16), inset 0 0 0 2px #fffdf8;
+}
+.pokerCorner {
+  position: absolute;
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 100%;
-  flex: 1;
+  line-height: 1;
+  font-family: Georgia, serif;
+  font-size: 15px;
+  font-weight: 900;
+  pointer-events: none;
 }
-.mechArtSvg {
-  width: 100%;
-  max-width: 104px;
-  height: auto;
-  display: block;
-  filter: drop-shadow(0 3px 5px rgba(69, 26, 3, 0.16));
-}
-.pokerArt { max-width: 82px; }
+.pokerCorner i { font-style: normal; }
+.pokerCorner.tl { top: 6px; left: 8px; }
+.pokerCorner.br { bottom: 6px; right: 8px; transform: rotate(180deg); }
 
 .mechanic-item .item-name {
   font-size: clamp(12.5px, 1.35vw, 14.5px);

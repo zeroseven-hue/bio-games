@@ -598,154 +598,23 @@ const MECHANIC_HEADER_SVG = {
   </svg>`
 };
 
-function makeTeacupSvg(glazeTop, glazeBot, rimCol, emblemSvg) {
-  return `<svg viewBox="0 0 112 96" class="mechArtSvg" aria-hidden="true">
-    <defs>
-      <linearGradient id="cup-${glazeTop.slice(1)}" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%" stop-color="${glazeTop}"/>
-        <stop offset="100%" stop-color="${glazeBot}"/>
-      </linearGradient>
-    </defs>
-    <!-- Soft specimen aura rising above cup -->
-    <circle cx="56" cy="27" r="24" fill="${rimCol}" opacity="0.18"/>
-    ${emblemSvg}
-    <!-- Saucer -->
-    <ellipse cx="56" cy="83" rx="42" ry="9" fill="#fefcf6" stroke="#b45309" stroke-width="2"/>
-    <ellipse cx="56" cy="82" rx="34" ry="5.5" fill="none" stroke="${rimCol}" stroke-width="1.4" opacity="0.8"/>
-    <!-- Handle -->
-    <path d="M84 56C97 56 97 73 82 74" fill="none" stroke="#d97706" stroke-width="4.5" stroke-linecap="round"/>
-    <path d="M84 56C94 56 94 72 82 73" fill="none" stroke="#fef08a" stroke-width="1.6" stroke-linecap="round"/>
-    <!-- Porcelain Cup Body -->
-    <path d="M24 51H88C86 72 74 82 56 82C38 82 26 72 24 51Z" fill="url(#cup-${glazeTop.slice(1)})" stroke="#78350f" stroke-width="2"/>
-    <ellipse cx="56" cy="51" rx="32" ry="7" fill="#fffdf5" stroke="#b45309" stroke-width="2"/>
-    <ellipse cx="56" cy="51.5" rx="26" ry="4.5" fill="#7c2d12" opacity="0.7"/>
-    <!-- Gold filigree trim -->
-    <path d="M31 61Q56 68 81 61" fill="none" stroke="#fde047" stroke-width="2" stroke-dasharray="3 2.5"/>
-    <circle cx="56" cy="69" r="3" fill="#fef08a" stroke="#78350f" stroke-width="1"/>
-  </svg>`;
-}
-
-const TEACUP_ART = {
-  '金原子': makeTeacupSvg('#fbbf24', '#b45309', '#f59e0b', `
-    <g transform="translate(56,27)">
-      <ellipse rx="20" ry="7.5" fill="none" stroke="#d97706" stroke-width="2" transform="rotate(-24)"/>
-      <ellipse rx="20" ry="7.5" fill="none" stroke="#f59e0b" stroke-width="2" transform="rotate(24)"/>
-      <ellipse rx="20" ry="7.5" fill="none" stroke="#b45309" stroke-width="2" transform="rotate(90)"/>
-      <circle r="6" fill="#fef08a" stroke="#b45309" stroke-width="1.8"/>
-      <circle cx="17" cy="-6" r="2.6" fill="#0ea5e9"/>
-      <circle cx="-15" cy="-8" r="2.6" fill="#0ea5e9"/>
-      <circle cx="0" cy="19" r="2.6" fill="#0ea5e9"/>
-    </g>
-  `),
-  '病毒': makeTeacupSvg('#c084fc', '#6b21a8', '#a855f7', `
-    <g transform="translate(56,27)">
-      <g stroke="#7e22ce" stroke-width="2.2" stroke-linecap="round">
-        <line x1="0" y1="-20" x2="0" y2="20"/>
-        <line x1="-20" y1="0" x2="20" y2="0"/>
-        <line x1="-14" y1="-14" x2="14" y2="14"/>
-        <line x1="14" y1="-14" x2="-14" y2="14"/>
-      </g>
-      <circle r="12" fill="#d8b4fe" stroke="#581c87" stroke-width="2"/>
-      <polygon points="0,-7 6,-3.5 6,3.5 0,7 -6,3.5 -6,-3.5" fill="#9333ea" opacity="0.55"/>
-      <circle cx="0" cy="-20" r="2.6" fill="#f472b6"/>
-      <circle cx="20" cy="0" r="2.6" fill="#f472b6"/>
-      <circle cx="0" cy="20" r="2.6" fill="#f472b6"/>
-      <circle cx="-20" cy="0" r="2.6" fill="#f472b6"/>
-      <circle cx="-14" cy="-14" r="2.3" fill="#f472b6"/>
-      <circle cx="14" cy="-14" r="2.3" fill="#f472b6"/>
-    </g>
-  `),
-  '細菌': makeTeacupSvg('#2dd4bf', '#0f766e', '#14b8a6', `
-    <g transform="translate(56,27) rotate(-18)">
-      <path d="M18 0C25 -6 26 8 33 1" fill="none" stroke="#0f766e" stroke-width="2" stroke-linecap="round"/>
-      <path d="M16 -5C22 -11 26 -6 30 -10" fill="none" stroke="#0f766e" stroke-width="1.6" stroke-linecap="round"/>
-      <rect x="-18" y="-9" width="36" height="18" rx="9" fill="#99f6e4" stroke="#0f766e" stroke-width="2.2"/>
-      <path d="M-9 0C-5 -5 1 5 5 0C8 -4 11 3 13 0" fill="none" stroke="#0f766e" stroke-width="2" stroke-linecap="round"/>
-      <circle cx="-10" cy="-3" r="1.8" fill="#14b8a6"/>
-      <circle cx="8" cy="4" r="1.6" fill="#14b8a6"/>
-    </g>
-  `),
-  '頭髮直徑': makeTeacupSvg('#fb7185', '#9f1239', '#f43f5e', `
-    <g transform="translate(56,27)">
-      <path d="M-6 -20H6V20H-6Z" fill="#7c2d12" stroke="#451a03" stroke-width="1.8" rx="3"/>
-      <path d="M-6 -12L6 -15M-6 -5L6 -8M-6 2L6 -1M-6 9L6 6M-6 16L6 13" stroke="#fda4af" stroke-width="1.5" opacity="0.7"/>
-      <path d="M-19 -6H-9M19 -6H9M-15 -11L-9 -6L-15 -1M15 -11L9 -6L15 -1" fill="none" stroke="#e11d48" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
-    </g>
-  `),
-  '卵細胞': makeTeacupSvg('#f472b6', '#a21caf', '#ec4899', `
-    <g transform="translate(56,27)">
-      <circle r="21" fill="#fce7f3" stroke="#db2777" stroke-width="2" stroke-dasharray="3.5 2.5"/>
-      <circle r="15.5" fill="#fbcfe8" stroke="#be185d" stroke-width="2"/>
-      <circle cx="-2" cy="-1" r="6.5" fill="#a21caf" opacity="0.88"/>
-      <circle cx="-4" cy="-3" r="2.2" fill="#fdf2f8"/>
-      <circle cx="8" cy="7" r="1.8" fill="#f472b6"/>
-      <circle cx="9" cy="-6" r="1.6" fill="#db2777"/>
-    </g>
-  `)
+// 3D 繪本精品 5 格橫向等寬圖鑑 Atlas（零多檔阻塞，總計僅 65KB）
+// poker-levels-atlas.webp: [0% 細胞, 25% 組織, 50% 器官, 75% 器官系統(消化系統), 100% 個體]
+// teacup-scale-atlas.webp: [0% 金原子, 25% 病毒, 50% 細菌, 75% 頭髮直徑, 100% 卵細胞]
+const TEACUP_ATLAS_POS = {
+  '金原子': '0%',
+  '病毒': '25%',
+  '細菌': '50%',
+  '頭髮直徑': '75%',
+  '卵細胞': '100%'
 };
 
 const POKER_CARD_META = {
-  '細胞': {
-    rank: 'A', suit: '♥', color: '#be123c',
-    art: `<svg viewBox="0 0 92 78" class="mechArtSvg pokerArt" aria-hidden="true">
-      <circle cx="46" cy="39" r="30" fill="#ffe4e6" stroke="#be123c" stroke-width="2.8"/>
-      <circle cx="46" cy="39" r="25" fill="none" stroke="#fb7185" stroke-width="1.5" stroke-dasharray="4 3"/>
-      <circle cx="42" cy="36" r="11.5" fill="#9f1239" stroke="#4c0519" stroke-width="2"/>
-      <circle cx="38.5" cy="32.5" r="3.2" fill="#fecdd3"/>
-      <ellipse cx="62" cy="44" rx="7" ry="4" transform="rotate(-30 62 44)" fill="#f59e0b" stroke="#78350f" stroke-width="1.4"/>
-      <ellipse cx="32" cy="54" rx="6" ry="3.4" transform="rotate(20 32 54)" fill="#14b8a6" stroke="#0f766e" stroke-width="1.4"/>
-      <circle cx="57" cy="24" r="3" fill="#be123c" opacity="0.5"/>
-    </svg>`
-  },
-  '組織': {
-    rank: '2', suit: '♠', color: '#1e1b4b',
-    art: `<svg viewBox="0 0 92 78" class="mechArtSvg pokerArt" aria-hidden="true">
-      <g stroke="#1e1b4b" stroke-width="2" fill="#e0e7ff">
-        <polygon points="31,14 45,22 45,38 31,46 17,38 17,22"/>
-        <polygon points="61,14 75,22 75,38 61,46 47,38 47,22"/>
-        <polygon points="46,32 60,40 60,56 46,64 32,56 32,40" fill="#c7d2fe"/>
-      </g>
-      <circle cx="31" cy="30" r="4.8" fill="#4338ca"/>
-      <circle cx="61" cy="30" r="4.8" fill="#4338ca"/>
-      <circle cx="46" cy="48" r="5" fill="#312e81"/>
-    </svg>`
-  },
-  '器官': {
-    rank: '3', suit: '♥', color: '#be123c',
-    art: `<svg viewBox="0 0 92 78" class="mechArtSvg pokerArt" aria-hidden="true">
-      <path d="M40 24C40 12 49 12 50 22" fill="none" stroke="#9f1239" stroke-width="6" stroke-linecap="round"/>
-      <path d="M52 24C56 15 62 16 61 25" fill="none" stroke="#1d4ed8" stroke-width="4.5" stroke-linecap="round"/>
-      <path d="M46 65C46 65 20 49 20 32C20 22 28 18 35 18C41 18 44 22 46 26C48 22 52 18 57 18C65 18 72 22 72 32C72 49 46 65 46 65Z" fill="#e11d48" stroke="#881337" stroke-width="2.5"/>
-      <path d="M31 28C27 32 27 39 32 45" fill="none" stroke="#fecdd3" stroke-width="3" stroke-linecap="round" opacity="0.8"/>
-    </svg>`
-  },
-  '器官系統': {
-    rank: '4', suit: '♦', color: '#b45309',
-    art: `<svg viewBox="0 0 92 78" class="mechArtSvg pokerArt" aria-hidden="true">
-      <circle cx="46" cy="18" r="8" fill="#fef3c7" stroke="#b45309" stroke-width="2"/>
-      <path d="M46 26V48M46 33L28 48M46 33L64 48M46 48L33 65M46 48L59 65" fill="none" stroke="#dc2626" stroke-width="3.2" stroke-linecap="round"/>
-      <path d="M42 29V49M42 36L24 51" fill="none" stroke="#2563eb" stroke-width="2.2" stroke-linecap="round"/>
-      <circle cx="46" cy="36" r="6" fill="#e11d48" stroke="#881337" stroke-width="1.6"/>
-      <circle cx="28" cy="48" r="3.5" fill="#f59e0b"/>
-      <circle cx="64" cy="48" r="3.5" fill="#f59e0b"/>
-      <circle cx="33" cy="65" r="3.5" fill="#0d9488"/>
-      <circle cx="59" cy="65" r="3.5" fill="#0d9488"/>
-    </svg>`
-  },
-  '個體': {
-    rank: 'K', suit: '👑', color: '#9f1239',
-    art: `<svg viewBox="0 0 92 78" class="mechArtSvg pokerArt" aria-hidden="true">
-      <circle cx="46" cy="42" r="29" fill="#fef3c7" stroke="#d97706" stroke-width="2" stroke-dasharray="4 2.5"/>
-      <!-- Royal Wonderland rabbit silhouette -->
-      <ellipse cx="40" cy="23" rx="4.5" ry="12" transform="rotate(-12 40 23)" fill="#ffffff" stroke="#78350f" stroke-width="1.8"/>
-      <ellipse cx="52" cy="23" rx="4.5" ry="12" transform="rotate(12 52 23)" fill="#ffffff" stroke="#78350f" stroke-width="1.8"/>
-      <circle cx="46" cy="37" r="11" fill="#ffffff" stroke="#78350f" stroke-width="1.8"/>
-      <path d="M35 49Q46 44 57 49L60 66Q46 70 32 66Z" fill="#be123c" stroke="#4c0519" stroke-width="1.8"/>
-      <circle cx="42.5" cy="36" r="1.8" fill="#1e1b4b"/>
-      <circle cx="49.5" cy="36" r="1.8" fill="#1e1b4b"/>
-      <path d="M40 16L42.5 11L46 14.5L49.5 11L52 16Z" fill="#f59e0b" stroke="#78350f" stroke-width="1.2"/>
-    </svg>`
-  }
+  '細胞': { pos: '0%', suit: '♥', color: '#be123c', hint: '基本生命單位' },
+  '組織': { pos: '25%', suit: '♠', color: '#1e1b4b', hint: '相似細胞群' },
+  '器官': { pos: '50%', suit: '♦', color: '#b45309', hint: '如：心臟' },
+  '器官系統': { pos: '75%', suit: '♣', color: '#0f766e', hint: '如：消化系統' },
+  '個體': { pos: '100%', suit: '♛', color: '#9f1239', hint: '完整生物體' }
 };
 
 // 仙境特色機關（尺度茶杯排序 ＆ 撲克牌構造層次排序）
@@ -766,7 +635,7 @@ const MECHANISMS = {
     description: '皇后把多細胞動物的構造層次打亂了！請由小到大排列五張撲克牌。點選兩張卡片即可交換位置。',
     correct: ['細胞', '組織', '器官', '器官系統', '個體'],
     start: ['個體', '器官', '細胞', '器官系統', '組織'],
-    explain: '以一般多細胞動物為例：細胞組成組織，組織構成器官，相關器官形成器官系統，共同維持個體之生命機能。'
+    explain: '以一般多細胞動物為例：細胞組成組織，組織構成器官，相關器官形成器官系統（例如消化、循環系統），共同維持個體之生命機能。'
   }
 };
 
@@ -793,10 +662,10 @@ function renderMechanicCardInner(stageNum, index, name) {
   const sub = match ? match[2].trim() : '';
 
   if (stageNum === 1) {
-    const svg = TEACUP_ART[title] || '';
+    const pos = TEACUP_ATLAS_POS[title] || '0%';
     return `
       <span class="slotBadge">${index + 1}</span>
-      <span class="mechArtWrap">${svg}</span>
+      <span class="atlasThumb teacupThumb" style="background-position:${pos} 50%" aria-hidden="true"></span>
       <span class="item-name">
         <span class="item-main">${title}</span>
         ${sub ? `<span class="item-sub">${sub}</span>` : ''}
@@ -804,15 +673,18 @@ function renderMechanicCardInner(stageNum, index, name) {
     `;
   }
 
-  const meta = POKER_CARD_META[title] || { rank: String(index + 1), suit: '♥', color: '#be123c', art: '' };
+  const meta = POKER_CARD_META[title] || { pos: '0%', suit: '♥', color: '#be123c', hint: '' };
   return `
-    <span class="pokerCorner tl" style="color:${meta.color}"><b>${meta.rank}</b><i>${meta.suit}</i></span>
+    <span class="pokerCorner tl" style="color:${meta.color}"><i>${meta.suit}</i></span>
     <span class="pokerInnerFrame">
       <span class="slotBadge slotBadgePoker">${index + 1}</span>
-      <span class="mechArtWrap">${meta.art}</span>
-      <span class="item-name"><span class="item-main">${title}</span></span>
+      <span class="atlasThumb pokerThumb" style="background-position:${meta.pos} 50%" aria-hidden="true"></span>
+      <span class="item-name">
+        <span class="item-main">${title}</span>
+        ${meta.hint ? `<span class="item-hint">${meta.hint}</span>` : ''}
+      </span>
     </span>
-    <span class="pokerCorner br" style="color:${meta.color}"><b>${meta.rank}</b><i>${meta.suit}</i></span>
+    <span class="pokerCorner br" style="color:${meta.color}"><i>${meta.suit}</i></span>
   `;
 }
 
