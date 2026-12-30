@@ -486,8 +486,8 @@ body.has-preview-banner #bgsTeacherPreviewBanner {
 /* ==================== 左側可收合教師面板與首頁 ==================== */
 .expandTeacherBtn {
   position: fixed;
-  left: 10px;
-  top: 58px;
+  left: 12px;
+  bottom: 10px;
   z-index: 45;
   background: linear-gradient(135deg, #fef08a, #eab308);
   color: #451a03;
@@ -495,9 +495,9 @@ body.has-preview-banner #bgsTeacherPreviewBanner {
   border-radius: 999px;
   padding: 6px 14px;
   font-weight: 900;
-  font-size: 13px;
+  font-size: 12.5px;
   cursor: pointer;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
 }
 .expandTeacherBtn.hidden {
   display: none !important;
@@ -940,7 +940,7 @@ body.is-student-mode .home {
   background: linear-gradient(180deg, #e0f2fe 0%, #dcfce7 68%, #86efac 100%);
   border: 2.5px solid #16a34a;
   border-radius: 16px;
-  padding: 8px 8px 4px;
+  padding: 8px 8px 6px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1019,12 +1019,13 @@ body.is-student-mode .home {
   color: #166534;
   line-height: 1.32;
   text-align: center;
+  margin-bottom: 58px;
 }
 
 /* ==================== 可拖曳伴讀小雞（精巧停靠右下安全角） ==================== */
 .chick {
   position: fixed;
-  right: 14px;
+  right: 12px;
   bottom: 10px;
   z-index: 40;
   display: flex;
@@ -1040,8 +1041,8 @@ body.is-student-mode .home {
   filter: drop-shadow(0 10px 16px rgba(0, 0, 0, 0.45));
 }
 .chickBody {
-  width: clamp(54px, 5.2vw, 72px);
-  height: clamp(64px, 6.2vw, 86px);
+  width: clamp(46px, 4.4vw, 58px);
+  height: clamp(54px, 5.2vw, 68px);
   display: block;
   transform-origin: 50% 85%;
   animation: chickBounce 2.3s ease-in-out infinite;
