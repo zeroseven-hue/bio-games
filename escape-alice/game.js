@@ -572,19 +572,197 @@ function answer(k) {
   }
 }
 
+// 仙境特色機關專屬精品分層插圖 SVG（零外部請求阻塞，高辨識度生物科學圖騰）
+const MECHANIC_HEADER_SVG = {
+  1: `<svg viewBox="0 0 48 48" width="38" height="38" aria-hidden="true">
+    <defs>
+      <linearGradient id="mhPot" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fffdf5"/><stop offset="55%" stop-color="#f5e6c4"/><stop offset="100%" stop-color="#d4a759"/></linearGradient>
+      <linearGradient id="mhGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fef08a"/><stop offset="100%" stop-color="#b45309"/></linearGradient>
+    </defs>
+    <path d="M12 20C6 20 5 29 12 31" fill="none" stroke="url(#mhGold)" stroke-width="3.5" stroke-linecap="round"/>
+    <path d="M34 25C40 23 42 18 42 14" fill="none" stroke="url(#mhGold)" stroke-width="3.5" stroke-linecap="round"/>
+    <ellipse cx="23" cy="28" rx="13" ry="11" fill="url(#mhPot)" stroke="#78350f" stroke-width="2.2"/>
+    <path d="M13 20Q23 13 33 20Z" fill="#be123c" stroke="#78350f" stroke-width="1.8"/>
+    <circle cx="23" cy="12" r="3.2" fill="url(#mhGold)" stroke="#78350f" stroke-width="1.4"/>
+    <path d="M23 32.5C23 32.5 18 29.2 18 26.2C18 24.4 19.4 23.2 21 23.2C22 23.2 22.7 23.8 23 24.5C23.3 23.8 24 23.2 25 23.2C26.6 23.2 28 24.4 28 26.2C28 29.2 23 32.5 23 32.5Z" fill="#e11d48"/>
+    <ellipse cx="23" cy="39" rx="10" ry="2.6" fill="url(#mhGold)" stroke="#78350f" stroke-width="1.4"/>
+  </svg>`,
+  2: `<svg viewBox="0 0 48 48" width="38" height="38" aria-hidden="true">
+    <defs>
+      <linearGradient id="mhCard" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fffdf8"/><stop offset="100%" stop-color="#f3e5c3"/></linearGradient>
+    </defs>
+    <rect x="6" y="10" width="22" height="31" rx="4" transform="rotate(-10 17 25)" fill="#1e1b4b" stroke="#eab657" stroke-width="2"/>
+    <rect x="17" y="7" width="24" height="34" rx="4" transform="rotate(6 29 24)" fill="url(#mhCard)" stroke="#b45309" stroke-width="2"/>
+    <path d="M29 30C29 30 22 25.5 22 21.5C22 19 23.8 17.5 25.8 17.5C27.2 17.5 28.4 18.3 29 19.5C29.6 18.3 30.8 17.5 32.2 17.5C34.2 17.5 36 19 36 21.5C36 25.5 29 30 29 30Z" fill="#e11d48"/>
+    <path d="M23 14L25 9L29 12.5L33 9L35 14Z" fill="#f59e0b" stroke="#78350f" stroke-width="1.2" stroke-linejoin="round"/>
+  </svg>`
+};
+
+function makeTeacupSvg(glazeTop, glazeBot, rimCol, emblemSvg) {
+  return `<svg viewBox="0 0 112 96" class="mechArtSvg" aria-hidden="true">
+    <defs>
+      <linearGradient id="cup-${glazeTop.slice(1)}" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="${glazeTop}"/>
+        <stop offset="100%" stop-color="${glazeBot}"/>
+      </linearGradient>
+    </defs>
+    <!-- Soft specimen aura rising above cup -->
+    <circle cx="56" cy="27" r="24" fill="${rimCol}" opacity="0.18"/>
+    ${emblemSvg}
+    <!-- Saucer -->
+    <ellipse cx="56" cy="83" rx="42" ry="9" fill="#fefcf6" stroke="#b45309" stroke-width="2"/>
+    <ellipse cx="56" cy="82" rx="34" ry="5.5" fill="none" stroke="${rimCol}" stroke-width="1.4" opacity="0.8"/>
+    <!-- Handle -->
+    <path d="M84 56C97 56 97 73 82 74" fill="none" stroke="#d97706" stroke-width="4.5" stroke-linecap="round"/>
+    <path d="M84 56C94 56 94 72 82 73" fill="none" stroke="#fef08a" stroke-width="1.6" stroke-linecap="round"/>
+    <!-- Porcelain Cup Body -->
+    <path d="M24 51H88C86 72 74 82 56 82C38 82 26 72 24 51Z" fill="url(#cup-${glazeTop.slice(1)})" stroke="#78350f" stroke-width="2"/>
+    <ellipse cx="56" cy="51" rx="32" ry="7" fill="#fffdf5" stroke="#b45309" stroke-width="2"/>
+    <ellipse cx="56" cy="51.5" rx="26" ry="4.5" fill="#7c2d12" opacity="0.7"/>
+    <!-- Gold filigree trim -->
+    <path d="M31 61Q56 68 81 61" fill="none" stroke="#fde047" stroke-width="2" stroke-dasharray="3 2.5"/>
+    <circle cx="56" cy="69" r="3" fill="#fef08a" stroke="#78350f" stroke-width="1"/>
+  </svg>`;
+}
+
+const TEACUP_ART = {
+  '金原子': makeTeacupSvg('#fbbf24', '#b45309', '#f59e0b', `
+    <g transform="translate(56,27)">
+      <ellipse rx="20" ry="7.5" fill="none" stroke="#d97706" stroke-width="2" transform="rotate(-24)"/>
+      <ellipse rx="20" ry="7.5" fill="none" stroke="#f59e0b" stroke-width="2" transform="rotate(24)"/>
+      <ellipse rx="20" ry="7.5" fill="none" stroke="#b45309" stroke-width="2" transform="rotate(90)"/>
+      <circle r="6" fill="#fef08a" stroke="#b45309" stroke-width="1.8"/>
+      <circle cx="17" cy="-6" r="2.6" fill="#0ea5e9"/>
+      <circle cx="-15" cy="-8" r="2.6" fill="#0ea5e9"/>
+      <circle cx="0" cy="19" r="2.6" fill="#0ea5e9"/>
+    </g>
+  `),
+  '病毒': makeTeacupSvg('#c084fc', '#6b21a8', '#a855f7', `
+    <g transform="translate(56,27)">
+      <g stroke="#7e22ce" stroke-width="2.2" stroke-linecap="round">
+        <line x1="0" y1="-20" x2="0" y2="20"/>
+        <line x1="-20" y1="0" x2="20" y2="0"/>
+        <line x1="-14" y1="-14" x2="14" y2="14"/>
+        <line x1="14" y1="-14" x2="-14" y2="14"/>
+      </g>
+      <circle r="12" fill="#d8b4fe" stroke="#581c87" stroke-width="2"/>
+      <polygon points="0,-7 6,-3.5 6,3.5 0,7 -6,3.5 -6,-3.5" fill="#9333ea" opacity="0.55"/>
+      <circle cx="0" cy="-20" r="2.6" fill="#f472b6"/>
+      <circle cx="20" cy="0" r="2.6" fill="#f472b6"/>
+      <circle cx="0" cy="20" r="2.6" fill="#f472b6"/>
+      <circle cx="-20" cy="0" r="2.6" fill="#f472b6"/>
+      <circle cx="-14" cy="-14" r="2.3" fill="#f472b6"/>
+      <circle cx="14" cy="-14" r="2.3" fill="#f472b6"/>
+    </g>
+  `),
+  '細菌': makeTeacupSvg('#2dd4bf', '#0f766e', '#14b8a6', `
+    <g transform="translate(56,27) rotate(-18)">
+      <path d="M18 0C25 -6 26 8 33 1" fill="none" stroke="#0f766e" stroke-width="2" stroke-linecap="round"/>
+      <path d="M16 -5C22 -11 26 -6 30 -10" fill="none" stroke="#0f766e" stroke-width="1.6" stroke-linecap="round"/>
+      <rect x="-18" y="-9" width="36" height="18" rx="9" fill="#99f6e4" stroke="#0f766e" stroke-width="2.2"/>
+      <path d="M-9 0C-5 -5 1 5 5 0C8 -4 11 3 13 0" fill="none" stroke="#0f766e" stroke-width="2" stroke-linecap="round"/>
+      <circle cx="-10" cy="-3" r="1.8" fill="#14b8a6"/>
+      <circle cx="8" cy="4" r="1.6" fill="#14b8a6"/>
+    </g>
+  `),
+  '頭髮直徑': makeTeacupSvg('#fb7185', '#9f1239', '#f43f5e', `
+    <g transform="translate(56,27)">
+      <path d="M-6 -20H6V20H-6Z" fill="#7c2d12" stroke="#451a03" stroke-width="1.8" rx="3"/>
+      <path d="M-6 -12L6 -15M-6 -5L6 -8M-6 2L6 -1M-6 9L6 6M-6 16L6 13" stroke="#fda4af" stroke-width="1.5" opacity="0.7"/>
+      <path d="M-19 -6H-9M19 -6H9M-15 -11L-9 -6L-15 -1M15 -11L9 -6L15 -1" fill="none" stroke="#e11d48" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+  `),
+  '卵細胞': makeTeacupSvg('#f472b6', '#a21caf', '#ec4899', `
+    <g transform="translate(56,27)">
+      <circle r="21" fill="#fce7f3" stroke="#db2777" stroke-width="2" stroke-dasharray="3.5 2.5"/>
+      <circle r="15.5" fill="#fbcfe8" stroke="#be185d" stroke-width="2"/>
+      <circle cx="-2" cy="-1" r="6.5" fill="#a21caf" opacity="0.88"/>
+      <circle cx="-4" cy="-3" r="2.2" fill="#fdf2f8"/>
+      <circle cx="8" cy="7" r="1.8" fill="#f472b6"/>
+      <circle cx="9" cy="-6" r="1.6" fill="#db2777"/>
+    </g>
+  `)
+};
+
+const POKER_CARD_META = {
+  '細胞': {
+    rank: 'A', suit: '♥', color: '#be123c',
+    art: `<svg viewBox="0 0 92 78" class="mechArtSvg pokerArt" aria-hidden="true">
+      <circle cx="46" cy="39" r="30" fill="#ffe4e6" stroke="#be123c" stroke-width="2.8"/>
+      <circle cx="46" cy="39" r="25" fill="none" stroke="#fb7185" stroke-width="1.5" stroke-dasharray="4 3"/>
+      <circle cx="42" cy="36" r="11.5" fill="#9f1239" stroke="#4c0519" stroke-width="2"/>
+      <circle cx="38.5" cy="32.5" r="3.2" fill="#fecdd3"/>
+      <ellipse cx="62" cy="44" rx="7" ry="4" transform="rotate(-30 62 44)" fill="#f59e0b" stroke="#78350f" stroke-width="1.4"/>
+      <ellipse cx="32" cy="54" rx="6" ry="3.4" transform="rotate(20 32 54)" fill="#14b8a6" stroke="#0f766e" stroke-width="1.4"/>
+      <circle cx="57" cy="24" r="3" fill="#be123c" opacity="0.5"/>
+    </svg>`
+  },
+  '組織': {
+    rank: '2', suit: '♠', color: '#1e1b4b',
+    art: `<svg viewBox="0 0 92 78" class="mechArtSvg pokerArt" aria-hidden="true">
+      <g stroke="#1e1b4b" stroke-width="2" fill="#e0e7ff">
+        <polygon points="31,14 45,22 45,38 31,46 17,38 17,22"/>
+        <polygon points="61,14 75,22 75,38 61,46 47,38 47,22"/>
+        <polygon points="46,32 60,40 60,56 46,64 32,56 32,40" fill="#c7d2fe"/>
+      </g>
+      <circle cx="31" cy="30" r="4.8" fill="#4338ca"/>
+      <circle cx="61" cy="30" r="4.8" fill="#4338ca"/>
+      <circle cx="46" cy="48" r="5" fill="#312e81"/>
+    </svg>`
+  },
+  '器官': {
+    rank: '3', suit: '♥', color: '#be123c',
+    art: `<svg viewBox="0 0 92 78" class="mechArtSvg pokerArt" aria-hidden="true">
+      <path d="M40 24C40 12 49 12 50 22" fill="none" stroke="#9f1239" stroke-width="6" stroke-linecap="round"/>
+      <path d="M52 24C56 15 62 16 61 25" fill="none" stroke="#1d4ed8" stroke-width="4.5" stroke-linecap="round"/>
+      <path d="M46 65C46 65 20 49 20 32C20 22 28 18 35 18C41 18 44 22 46 26C48 22 52 18 57 18C65 18 72 22 72 32C72 49 46 65 46 65Z" fill="#e11d48" stroke="#881337" stroke-width="2.5"/>
+      <path d="M31 28C27 32 27 39 32 45" fill="none" stroke="#fecdd3" stroke-width="3" stroke-linecap="round" opacity="0.8"/>
+    </svg>`
+  },
+  '器官系統': {
+    rank: '4', suit: '♦', color: '#b45309',
+    art: `<svg viewBox="0 0 92 78" class="mechArtSvg pokerArt" aria-hidden="true">
+      <circle cx="46" cy="18" r="8" fill="#fef3c7" stroke="#b45309" stroke-width="2"/>
+      <path d="M46 26V48M46 33L28 48M46 33L64 48M46 48L33 65M46 48L59 65" fill="none" stroke="#dc2626" stroke-width="3.2" stroke-linecap="round"/>
+      <path d="M42 29V49M42 36L24 51" fill="none" stroke="#2563eb" stroke-width="2.2" stroke-linecap="round"/>
+      <circle cx="46" cy="36" r="6" fill="#e11d48" stroke="#881337" stroke-width="1.6"/>
+      <circle cx="28" cy="48" r="3.5" fill="#f59e0b"/>
+      <circle cx="64" cy="48" r="3.5" fill="#f59e0b"/>
+      <circle cx="33" cy="65" r="3.5" fill="#0d9488"/>
+      <circle cx="59" cy="65" r="3.5" fill="#0d9488"/>
+    </svg>`
+  },
+  '個體': {
+    rank: 'K', suit: '👑', color: '#9f1239',
+    art: `<svg viewBox="0 0 92 78" class="mechArtSvg pokerArt" aria-hidden="true">
+      <circle cx="46" cy="42" r="29" fill="#fef3c7" stroke="#d97706" stroke-width="2" stroke-dasharray="4 2.5"/>
+      <!-- Royal Wonderland rabbit silhouette -->
+      <ellipse cx="40" cy="23" rx="4.5" ry="12" transform="rotate(-12 40 23)" fill="#ffffff" stroke="#78350f" stroke-width="1.8"/>
+      <ellipse cx="52" cy="23" rx="4.5" ry="12" transform="rotate(12 52 23)" fill="#ffffff" stroke="#78350f" stroke-width="1.8"/>
+      <circle cx="46" cy="37" r="11" fill="#ffffff" stroke="#78350f" stroke-width="1.8"/>
+      <path d="M35 49Q46 44 57 49L60 66Q46 70 32 66Z" fill="#be123c" stroke="#4c0519" stroke-width="1.8"/>
+      <circle cx="42.5" cy="36" r="1.8" fill="#1e1b4b"/>
+      <circle cx="49.5" cy="36" r="1.8" fill="#1e1b4b"/>
+      <path d="M40 16L42.5 11L46 14.5L49.5 11L52 16Z" fill="#f59e0b" stroke="#78350f" stroke-width="1.2"/>
+    </svg>`
+  }
+};
+
 // 仙境特色機關（尺度茶杯排序 ＆ 撲克牌構造層次排序）
 const MECHANISMS = {
   1: {
-    label: '🫖 瘋帽子的尺度魔法茶杯',
-    icon: '☕',
+    label: '瘋帽子的尺度魔法茶杯',
+    subLeft: '🔬 最小尺度',
+    subRight: '👁️ 最大尺度',
     description: '瘋帽子把大小尺度搞亂了！請依「由小到大」排列五個茶杯。點選兩只茶杯即可交換位置。（1 毫米＝1000 微米，1 微米＝1000 奈米）',
     correct: ['金原子（0.3 奈米）', '病毒（80 奈米）', '細菌（3 微米）', '頭髮直徑（60 微米）', '卵細胞（0.1 毫米）'],
     start: ['卵細胞（0.1 毫米）', '細菌（3 微米）', '金原子（0.3 奈米）', '頭髮直徑（60 微米）', '病毒（80 奈米）'],
     explain: '由小到大順序：金原子約 0.3 奈米 → 病毒約 80 奈米 → 細菌約 3 微米（3000 奈米）→ 頭髮直徑約 60 微米 → 卵細胞約 0.1 毫米（100 微米）。'
   },
   2: {
-    label: '🃏 紅心皇后的撲克牌封印',
-    icon: '🃏',
+    label: '紅心皇后的撲克牌封印',
+    subLeft: '🧬 基礎單位',
+    subRight: '👑 完整個體',
     description: '皇后把多細胞動物的構造層次打亂了！請由小到大排列五張撲克牌。點選兩張卡片即可交換位置。',
     correct: ['細胞', '組織', '器官', '器官系統', '個體'],
     start: ['個體', '器官', '細胞', '器官系統', '組織'],
@@ -605,48 +783,89 @@ function openMechanism(n, teacherDemo = false) {
   if (timeMode === 'stage' || teacherDemo) running = false;
   if (!MECHANISMS[n]) return;
   const def = MECHANISMS[n];
-  mechanismState = { n, teacherDemo, items: [...def.start], selected: -1, tries: 0 };
+  mechanismState = { n, teacherDemo, items: [...def.start], selected: -1, tries: 0, swappedPair: [] };
   drawMechanism();
 }
 
-function formatMechanicLabel(index, name) {
+function renderMechanicCardInner(stageNum, index, name) {
   const match = name.match(/^([^（(]+)[（(]([^）)]+)[）)]$/);
-  if (!match) return `<span class="item-main">${index + 1}. ${name}</span>`;
-  return `<span class="item-main">${index + 1}. ${match[1].trim()}</span><span class="item-sub">${match[2].trim()}</span>`;
+  const title = match ? match[1].trim() : name;
+  const sub = match ? match[2].trim() : '';
+
+  if (stageNum === 1) {
+    const svg = TEACUP_ART[title] || '';
+    return `
+      <span class="slotBadge">${index + 1}</span>
+      <span class="mechArtWrap">${svg}</span>
+      <span class="item-name">
+        <span class="item-main">${title}</span>
+        ${sub ? `<span class="item-sub">${sub}</span>` : ''}
+      </span>
+    `;
+  }
+
+  const meta = POKER_CARD_META[title] || { rank: String(index + 1), suit: '♥', color: '#be123c', art: '' };
+  return `
+    <span class="pokerCorner tl" style="color:${meta.color}"><b>${meta.rank}</b><i>${meta.suit}</i></span>
+    <span class="pokerInnerFrame">
+      <span class="slotBadge slotBadgePoker">${index + 1}</span>
+      <span class="mechArtWrap">${meta.art}</span>
+      <span class="item-name"><span class="item-main">${title}</span></span>
+    </span>
+    <span class="pokerCorner br" style="color:${meta.color}"><b>${meta.rank}</b><i>${meta.suit}</i></span>
+  `;
 }
 
 function drawMechanism(message = '') {
   const st = mechanismState;
   if (!st) return;
   const def = MECHANISMS[st.n];
-  const cards = st.items.map((name, i) => `
-    <button type="button" class="mechanic-item ${st.selected === i ? 'selected' : ''}" data-swap="${i}" aria-pressed="${st.selected === i}">
-      <span class="figure">${def.icon}</span>
-      <span class="item-name">${formatMechanicLabel(i, name)}</span>
-    </button>
-  `).join('');
+  const isPoker = st.n === 2;
+  const cards = st.items.map((name, i) => {
+    const swapped = st.swappedPair && st.swappedPair.includes(i) ? ' just-swapped' : '';
+    const sel = st.selected === i ? ' selected' : '';
+    return `
+      <button type="button" class="mechanic-item ${isPoker ? 'is-poker' : 'is-teacup'}${sel}${swapped}" data-swap="${i}" aria-pressed="${st.selected === i}">
+        ${st.selected === i ? '<span class="swapHintChip">⇄ 再點一張</span>' : ''}
+        ${renderMechanicCardInner(st.n, i, name)}
+      </button>
+    `;
+  }).join('');
 
   overlay(`
-    <h2>${def.label}</h2>
+    <div class="mechHead">
+      ${MECHANIC_HEADER_SVG[st.n] || ''}
+      <h2>${def.label}</h2>
+    </div>
     <div class="mechanic-intro">${def.description}</div>
+    <div class="mechScaleRail" aria-hidden="true">
+      <span>${def.subLeft}</span>
+      <span class="mechScaleLine"><i></i></span>
+      <span>${def.subRight}</span>
+    </div>
     <div class="mechanic-grid">${cards}</div>
     <p class="mechanic-progress" id="mechanicMessage">${message || '請交換順序，全部正確後按「驗證排列」。'}</p>
     <div class="mechanic-actions">
-      <button class="goldBtn" id="verifyMechanic" type="button">🔓 驗證排列</button>
+      <button class="goldBtn" id="verifyMechanic" type="button">✦ 驗證排列</button>
       <button class="softBtn" id="resetMechanic" type="button">↻ 重新排列</button>
       ${st.teacherDemo ? '<button class="softBtn" id="exitMechanic" type="button">結束教師測試</button>' : ''}
     </div>
-    <p class="small" style="text-align:center;margin-top:8px">💡 點選兩張卡片即可交換位置，平板觸控超順暢。</p>
+    <p class="small" style="text-align:center;margin-top:6px">💡 點選任意兩張卡片即可交換位置，平板觸控超順暢。</p>
   `);
 
   document.querySelectorAll('[data-swap]').forEach(b => {
     b.onclick = () => {
       sfx?.playClick();
       const i = +b.dataset.swap;
-      if (st.selected < 0) st.selected = i;
-      else if (st.selected === i) st.selected = -1;
-      else {
+      if (st.selected < 0) {
+        st.selected = i;
+        st.swappedPair = [];
+      } else if (st.selected === i) {
+        st.selected = -1;
+        st.swappedPair = [];
+      } else {
         [st.items[st.selected], st.items[i]] = [st.items[i], st.items[st.selected]];
+        st.swappedPair = [st.selected, i];
         st.selected = -1;
       }
       drawMechanism();
