@@ -798,30 +798,80 @@
     setTimeout(() => el.remove(), 880);
   }
 
-  // Stage 2 & Stage 3 Puzzles (100% preserved)
+  // Stage 2 & Stage 3 Puzzles — 3D Storybook Atlases & Bespoke Glass Beaker SVGs
+  const BEAKER_SVG_MAP = {
+    hypertonic: `<svg viewBox="0 0 64 62" width="56" height="54" aria-hidden="true">
+      <defs><linearGradient id="bkAmber" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fbbf24" stop-opacity="0.72"/><stop offset="100%" stop-color="#b45309" stop-opacity="0.92"/></linearGradient></defs>
+      <path d="M14 8 H50 L48 52 C48 56 44 58 32 58 C20 58 16 56 16 52 Z" fill="#f8fafc" stroke="#334155" stroke-width="2.4" stroke-linejoin="round"/>
+      <path d="M16.5 22 Q32 25 47.5 22 L46.5 51 C46.5 54 43 56 32 56 C21 56 17.5 54 17.5 51 Z" fill="url(#bkAmber)"/>
+      <ellipse cx="32" cy="22" rx="15.5" ry="3.2" fill="#fde68a" opacity="0.9"/>
+      <circle cx="24" cy="34" r="2.2" fill="#fffbeb"/><circle cx="38" cy="31" r="2" fill="#fffbeb"/><circle cx="31" cy="40" r="2.5" fill="#fffbeb"/><circle cx="22" cy="47" r="1.8" fill="#fffbeb"/><circle cx="40" cy="45" r="2.3" fill="#fffbeb"/><circle cx="34" cy="50" r="1.7" fill="#fffbeb"/>
+      <path d="M12 8 H52" stroke="#475569" stroke-width="3" stroke-linecap="round"/>
+      <path d="M20 14 V50" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" opacity="0.75"/>
+      <path d="M40 30 H45 M40 38 H45 M40 46 H45" stroke="#475569" stroke-width="1.3" opacity="0.65"/>
+    </svg>`,
+    isotonic: `<svg viewBox="0 0 64 62" width="56" height="54" aria-hidden="true">
+      <defs><linearGradient id="bkTeal" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#2dd4bf" stop-opacity="0.58"/><stop offset="100%" stop-color="#0f766e" stop-opacity="0.86"/></linearGradient></defs>
+      <path d="M14 8 H50 L48 52 C48 56 44 58 32 58 C20 58 16 56 16 52 Z" fill="#f8fafc" stroke="#334155" stroke-width="2.4" stroke-linejoin="round"/>
+      <path d="M16.5 22 Q32 25 47.5 22 L46.5 51 C46.5 54 43 56 32 56 C21 56 17.5 54 17.5 51 Z" fill="url(#bkTeal)"/>
+      <ellipse cx="32" cy="22" rx="15.5" ry="3.2" fill="#99f6e4" opacity="0.9"/>
+      <circle cx="27" cy="37" r="1.7" fill="#ccfbf1"/><circle cx="37" cy="44" r="1.7" fill="#ccfbf1"/><circle cx="32" cy="31" r="1.5" fill="#ccfbf1"/>
+      <path d="M12 8 H52" stroke="#475569" stroke-width="3" stroke-linecap="round"/>
+      <path d="M20 14 V50" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" opacity="0.75"/>
+      <text x="32" y="49" text-anchor="middle" font-size="9" font-weight="900" fill="#f0fdfa">0.9%</text>
+    </svg>`,
+    hypotonic: `<svg viewBox="0 0 64 62" width="56" height="54" aria-hidden="true">
+      <defs><linearGradient id="bkSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#7dd3fc" stop-opacity="0.48"/><stop offset="100%" stop-color="#0284c7" stop-opacity="0.76"/></linearGradient></defs>
+      <path d="M14 8 H50 L48 52 C48 56 44 58 32 58 C20 58 16 56 16 52 Z" fill="#f8fafc" stroke="#334155" stroke-width="2.4" stroke-linejoin="round"/>
+      <path d="M16.5 22 Q32 25 47.5 22 L46.5 51 C46.5 54 43 56 32 56 C21 56 17.5 54 17.5 51 Z" fill="url(#bkSky)"/>
+      <ellipse cx="32" cy="22" rx="15.5" ry="3.2" fill="#e0f2fe" opacity="0.92"/>
+      <circle cx="29" cy="40" r="1.5" fill="#ffffff" opacity="0.85"/>
+      <path d="M12 8 H52" stroke="#475569" stroke-width="3" stroke-linecap="round"/>
+      <path d="M20 14 V50" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" opacity="0.8"/>
+      <path d="M40 30 H45 M40 38 H45 M40 46 H45" stroke="#475569" stroke-width="1.3" opacity="0.6"/>
+    </svg>`,
+    pure: `<svg viewBox="0 0 64 62" width="56" height="54" aria-hidden="true">
+      <defs><linearGradient id="bkPure" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#e0f2fe" stop-opacity="0.52"/><stop offset="100%" stop-color="#38bdf8" stop-opacity="0.45"/></linearGradient></defs>
+      <path d="M14 8 H50 L48 52 C48 56 44 58 32 58 C20 58 16 56 16 52 Z" fill="#ffffff" stroke="#334155" stroke-width="2.4" stroke-linejoin="round"/>
+      <path d="M16.5 22 Q32 25 47.5 22 L46.5 51 C46.5 54 43 56 32 56 C21 56 17.5 54 17.5 51 Z" fill="url(#bkPure)"/>
+      <ellipse cx="32" cy="22" rx="15.5" ry="3.2" fill="#f0f9ff" stroke="#bae6fd" stroke-width="1"/>
+      <path d="M26 35 L29 38 L26 41 L23 38 Z" fill="#ffffff" opacity="0.85"/>
+      <path d="M38 43 L40 45 L38 47 L36 45 Z" fill="#ffffff" opacity="0.75"/>
+      <path d="M12 8 H52" stroke="#475569" stroke-width="3" stroke-linecap="round"/>
+      <path d="M20 14 V50" stroke="#ffffff" stroke-width="3" stroke-linecap="round" opacity="0.9"/>
+      <text x="32" y="51" text-anchor="middle" font-size="8.5" font-weight="900" fill="#0369a1">H₂O</text>
+    </svg>`
+  };
+
   const PUZZLE_STAGE2_BEAKERS = [
-    { slotId: 0, badge: '燒杯 A', icon: '🧪', name: '濃食鹽水', sub: '高張溶液（濃度高於細胞質）', targetRbcId: 'shrink' },
-    { slotId: 1, badge: '燒杯 B', icon: '⚖️', name: '0.9% 生理食鹽水', sub: '等張溶液（濃度與細胞質相當）', targetRbcId: 'normal' },
-    { slotId: 2, badge: '燒杯 C', icon: '💧', name: '微淡鹽水', sub: '低張溶液（濃度略低於細胞質）', targetRbcId: 'swell' },
-    { slotId: 3, badge: '燒杯 D', icon: '🌊', name: '純水／蒸餾水', sub: '極低張溶液（外液滲透壓極低）', targetRbcId: 'burst' }
+    { slotId: 0, badge: '燒杯 A', svgKey: 'hypertonic', name: '濃食鹽水', sub: '高張（濃度高於細胞質）', targetRbcId: 'shrink' },
+    { slotId: 1, badge: '燒杯 B', svgKey: 'isotonic', name: '0.9% 生理食鹽水', sub: '等張（濃度與細胞相當）', targetRbcId: 'normal' },
+    { slotId: 2, badge: '燒杯 C', svgKey: 'hypotonic', name: '微淡鹽水', sub: '低張（濃度略低於細胞）', targetRbcId: 'swell' },
+    { slotId: 3, badge: '燒杯 D', svgKey: 'pure', name: '純水／蒸餾水', sub: '極低張（外液滲透壓極低）', targetRbcId: 'burst' }
   ];
+
   const PUZZLE_STAGE2_RBC_CARDS = [
-    { id: 'shrink', icon: '🧫', title: '【細胞萎縮】', desc: '水分淨流出，體積縮小起皺' },
-    { id: 'normal', icon: '🩸', title: '【維持原狀】', desc: '進出平衡，維持雙凹圓盤狀' },
-    { id: 'swell', icon: '🫧', title: '【吸水膨脹】', desc: '水分淨滲入，體積脹大' },
-    { id: 'burst', icon: '💥', title: '【膨脹破裂】', desc: '無細胞壁保護，吸水脹破' }
+    { id: 'shrink', pos: '0%', title: '細胞萎縮（皺縮）', pill: '水分淨流出', desc: '細胞失水起皺縮小' },
+    { id: 'normal', pos: '33.333%', title: '維持原狀', pill: '進出動態平衡', desc: '維持雙凹圓盤狀' },
+    { id: 'swell', pos: '66.666%', title: '吸水膨脹', pill: '水分淨滲入', desc: '體積圓鼓脹大' },
+    { id: 'burst', pos: '100%', title: '過度膨脹破裂', pill: '無細胞壁脹破', desc: '細胞膜撐破溶血' }
   ];
+
   let puzzleStage2State = [];
   let puzzleSelectedIdx = -1;
+  let puzzleSwappedPair = [];
 
   function openStage2Puzzle() {
     puzzleStage2State = shuffleArray([...PUZZLE_STAGE2_RBC_CARDS]);
     while (isStage2PuzzleCorrect()) puzzleStage2State = shuffleArray([...PUZZLE_STAGE2_RBC_CARDS]);
     puzzleSelectedIdx = -1;
+    puzzleSwappedPair = [];
     $('puzzleContainer').className = '';
     $('puzzleKicker').textContent = '🧫 第 2 關實驗室封印機關';
     $('puzzleTitle').textContent = '滲透作用與紅血球型態匹配';
-    $('puzzlePrompt').textContent = '點選兩張紅血球型態卡進行對調，配對到對應濃度的燒杯下方：';
+    $('puzzlePrompt').textContent = '觀察上方四杯不同濃度的溶液，點選兩張 3D 紅血球顯微卡互換位置配對：';
+    $('puzzleResetBtn').textContent = '↻ 重新洗牌';
+    $('puzzleSubmitBtn').textContent = '✦ 驗證並解鎖';
     renderStage2Puzzle();
     $('puzzleOverlay').classList.remove('hidden');
   }
@@ -837,6 +887,12 @@
   function renderStage2Puzzle() {
     const container = $('puzzleContainer');
     container.replaceChildren();
+
+    const rail = document.createElement('div');
+    rail.className = 'mechScaleRail';
+    rail.innerHTML = '<span>高張濃溶液</span><span class="mechScaleLine"><i></i></span><span>極低張純水</span>';
+    container.appendChild(rail);
+
     const grid = document.createElement('div');
     grid.className = 'osmosis-container';
     PUZZLE_STAGE2_BEAKERS.forEach((beaker, idx) => {
@@ -844,17 +900,28 @@
       col.className = 'osmosis-column';
       const beakerBox = document.createElement('div');
       beakerBox.className = 'beaker-target';
-      beakerBox.innerHTML = `<div class="beaker-badge">${beaker.badge}</div><div class="beaker-icon">${beaker.icon}</div><div class="beaker-name">${beaker.name}</div><div class="beaker-sub">${beaker.sub}</div>`;
+      beakerBox.innerHTML = `<div class="beaker-badge">${beaker.badge}</div><div class="beakerSvgWrap">${BEAKER_SVG_MAP[beaker.svgKey] || ''}</div><div class="beaker-name">${beaker.name}</div><div class="beaker-sub">${beaker.sub}</div>`;
       col.appendChild(beakerBox);
+
       const divider = document.createElement('div');
       divider.className = 'osmosis-divider';
-      divider.textContent = '▼ 配對紅血球 ▼';
+      divider.textContent = '▼ 對應紅血球型態 ▼';
       col.appendChild(divider);
+
       const rbc = puzzleStage2State[idx];
-      const rbcCard = document.createElement('div');
+      const rbcCard = document.createElement('button');
+      rbcCard.type = 'button';
       const isSelected = puzzleSelectedIdx === idx;
-      rbcCard.className = 'rbc-card' + (isSelected ? ' selected' : '');
-      rbcCard.innerHTML = `<div class="rbc-icon">${rbc.icon}</div><div class="rbc-title">${rbc.title}</div><div class="rbc-desc">${rbc.desc}</div><div class="rbc-swap-hint">${isSelected ? '⚡ 已選取' : '⇄ 點擊對調'}</div>`;
+      const isSwapped = puzzleSwappedPair.includes(idx);
+      rbcCard.className = 'rbc-card' + (isSelected ? ' selected' : '') + (isSwapped ? ' just-swapped' : '');
+      rbcCard.setAttribute('aria-pressed', String(isSelected));
+      rbcCard.innerHTML = `
+        ${isSelected ? '<span class="swapHintChip">⇄ 再點一張對調</span>' : ''}
+        <span class="atlasThumb osmosisThumb" style="background-position:${rbc.pos} 50%" aria-hidden="true"></span>
+        <span class="rbc-title">${rbc.title}</span>
+        <span class="rbc-pill">${rbc.pill}</span>
+        <span class="rbc-desc">${rbc.desc}</span>
+      `;
       rbcCard.onclick = () => handlePuzzleClick(idx, 2);
       col.appendChild(rbcCard);
       grid.appendChild(col);
@@ -862,15 +929,16 @@
     container.appendChild(grid);
     $('puzzleStatus').textContent = puzzleSelectedIdx >= 0
       ? `已選取「${puzzleStage2State[puzzleSelectedIdx].title}」，請點選另一張卡片對調`
-      : '點選任意兩張卡片互換位置，完成後點擊「🔓 驗證並解鎖」';
+      : '點選任意兩張紅血球卡片即可對調位置，完成後按「✦ 驗證並解鎖」。';
   }
 
+  // Stage 3: 無劇透編號（移除 ①②③④⑤，改由卡片位置動態顯示 STEP 1..5）
   const PUZZLE_STAGE3_DATA = [
-    { id: 's1', figure: '👀', name: '① 觀察現象', sub: '發現未解生物問題' },
-    { id: 's2', figure: '❓', name: '② 提出問題', sub: '確立探究核心' },
-    { id: 's3', figure: '💡', name: '③ 形成假說', sub: '提出暫時解釋' },
-    { id: 's4', figure: '🧪', name: '④ 設計執行實驗', sub: '對照組檢驗變因' },
-    { id: 's5', figure: '📊', name: '⑤ 分析結論', sub: '依據證據下結論' }
+    { id: 's1', pos: '0%', code: 'OBS', name: '觀察現象', sub: '工具察覺異象' },
+    { id: 's2', pos: '25%', code: 'ASK', name: '提出問題', sub: '確立探究疑問' },
+    { id: 's3', pos: '50%', code: 'HYP', name: '形成假說', sub: '提出暫時解釋' },
+    { id: 's4', pos: '75%', code: 'EXP', name: '設計執行實驗', sub: '控制變因檢驗' },
+    { id: 's5', pos: '100%', code: 'CON', name: '分析結論', sub: '依數據下結論' }
   ];
   let puzzleStage3State = [];
 
@@ -878,10 +946,13 @@
     puzzleStage3State = shuffleArray([...PUZZLE_STAGE3_DATA]);
     while (isStage3PuzzleCorrect()) puzzleStage3State = shuffleArray([...PUZZLE_STAGE3_DATA]);
     puzzleSelectedIdx = -1;
-    $('puzzleContainer').className = 'grid3';
+    puzzleSwappedPair = [];
+    $('puzzleContainer').className = '';
     $('puzzleKicker').textContent = '🤖 第 3 關阿歪核心記憶重組';
     $('puzzleTitle').textContent = '科學探究標準五大歷程排序';
-    $('puzzlePrompt').textContent = '請點選兩張卡片互換位置，排回正確的科學探究順序：';
+    $('puzzlePrompt').textContent = '病毒打亂了核心紀錄！請依科學探究順序由左至右排列，點選兩張研究卡即可交換位置：';
+    $('puzzleResetBtn').textContent = '↻ 重新洗牌';
+    $('puzzleSubmitBtn').textContent = '✦ 驗證並解鎖';
     renderStage3Puzzle();
     $('puzzleOverlay').classList.remove('hidden');
   }
@@ -893,25 +964,57 @@
   function renderStage3Puzzle() {
     const container = $('puzzleContainer');
     container.replaceChildren();
+
+    const rail = document.createElement('div');
+    rail.className = 'mechScaleRail';
+    rail.innerHTML = '<span>起點：察覺異象</span><span class="mechScaleLine"><i></i></span><span>終點：歸納驗證</span>';
+    container.appendChild(rail);
+
+    const grid = document.createElement('div');
+    grid.className = 'inquiryGrid';
+    grid.style.cssText = 'display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:8px 0 10px;';
+
     puzzleStage3State.forEach((item, idx) => {
-      const btn = document.createElement('div');
-      btn.className = 'mechanic-item' + (puzzleSelectedIdx === idx ? ' selected' : '');
-      btn.innerHTML = `<span class="figure">${item.figure}</span><div class="item-name"><strong>${item.name}</strong><div class="item-sub">${item.sub}</div></div>`;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      const isSelected = puzzleSelectedIdx === idx;
+      const isSwapped = puzzleSwappedPair.includes(idx);
+      btn.className = 'mechanic-item' + (isSelected ? ' selected' : '') + (isSwapped ? ' just-swapped' : '');
+      btn.setAttribute('aria-pressed', String(isSelected));
+      btn.innerHTML = `
+        ${isSelected ? '<span class="swapHintChip">⇄ 再點一張對調</span>' : ''}
+        <span class="cardCornerCode tl">◈</span>
+        <span class="inquiryInnerFrame">
+          <span class="slotBadge">${idx + 1}</span>
+          <span class="atlasThumb inquiryThumb" style="background-position:${item.pos} 50%" aria-hidden="true"></span>
+          <span class="item-name">
+            <span class="item-main">${item.name}</span>
+            <span class="item-sub">${item.sub}</span>
+          </span>
+        </span>
+        <span class="cardCornerCode br">◈</span>
+      `;
       btn.onclick = () => handlePuzzleClick(idx, 3);
-      container.appendChild(btn);
+      grid.appendChild(btn);
     });
+    container.appendChild(grid);
     $('puzzleStatus').textContent = puzzleSelectedIdx >= 0
-      ? `已選擇第 ${puzzleSelectedIdx + 1} 個歷程，請點選另一個對調`
-      : '點選兩張卡片互換位置以調整順序';
+      ? `已選取「${puzzleStage3State[puzzleSelectedIdx].name}」，請點選另一張卡片對調`
+      : '點選任意兩張研究卡互換位置，依序排好後按「✦ 驗證並解鎖」。';
   }
 
   function handlePuzzleClick(idx, stageNum) {
     sfx?.playOpen();
-    if (puzzleSelectedIdx === -1) puzzleSelectedIdx = idx;
-    else if (puzzleSelectedIdx === idx) puzzleSelectedIdx = -1;
-    else {
+    if (puzzleSelectedIdx === -1) {
+      puzzleSelectedIdx = idx;
+      puzzleSwappedPair = [];
+    } else if (puzzleSelectedIdx === idx) {
+      puzzleSelectedIdx = -1;
+      puzzleSwappedPair = [];
+    } else {
       const arr = stageNum === 2 ? puzzleStage2State : puzzleStage3State;
       [arr[puzzleSelectedIdx], arr[idx]] = [arr[idx], arr[puzzleSelectedIdx]];
+      puzzleSwappedPair = [puzzleSelectedIdx, idx];
       puzzleSelectedIdx = -1;
     }
     if (stageNum === 2) renderStage2Puzzle();

@@ -756,6 +756,72 @@
       }
       ctx.globalAlpha = 1;
       ctx.restore();
+
+      this.renderShibaMiniFX();
+    }
+
+    renderShibaMiniFX() {
+      const mCanvas = document.getElementById('shibaFxCanvas');
+      if (!mCanvas || !mCanvas.getContext) return;
+      const mctx = mCanvas.getContext('2d');
+      const W = mCanvas.width;
+      const H = mCanvas.height;
+      mctx.clearRect(0, 0, W, H);
+      if (this.stageIdx < 1 || this.stageIdx > 3) return;
+
+      const t = this.time;
+      const pulse = 0.5 + 0.5 * Math.sin(t * 3.0);
+
+      mctx.save();
+      mctx.globalCompositeOperation = 'screen';
+
+      // 胸前 BIO-ID DNA 肉球識別證呼吸青金光
+      const bx = W * 0.47;
+      const by = H * 0.635;
+      const bg = mctx.createRadialGradient(bx, by, 2, bx, by, 22 + pulse * 10);
+      bg.addColorStop(0, `rgba(186, 230, 253, ${0.42 + pulse * 0.28})`);
+      bg.addColorStop(0.5, `rgba(34, 211, 238, ${0.22 + pulse * 0.14})`);
+      bg.addColorStop(1, 'rgba(2, 132, 199, 0)');
+      mctx.fillStyle = bg;
+      mctx.beginPath();
+      mctx.arc(bx, by, 24 + pulse * 10, 0, Math.PI * 2);
+      mctx.fill();
+
+      // 護目鏡每 3.2 秒十字星芒掃掠
+      const glintCycle = t % 3.2;
+      if (glintCycle < 0.72) {
+        const gp = Math.sin((glintCycle / 0.72) * Math.PI);
+        const gx = W * (0.34 + (glintCycle / 0.72) * 0.28);
+        const gy = H * 0.19;
+        mctx.fillStyle = `rgba(255, 255, 255, ${gp * 0.9})`;
+        mctx.beginPath();
+        mctx.arc(gx, gy, 2.8 * gp + 0.8, 0, Math.PI * 2);
+        mctx.fill();
+        mctx.strokeStyle = `rgba(254, 240, 138, ${gp * 0.92})`;
+        mctx.lineWidth = 1.6;
+        mctx.beginPath();
+        mctx.moveTo(gx - 10 * gp, gy);
+        mctx.lineTo(gx + 10 * gp, gy);
+        mctx.moveTo(gx, gy - 10 * gp);
+        mctx.lineTo(gx, gy + 10 * gp);
+        mctx.stroke();
+      }
+
+      // 周圍飄升 4 顆金青微光孢子
+      for (let i = 0; i < 4; i++) {
+        const px = W * (0.14 + i * 0.24) + Math.sin(t * (1.2 + i * 0.3) + i * 1.9) * 8;
+        const travel = (t * 18 + i * 28) % 52;
+        const py = H * (0.72 + (i % 2) * 0.12) - travel;
+        const pa = Math.sin((travel / 52) * Math.PI);
+        mctx.fillStyle = i % 2 === 0
+          ? `rgba(253, 224, 71, ${pa * 0.85})`
+          : `rgba(56, 189, 248, ${pa * 0.85})`;
+        mctx.beginPath();
+        mctx.arc(px, py, 2 + (i % 2), 0, Math.PI * 2);
+        mctx.fill();
+      }
+
+      mctx.restore();
     }
   }
 
