@@ -1,0 +1,142 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 140" fill="none">
+  <defs>
+    <radialGradient id="ykLeafGlow" cx="50%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="#d9f99d"/>
+      <stop offset="48%" stop-color="#4ade80"/>
+      <stop offset="100%" stop-color="#15803d"/>
+    </radialGradient>
+    <linearGradient id="ykFur" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#f8fff9"/>
+      <stop offset="70%" stop-color="#ecfdf5"/>
+      <stop offset="100%" stop-color="#bbf7d0"/>
+    </linearGradient>
+    <radialGradient id="ykEye" cx="45%" cy="40%" r="60%">
+      <stop offset="0%" stop-color="#4ade80"/>
+      <stop offset="55%" stop-color="#15803d"/>
+      <stop offset="100%" stop-color="#052e16"/>
+    </radialGradient>
+    <radialGradient id="ykGoggleLens" cx="40%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#a7f3d0"/>
+      <stop offset="50%" stop-color="#10b981"/>
+      <stop offset="100%" stop-color="#064e3b"/>
+    </radialGradient>
+    <linearGradient id="ykHarness" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#475569"/>
+      <stop offset="100%" stop-color="#1e293b"/>
+    </linearGradient>
+    <radialGradient id="ykCoreGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#fef9c3"/>
+      <stop offset="45%" stop-color="#34d399"/>
+      <stop offset="100%" stop-color="#059669"/>
+    </radialGradient>
+  </defs>
+  <style>
+    .yk-root { transform-origin: 70px 124px; animation: ykBreath 3.3s ease-in-out infinite; }
+    .yk-ear-l { transform-origin: 50px 50px; animation: ykEarL 4.1s ease-in-out infinite; }
+    .yk-ear-r { transform-origin: 90px 50px; animation: ykEarR 4.4s ease-in-out infinite; }
+    .yk-sprout { transform-origin: 70px 42px; animation: ykSprout 2.8s ease-in-out infinite; }
+    .yk-tail { transform-origin: 102px 104px; animation: ykTail 3.0s ease-in-out infinite; }
+    .yk-eyelid { transform-origin: 70px 71px; animation: ykBlink 4.8s ease-in-out infinite; }
+    .yk-core { transform-origin: 70px 106px; animation: ykCorePulse 2.2s ease-in-out infinite; }
+    @keyframes ykBreath { 0%,100% { transform: translateY(0) scaleY(1); } 50% { transform: translateY(-2.4px) scaleY(1.03); } }
+    @keyframes ykEarL { 0%,100% { transform: rotate(0deg); } 50% { transform: rotate(-6deg); } }
+    @keyframes ykEarR { 0%,100% { transform: rotate(0deg); } 50% { transform: rotate(6deg); } }
+    @keyframes ykSprout { 0%,100% { transform: rotate(-4deg); } 50% { transform: rotate(7deg); } }
+    @keyframes ykTail { 0%,100% { transform: rotate(-6deg); } 50% { transform: rotate(10deg); } }
+    @keyframes ykBlink { 0%,90%,100% { transform: scaleY(0); } 94%,96% { transform: scaleY(1); } }
+    @keyframes ykCorePulse { 0%,100% { transform: scale(1); opacity: 0.92; } 50% { transform: scale(1.18); opacity: 1; } }
+    @media (prefers-reduced-motion: reduce) {
+      .yk-root, .yk-ear-l, .yk-ear-r, .yk-sprout, .yk-tail, .yk-eyelid, .yk-core { animation: none !important; }
+    }
+  </style>
+
+  <!-- Soft Aura -->
+  <ellipse cx="70" cy="126" rx="34" ry="6.5" fill="#064e3b" opacity="0.38"/>
+
+  <g class="yk-root">
+    <!-- Leaf Tail -->
+    <g class="yk-tail">
+      <path d="M98 104 C112 100, 121 90, 126 78 C113 80, 102 88, 96 101 Z" fill="url(#ykLeafGlow)" stroke="#14532d" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M99 102 C108 94, 115 88, 122 81" stroke="#ecfccb" stroke-width="1.5" stroke-linecap="round"/>
+    </g>
+
+    <!-- Back Leaf Wings / Pack Leaves -->
+    <path d="M40 94 C26 90, 18 80, 17 69 C28 72, 38 80, 44 92 Z" fill="url(#ykLeafGlow)" stroke="#14532d" stroke-width="1.8" opacity="0.95"/>
+    <path d="M100 94 C114 90, 122 80, 123 69 C112 72, 102 80, 96 92 Z" fill="url(#ykLeafGlow)" stroke="#14532d" stroke-width="1.8" opacity="0.95"/>
+
+    <!-- Big Glowing Leaf Ears -->
+    <g class="yk-ear-l">
+      <path d="M48 53 C34 40, 22 25, 19 10 C35 15, 50 28, 56 49 Z" fill="url(#ykLeafGlow)" stroke="#14532d" stroke-width="2.2" stroke-linejoin="round"/>
+      <path d="M51 49 C40 34, 31 23, 24 14" stroke="#ecfccb" stroke-width="1.6" stroke-linecap="round"/>
+      <path d="M41 34 L31 32 M46 40 L48 28" stroke="#ecfccb" stroke-width="1.1" stroke-linecap="round" opacity="0.8"/>
+    </g>
+    <g class="yk-ear-r">
+      <path d="M92 53 C106 40, 118 25, 121 10 C105 15, 90 28, 84 49 Z" fill="url(#ykLeafGlow)" stroke="#14532d" stroke-width="2.2" stroke-linejoin="round"/>
+      <path d="M89 49 C100 34, 109 23, 116 14" stroke="#ecfccb" stroke-width="1.6" stroke-linecap="round"/>
+      <path d="M99 34 L109 32 M94 40 L92 28" stroke="#ecfccb" stroke-width="1.1" stroke-linecap="round" opacity="0.8"/>
+    </g>
+
+    <!-- Head Sprout -->
+    <g class="yk-sprout">
+      <path d="M70 43 C69 32, 74 22, 82 17" stroke="#16a34a" stroke-width="2.8" stroke-linecap="round"/>
+      <path d="M81 18 C89 14, 95 19, 93 26 C87 28, 81 24, 81 18 Z" fill="url(#ykLeafGlow)" stroke="#14532d" stroke-width="1.5"/>
+    </g>
+
+    <!-- Body & Cute Paws -->
+    <ellipse cx="70" cy="108" rx="27" ry="18" fill="url(#ykFur)" stroke="#166534" stroke-width="2"/>
+    <ellipse cx="52" cy="121" rx="8.5" ry="5.5" fill="#4ade80" stroke="#14532d" stroke-width="1.8"/>
+    <ellipse cx="88" cy="121" rx="8.5" ry="5.5" fill="#4ade80" stroke="#14532d" stroke-width="1.8"/>
+
+    <!-- Harness & Chlorophyll Core -->
+    <path d="M46 98 Q70 112 94 98 L93 105 Q70 119 47 105 Z" fill="url(#ykHarness)" stroke="#0f172a" stroke-width="1.5"/>
+    <circle cx="70" cy="106" r="8.5" fill="#334155" stroke="#a7f3d0" stroke-width="1.8"/>
+    <circle class="yk-core" cx="70" cy="106" r="5.2" fill="url(#ykCoreGlow)"/>
+
+    <!-- Head -->
+    <ellipse cx="70" cy="69" rx="34" ry="27" fill="url(#ykFur)" stroke="#166534" stroke-width="2.2"/>
+    <!-- Cheek Fur Tufts -->
+    <path d="M36 69 L29 73 L38 77" fill="#ecfdf5" stroke="#166534" stroke-width="1.8" stroke-linejoin="round"/>
+    <path d="M104 69 L111 73 L102 77" fill="#ecfdf5" stroke="#166534" stroke-width="1.8" stroke-linejoin="round"/>
+    <!-- Soft Leaf Brow Accent -->
+    <ellipse cx="54" cy="58" rx="4.2" ry="2.2" fill="#86efac" transform="rotate(-14 54 58)"/>
+    <ellipse cx="86" cy="58" rx="4.2" ry="2.2" fill="#86efac" transform="rotate(14 86 58)"/>
+
+    <!-- Tech Goggles Strap & Dual Lenses -->
+    <path d="M39 58 Q70 48 101 58" stroke="url(#ykHarness)" stroke-width="6.5" stroke-linecap="round"/>
+    <g transform="translate(52, 47) rotate(-14)">
+      <circle cx="0" cy="0" r="11" fill="url(#ykHarness)" stroke="#94a3b8" stroke-width="1.6"/>
+      <circle cx="0" cy="0" r="7.5" fill="url(#ykGoggleLens)"/>
+      <path d="M-3.5 -3 Q0 -5 3.5 -2" stroke="#ecfeff" stroke-width="1.8" stroke-linecap="round" opacity="0.85"/>
+    </g>
+    <g transform="translate(88, 47) rotate(14)">
+      <circle cx="0" cy="0" r="11" fill="url(#ykHarness)" stroke="#94a3b8" stroke-width="1.6"/>
+      <circle cx="0" cy="0" r="7.5" fill="url(#ykGoggleLens)"/>
+      <path d="M-3.5 -3 Q0 -5 3.5 -2" stroke="#ecfeff" stroke-width="1.8" stroke-linecap="round" opacity="0.85"/>
+    </g>
+
+    <!-- Expressive Big Eyes -->
+    <ellipse cx="54" cy="71" rx="8.8" ry="10.2" fill="url(#ykEye)" stroke="#052e16" stroke-width="1.6"/>
+    <circle cx="51.2" cy="67" r="3.4" fill="#ffffff"/>
+    <circle cx="57" cy="74.5" r="1.6" fill="#d9f99d"/>
+
+    <ellipse cx="86" cy="71" rx="8.8" ry="10.2" fill="url(#ykEye)" stroke="#052e16" stroke-width="1.6"/>
+    <circle cx="83.2" cy="67" r="3.4" fill="#ffffff"/>
+    <circle cx="89" cy="74.5" r="1.6" fill="#d9f99d"/>
+
+    <!-- Blinking Eyelids -->
+    <g class="yk-eyelid">
+      <ellipse cx="54" cy="71" rx="9.5" ry="11" fill="#ecfdf5"/>
+      <ellipse cx="86" cy="71" rx="9.5" ry="11" fill="#ecfdf5"/>
+      <path d="M46 72 Q54 76 62 72" stroke="#166534" stroke-width="2" stroke-linecap="round"/>
+      <path d="M78 72 Q86 76 94 72" stroke="#166534" stroke-width="2" stroke-linecap="round"/>
+    </g>
+
+    <!-- Blush Cheeks -->
+    <ellipse cx="45" cy="80" rx="4.2" ry="2.2" fill="#86efac" opacity="0.8"/>
+    <ellipse cx="95" cy="80" rx="4.2" ry="2.2" fill="#86efac" opacity="0.8"/>
+
+    <!-- Cute Nose & Smile -->
+    <path d="M68 78 Q70 76.5 72 78 L70 80.5 Z" fill="#14532d"/>
+    <path d="M63 82.5 Q67 86.5 70 82.5 Q73 86.5 77 82.5" stroke="#14532d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

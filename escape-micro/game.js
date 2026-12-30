@@ -1,22 +1,21 @@
 /**
- * 微觀特攻隊：細胞世界大暴走 (Microverse Escape) - 優化版 V1.0
- * 國中生物密室逃脫系列
+ * 微觀特攻隊：細胞世界大暴走 (Microverse Escape) — 高質感動態升級版 (micro1)
+ * 保留 100% 原有契約：三關 6 / 5 / 5 共 16 個探索節點精準座標、manifest.json 連線選單、
+ * escape-adapter.js 共用題庫適配、全場/分關/不限時倒數、教師預覽與 score-submit-modal.js 沙盒隔離。
  */
 
 'use strict';
 
 const $ = id => document.getElementById(id);
 
-// 1. 抽離外部靜態素材 (大幅縮減體積，避免 iPad 記憶體閃退)
 const BG = [
-  'assets/scene0.webp',
-  'assets/scene1.webp',
-  'assets/scene2.webp',
-  'assets/scene3.webp'
+  'assets/scene0.webp?v=micro1',
+  'assets/scene1.webp?v=micro1',
+  'assets/scene2.webp?v=micro1',
+  'assets/scene3.webp?v=micro1'
 ];
-const YEKO = 'assets/yeko.webp';
 
-// 2. 原生關卡與 16 道微觀生物精選試題 (6 / 5 / 5)
+// 原生關卡與 16 道微觀生物精選試題 (6 / 5 / 5，座標 100% 保留不變)
 const DEFAULT_LEVELS = [
   {
     name: "細胞城市交通大亂",
@@ -54,30 +53,36 @@ const DEFAULT_LEVELS = [
       ["核心控制台", 49, 53, "一般植物與動物細胞中，含有主要遺傳物質且與控制生命活動有關的是？", ["細胞核", "細胞壁", "液胞", "細胞膜"], 0, "細胞核是細胞的重要控制中心。"],
       ["能量環", 28, 30, "細胞要維持生命活動，通常需要持續取得什麼？", ["只有光線", "能量", "只有泥土", "只有氧氣"], 1, "生命活動需要能量。"],
       ["修復臂", 72, 33, "成熟植物細胞通常比動物細胞多哪一構造？", ["細胞膜", "細胞質", "細胞壁", "細胞核"], 2, "植物細胞通常具有細胞壁。"],
-      ["中央檔案", 26, 72, "下列哪一種構造可見於一般植物細胞，但一般動物細胞沒有？", ["粒線體", "葉綠體", "細胞膜", "細胞核"], 1, "葉綠體常見於能進行光合作用的綠色植物細胞，並非所有植物細胞都有葉綠體。"],
+      ["中央檔案", 26, 72, "下列哪一種構造可見於一般植物細胞，但一般動物細胞沒有？", ["粒線體", "葉綠體", "細胞膜", "細胞核"], 1, "葉綠體常見於能進行光合作用的綠色植物細胞。"],
       ["最後開關", 79, 73, "要讓受損的細胞系統恢復，首先應做哪件事？", ["忽略異常", "觀察並找出問題原因", "隨意啟動全部裝置", "將所有構造當作相同"], 1, "先觀察、蒐集證據，再判斷與處理問題。"]
     ]
   }
 ];
 
-// 深拷貝關卡模板
 let levels = JSON.parse(JSON.stringify(DEFAULT_LEVELS));
 
-// 葉可台詞
 const dialogue = [
-  ['哇！細胞城市比我想像的還塞！', '這條運輸線到底誰設計的啦？', '太棒了！交通節點修復完畢，接下來是防衛基地！'],
-  ['防衛系統真的有點緊張……', '先看清楚，再做判斷！', '防衛解除！警報解除了，我的耳朵終於能放鬆了。'],
-  ['生命核心好亮！我快看不清楚了！', '最後幾個故障點，拜託你啦！', '成功重啟！這一次真的不是我的功勞……大概！']
+  ['哇！細胞城市比我想像的還塞！點我會噴出 O₂ 氧氣泡泡喔！', '粒線體發電、葉綠體行光合作用，別搞混啦！', '太棒了！交通節點修復完畢，準備開啟細胞膜通道！'],
+  ['防衛基地有點緊張……小心病毒觸手會拍擊防護罩！', '先用低倍率找目標，再轉高倍率觀察更清楚！', '防衛解除！警報終於安靜，可以進入生命核心了！'],
+  ['生命核心與兩側粒線體正在瘋狂放電！', '最後幾個故障點，拜託微觀特攻隊隊長啦！', '成功重啟！這一次真的不是我的功勞……大概！']
 ];
 
-// 突發事件廣播彩蛋（不中斷學生作答）
+const YEKO_QUIPS = [
+  '「啵啵 O₂！粒線體是發電廠，負責呼吸作用釋放能量！」',
+  '「葉綠體是太陽能板，但植物根部細胞通常沒有葉綠體喔！」',
+  '「細胞膜像大樓警衛，選擇性控制物質進出細胞！」',
+  '「口訣記起來：顯微鏡先低倍再高倍，高倍視野會變小！」',
+  '「植物細胞比動物細胞通常多了細胞壁、葉綠體與大液胞！」',
+  '「細胞核藏著遺傳物質，是整座細胞城市的總指揮中心！」'
+];
+
 const beats = [
   ['🚦 運輸危機突然升級！', '交通號誌變成紫色，快遞車全面停擺。葉可：「加油！還有其他故障節點要修！」'],
   ['🛡️ 系統正在重新掃描！', '防衛基地全區警報作響。葉可：「連我都被判定成可疑目標，檢查一定要更仔細！」'],
   ['⚡ 核心開始恢復光芒！', '中央控制台發出微弱光芒。葉可：「前面觀察沒有白費！再修復剩下節點就能回家！」']
 ];
 
-// 3. 遊戲執行狀態
+// 遊戲執行狀態
 let stage = -1;
 let solved = [new Set(), new Set(), new Set()];
 let rewards = [];
@@ -87,14 +92,43 @@ let ticking = false;
 let teacherPreview = false;
 let modalOpen = false;
 let wrongAttempts = {};
-let previewTimerWasRunning = false;
+let wrongTotal = 0;
+let combo = 0;
 let beatFired = [false, false, false];
 let startTime = 0;
-let totalElapsedSec = 0;
+let muted = false;
+let dialogIdx = 0;
+let ritualCleanup = null;
+let comboTimer = null;
+let yekoBubbleTimer = null;
 
-// 4. URL 參數與學生模式隔離
+// 60fps 特效與音效實例
+let fx = null;
+let sfx = null;
+
+function initFX() {
+  if (!fx && typeof window.MicroverseFX === 'function' && $('fxCanvas')) {
+    fx = new window.MicroverseFX($('fxCanvas'));
+  }
+  if (!sfx && typeof window.MicroverseAudio === 'function') {
+    sfx = new window.MicroverseAudio();
+    sfx.setMuted(muted);
+  }
+}
+
+function startFXLoop() {
+  initFX();
+  fx?.startLoop();
+}
+
+function stopFXLoop() {
+  fx?.stopLoop();
+}
+
+// URL 參數與學生模式隔離
 const PARAMS = new URLSearchParams(location.search);
 const studentMode = PARAMS.get('student') === '1' || window.__ESCAPE_STUDENT_EXPORT__ === true;
+const isTeacherPreviewParam = PARAMS.get('preview') === 'teacher' && PARAMS.get('student') !== '1';
 
 if (studentMode) {
   document.body.classList.add('is-student-mode');
@@ -104,7 +138,7 @@ if (studentMode) {
   });
 }
 
-// 5. 計時器與模式變數
+// 計時器變數
 const clampMinutes = (v, fallback, max = 120) => {
   const n = Number(v);
   return Number.isFinite(n) && n >= 1 && n <= max ? Math.round(n) : fallback;
@@ -112,7 +146,7 @@ const clampMinutes = (v, fallback, max = 120) => {
 
 let timeMode = PARAMS.get('clock') === 'stage' || PARAMS.get('mode') === 'stage' ? 'stage' : 'total';
 let totalMinutes = clampMinutes(PARAMS.get('total') || PARAMS.get('timer'), 10);
-let stageMinutes = [4, 3, 3]; // 預設 4 / 3 / 3 分鐘，合計剛好 10 分鐘
+let stageMinutes = [4, 3, 3];
 if (PARAMS.has('times')) {
   const parts = PARAMS.get('times').split(',').map(Number);
   if (parts.length === 3 && parts.every(v => Number.isInteger(v) && v >= 1 && v <= 60)) {
@@ -124,7 +158,6 @@ let deadline = 0;
 let sessionStarted = false;
 let sessionEnded = false;
 
-// 格式化時間
 function fmt(s) {
   return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
 }
@@ -132,15 +165,12 @@ function fmt(s) {
 function updateClock() {
   if (timerOff) {
     $('timer').textContent = '⏱ 不限時';
+    $('timer').classList.remove('urgent');
     return;
   }
   if (!teacherPreview) {
     $('timer').textContent = '⏱ ' + fmt(Math.max(0, remaining));
-    if (remaining <= 60 && remaining > 0) {
-      $('timer').style.color = '#ff978c';
-    } else {
-      $('timer').style.color = '';
-    }
+    $('timer').classList.toggle('urgent', remaining <= 60 && remaining > 0);
   }
 }
 
@@ -163,7 +193,6 @@ function beginClock(reset = false) {
   updateClock();
 }
 
-// 老師加時功能（延長分鐘數）
 function addMinutes(mins = 3) {
   if (timerOff || sessionEnded) return;
   const addedSec = mins * 60;
@@ -175,34 +204,57 @@ function addMinutes(mins = 3) {
   speak(`太好了！老師授權延長 ${mins} 分鐘，我們繼續加油！`);
 }
 
-// 倒數結束觸發超時
 function finishTime() {
   if (sessionEnded || timerOff) return;
   ticking = false;
   remaining = 0;
   updateClock();
-  
-  const earnedBadges = rewards.length
-    ? rewards.map(x => '🏅 ' + x).join('　')
-    : '已完成的節點紀錄已保留';
+  const earnedBadges = rewards.length ? rewards.map(x => '🏅 ' + x).join('　') : '已完成的節點紀錄已保留';
   $('timeoutBadgesArea').textContent = earnedBadges;
   $('timeoutOverlay').classList.remove('hidden');
 }
 
-// 嚮導說話反饋
 function speak(s) {
   const speech = $('speech');
   if (speech) speech.textContent = s;
-  const img = $('yeko');
-  if (img) {
-    img.classList.remove('react');
-    void img.offsetWidth;
-    img.classList.add('react');
-    setTimeout(() => img.classList.remove('react'), 400);
+  const btn = $('yekoBtn');
+  if (btn) {
+    btn.classList.remove('bounce');
+    void btn.offsetWidth;
+    btn.classList.add('bounce');
   }
 }
 
-// 切換背景圖
+function showYekoBubble(text) {
+  const b = $('yekoBubble');
+  if (!b) return;
+  b.textContent = text;
+  b.classList.remove('hidden');
+  clearTimeout(yekoBubbleTimer);
+  yekoBubbleTimer = setTimeout(() => b.classList.add('hidden'), 4200);
+}
+
+function triggerYekoInteract() {
+  sfx?.playOxygenPop();
+  fx?.triggerOxygenBubbles(6.2, 82);
+  const actor = $('stageYekoActor');
+  if (actor) {
+    actor.classList.remove('hop');
+    void actor.offsetWidth;
+    actor.classList.add('hop');
+    setTimeout(() => actor.classList.remove('hop'), 540);
+  }
+  const btn = $('yekoBtn');
+  if (btn) {
+    btn.classList.remove('bounce');
+    void btn.offsetWidth;
+    btn.classList.add('bounce');
+  }
+  const quip = YEKO_QUIPS[Math.floor(Math.random() * YEKO_QUIPS.length)];
+  showYekoBubble(quip);
+  speak(quip.replace(/[「」]/g, ''));
+}
+
 function setBg(n) {
   const bg = $('bg');
   if (!bg) return;
@@ -210,7 +262,6 @@ function setBg(n) {
   bg.style.backgroundImage = `url("${url}")`;
 }
 
-// 觸發突發事件廣播橫幅
 function showStoryBeat(k) {
   if (beatFired[k] || !beats[k]) return;
   beatFired[k] = true;
@@ -222,79 +273,152 @@ function showStoryBeat(k) {
     banner.classList.remove('hidden');
     banner.style.animation = 'none';
     void banner.offsetWidth;
-    banner.style.animation = 'bannerPop 4s cubic-bezier(0.16, 1, 0.3, 1) forwards';
-    setTimeout(() => {
-      banner.classList.add('hidden');
-    }, 4000);
+    banner.style.animation = 'bannerPop 4.2s cubic-bezier(0.16, 1, 0.3, 1) forwards';
+    setTimeout(() => banner.classList.add('hidden'), 4200);
   }
   speak(desc);
+}
+
+/* ==================== 雙開細胞膜通道閘門轉場 ==================== */
+function playMembraneGateTransition(channelIdx, onMid, onDone) {
+  const doors = $('membraneDoors');
+  if (!doors) {
+    if (onMid) onMid();
+    if (onDone) onDone();
+    return;
+  }
+  const labels = ['CHANNEL 01', 'CHANNEL 02', 'CHANNEL 03'];
+  if ($('mdChannelNum')) $('mdChannelNum').textContent = labels[Math.min(2, channelIdx)];
+  if ($('mdChannelStatus')) $('mdChannelStatus').textContent = 'UNLOCKING...';
+  doors.classList.add('active', 'closed');
+  doors.classList.remove('unlocked');
+  sfx?.playGateOpen();
+
+  setTimeout(() => {
+    if ($('mdChannelStatus')) $('mdChannelStatus').textContent = 'OPEN';
+    doors.classList.add('unlocked');
+    if (onMid) onMid();
+  }, 520);
+  setTimeout(() => {
+    doors.classList.remove('closed');
+    if (onDone) onDone();
+  }, 980);
+  setTimeout(() => {
+    doors.classList.remove('active', 'unlocked');
+  }, 1720);
+}
+
+function syncChannelChips() {
+  levels.forEach((lv, idx) => {
+    const chip = $(`channelChip${idx}`);
+    if (!chip) return;
+    const cleared = solved[idx].size === lv.items.length;
+    chip.classList.toggle('cleared', cleared);
+    chip.classList.toggle('active', idx === stage && !cleared);
+  });
+}
+
+function getTotalSolved() {
+  return solved.reduce((acc, s) => acc + s.size, 0);
 }
 
 // 切換關卡
 function changeStage(n, preview = false) {
   if (sessionEnded && !preview && n >= 0) return;
   closeModal();
+  closeQuestion();
+  clearRitual();
+  $('channelRitualOverlay')?.classList.add('hidden');
+
   stage = n;
   teacherPreview = preview;
   wrongAttempts = {};
-  solved = preview ? [new Set(), new Set(), new Set()] : solved;
+  dialogIdx = 0;
   $('spots').innerHTML = '';
   $('home').classList.toggle('hidden', n !== -1);
-  $('progress').classList.toggle('hidden', n === -1 || n === 3);
   $('hint').classList.toggle('hidden', n < 0 || n > 2);
   $('teacher').classList.add('hidden');
-  
-  if ($('stageHint')) {
-    $('stageHint').textContent = preview
-      ? '教師跳關預覽｜免作答、不計時、不累計獎章'
-      : '先觀察微觀環境；線索會短暫閃爍，也可按「💡 線索」';
-  }
-  $('status').textContent = n === -1 ? '細胞世界大暴走' : n === 3 ? '完整通關' : `第 ${n + 1} 關`;
-  setBg(n === -1 ? 0 : n === 3 ? 3 : n + 1);
-  ticking = false;
+  $('scene').classList.toggle('teacherInspect', Boolean(preview));
 
-  if (n < 0) {
+  if (n === -1) {
+    $('stageTitle').textContent = '微觀特攻隊';
+    $('status').textContent = '細胞世界大暴走';
+    $('stageDescription').textContent = '準備啟動微觀縮放裝置，修復細胞世界三重危機！';
+    setBg(0);
+    ticking = false;
     remaining = (timeMode === 'total' ? totalMinutes : stageMinutes[0]) * 60;
     updateClock();
-    speak('準備好了嗎？微觀城市的命運就交給你了！');
+    syncChannelChips();
+    stopFXLoop();
     return;
   }
+
   if (n === 3) {
+    $('status').textContent = '完整通關';
+    setBg(3);
     showEnding();
     return;
   }
+
+  $('status').textContent = `第 ${n + 1} 關`;
+  setBg(n + 1);
+  startFXLoop();
+  fx?.setStage(n);
+
   if (preview) {
     $('timer').textContent = '⏱ 預覽模式';
+    $('timer').classList.remove('urgent');
+    ticking = false;
   } else {
     beginClock();
   }
+
   $('stageTitle').textContent = `第 ${n + 1} 關｜${levels[n].name}`;
   $('stageDescription').textContent = levels[n].desc;
   renderSpots();
+  syncChannelChips();
   speak(dialogue[n][0]);
 }
 
-// 渲染場景熱點
+// 渲染熱點與細胞膜通道鎖芯羅盤
 function renderSpots() {
+  if (stage < 0 || stage > 2) return;
   const lev = levels[stage];
   const spots = $('spots');
   spots.innerHTML = '';
+  const solvedNodes = [];
+
   lev.items.forEach((q, i) => {
     const isSolved = solved[stage].has(i);
+    if (isSolved) solvedNodes.push([q[1], q[2]]);
     const b = document.createElement('button');
+    b.type = 'button';
     b.className = 'hotspot' + (isSolved ? ' solved' : '');
     b.style.setProperty('--spot-index', i);
     b.style.left = q[1] + '%';
     b.style.top = q[2] + '%';
     b.innerHTML = `${isSolved ? '✓' : '✦'}<span class="tip">${q[0]}</span>`;
-    b.title = isSolved ? '已修復：' + q[0] : '探索線索：' + q[0];
+    b.title = (isSolved ? '已修復：' : '探索線索：') + q[0];
     b.setAttribute('aria-label', (isSolved ? '已修復：' : '探索線索：') + q[0]);
-    b.addEventListener('click', () => openQuestion(i));
+    b.addEventListener('click', (e) => {
+      e.stopPropagation();
+      openQuestion(i);
+    });
     spots.appendChild(b);
   });
-  $('count').textContent = `🔎 已修復 ${solved[stage].size} / ${lev.items.length} 個節點`;
-  $('progressFill').style.width = (100 * solved[stage].size / lev.items.length) + '%';
+
+  const totalSolved = getTotalSolved();
+  $('totalProgress').textContent = `${totalSolved} / 16`;
+  if ($('hubCountText')) $('hubCountText').textContent = `${solved[stage].size}/${lev.items.length}`;
+  if ($('hubGems')) {
+    $('hubGems').innerHTML = lev.items.map((_, i) => `<span class="hubGem ${solved[stage].has(i) ? 'lit' : ''}"></span>`).join('');
+  }
+  if ($('stageDots')) {
+    $('stageDots').innerHTML = lev.items.map((_, i) => `<span class="dot ${solved[stage].has(i) ? 'on' : ''}"></span>`).join('');
+  }
   $('badges').textContent = '🏅 ' + (rewards.length ? rewards.join('・') : '尚未取得徽章');
+  syncChannelChips();
+  fx?.setSolvedNodes(solvedNodes);
 }
 
 // 彈窗管理
@@ -306,71 +430,164 @@ function showModal(html) {
 function closeModal() {
   $('overlay').classList.add('hidden');
   modalOpen = false;
+}
+function closeQuestion() {
+  $('questionOverlay')?.classList.add('hidden');
   active = -1;
 }
 
-// 開啟題目
+// 開啟清透冰川白科技風題目彈窗
 function openQuestion(i) {
   if (sessionEnded || stage < 0 || stage > 2) return;
   active = i;
   const q = levels[stage].items[i];
-  if (solved[stage].has(i)) {
-    showModal(`<h2>✅ ${q[0]}已修復</h2><p>${q[6]}</p><button class="btn primary" id="ok">返回場景</button>`);
-    $('ok').onclick = closeModal;
-    return;
-  }
-  const html = `
-    <div class="subtitleline">探索節點 ${i + 1} / ${levels[stage].items.length}</div>
-    <h2>🔎 ${q[0]}</h2>
-    <p style="font-size:1.15rem;font-weight:700;line-height:1.6">${q[3]}</p>
-    <div id="choices">` +
-      q[4].map((c, k) => `<button class="choice" data-option="${k}"><b>${'ABCD'[k]}</b>　${c}</button>`).join('') +
-    `</div>
-    <div id="feedback"></div>
-    <button class="btn" id="back">暫時返回探索</button>
-  `;
-  showModal(html);
-  $('back').onclick = closeModal;
-  document.querySelectorAll('[data-option]').forEach(b => {
-    b.onclick = () => answer(i, Number(b.dataset.option));
+  const isSolved = solved[stage].has(i);
+  sfx?.playOpen();
+
+  $('qNodeTitle').textContent = (isSolved ? '✅ ' : '🔬 ') + q[0];
+  $('qCountMeta').textContent = `探索節點 ${i + 1} / ${levels[stage].items.length} · ${levels[stage].name}`;
+  $('qDiffBadge').textContent = teacherPreview ? '教師預覽' : (isSolved ? '已修復' : '微觀檢測');
+  $('qText').textContent = q[3];
+
+  const choicesEl = $('choices');
+  choicesEl.innerHTML = '';
+  q[4].forEach((c, k) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'choice';
+    b.dataset.option = String(k);
+    b.innerHTML = `<b>${'ABCD'[k]}</b><span>${c}</span>`;
+    if (teacherPreview || isSolved) {
+      b.disabled = true;
+      if (k === q[5]) b.classList.add('correct');
+    } else {
+      b.addEventListener('click', () => answer(i, k));
+    }
+    choicesEl.appendChild(b);
   });
+
+  const fb = $('feedback');
+  const backBtn = $('back');
+  backBtn.classList.remove('primary');
+
+  if (teacherPreview) {
+    fb.classList.remove('hidden', 'is-wrong');
+    fb.textContent = '【教師預覽解析】' + q[6];
+    backBtn.textContent = '返回場景';
+    backBtn.onclick = closeQuestion;
+  } else if (isSolved) {
+    fb.classList.remove('hidden', 'is-wrong');
+    fb.textContent = '✅ 已修復！' + q[6];
+    backBtn.textContent = '返回場景';
+    backBtn.onclick = closeQuestion;
+  } else {
+    fb.classList.add('hidden');
+    fb.textContent = '';
+    backBtn.textContent = '暫時返回探索';
+    backBtn.onclick = closeQuestion;
+  }
+
+  $('questionOverlay').classList.remove('hidden');
 }
 
-// 作答邏輯
+// 作答邏輯（含病毒觸手拍擊防護罩裂痕 & 能量晶片飛射鎖芯）
 function answer(i, ans) {
   const q = levels[stage].items[i];
   const key = stage + '-' + i;
   if (solved[stage].has(i)) return;
 
+  const fb = $('feedback');
+
   if (ans !== q[5]) {
     wrongAttempts[key] = (wrongAttempts[key] || 0) + 1;
-    const b = document.querySelector(`[data-option="${ans}"]`);
+    wrongTotal += 1;
+    combo = 0;
+    fx?.setCombo(0);
+    fx?.triggerVirusTentacleSlam();
+    sfx?.playVirusSlam();
+
+    const sc = $('scene');
+    if (sc) {
+      sc.classList.remove('shield-shake');
+      void sc.offsetWidth;
+      sc.classList.add('shield-shake');
+    }
+    const actor = $('stageYekoActor');
+    if (actor) {
+      actor.classList.remove('startled');
+      void actor.offsetWidth;
+      actor.classList.add('startled');
+      setTimeout(() => actor.classList.remove('startled'), 480);
+    }
+
+    const b = $('choices').querySelector(`[data-option="${ans}"]`);
     if (b) {
       b.classList.add('wrong');
       b.disabled = true;
     }
     const clue = wrongAttempts[key] >= 2
-      ? '｜提示：' + q[6].replace(/。$/, '') + '。'
+      ? '｜關鍵提示：' + q[6].replace(/。$/, '') + '。'
       : '｜先排除不符合特徵的選項，再試一次。';
-    $('feedback').textContent = '葉可：這次沒成功，但沒關係！' + clue;
-    speak(wrongAttempts[key] >= 2 ? '我們換個角度，看看題目的關鍵詞！' : '再觀察一次，我陪你找！');
+    fb.classList.remove('hidden');
+    fb.classList.add('is-wrong');
+    fb.textContent = '⚠️ 病毒觸手拍擊防護罩！葉可：別灰心，再試一次' + clue;
+    speak(wrongAttempts[key] >= 2 ? '我們換個角度，看看題目的關鍵詞！' : '哇！防護罩出現裂痕了，快再觀察一次！');
+    showYekoBubble('哇！病毒觸手來了！答對就能修復防護罩裂痕！');
     return;
   }
 
   // 答對
   solved[stage].add(i);
-  document.querySelectorAll('[data-option]').forEach(b => {
+  combo += 1;
+  fx?.setCombo(combo);
+  if (combo >= 2) sfx?.playCombo(combo);
+  else sfx?.playCorrect(solved[stage].size);
+
+  $('choices').querySelectorAll('[data-option]').forEach(b => {
     b.disabled = true;
     if (Number(b.dataset.option) === ans) b.classList.add('correct');
   });
-  $('feedback').textContent = '✅ 修復成功！' + q[6];
-  $('back').textContent = '繼續探索 →';
-  $('back').classList.add('primary');
-  $('back').onclick = () => {
-    closeModal();
+
+  fb.classList.remove('hidden', 'is-wrong');
+  fb.textContent = '✅ 修復成功！' + q[6];
+  const backBtn = $('back');
+  backBtn.textContent = '繼續探索 →';
+  backBtn.classList.add('primary');
+  backBtn.onclick = () => {
+    closeQuestion();
     renderSpots();
+    fx?.healShieldCracks();
+    fx?.triggerChipFlight(q[1], q[2], combo, () => {
+      sfx?.playChipLock();
+      const hub = $('membraneHubAnchor');
+      if (hub) {
+        hub.classList.remove('pulse');
+        void hub.offsetWidth;
+        hub.classList.add('pulse');
+      }
+    });
+
+    const actor = $('stageYekoActor');
+    if (actor) {
+      actor.classList.remove('hop');
+      void actor.offsetWidth;
+      actor.classList.add('hop');
+      setTimeout(() => actor.classList.remove('hop'), 540);
+    }
+
+    if (combo >= 2) {
+      const cb = $('comboBanner');
+      if (cb) {
+        cb.textContent = `⚡ ${combo} 連擊共振！ATP 能量倍增 ×${combo}`;
+        cb.classList.remove('hidden');
+        clearTimeout(comboTimer);
+        comboTimer = setTimeout(() => cb.classList.add('hidden'), 2200);
+      }
+      showYekoBubble(`太神啦！${combo} 連擊，能量晶片飛進細胞膜通道囉！`);
+    }
+
     if (solved[stage].size === levels[stage].items.length) {
-      levelComplete();
+      setTimeout(() => levelComplete(), 720);
     } else if (solved[stage].size === Math.ceil(levels[stage].items.length / 2)) {
       showStoryBeat(stage);
     } else {
@@ -379,7 +596,14 @@ function answer(i, ans) {
   };
 }
 
-// 關卡獎狀 HTML
+/* ==================== 過關「細胞膜通道親手解鎖小儀式」 ==================== */
+function clearRitual() {
+  if (typeof ritualCleanup === 'function') {
+    ritualCleanup();
+    ritualCleanup = null;
+  }
+}
+
 function certificateHtml(k, preview = false) {
   const l = levels[k];
   return `
@@ -388,99 +612,222 @@ function certificateHtml(k, preview = false) {
       <div class="cert-title">微觀世界通關獎狀</div>
       <div class="cert-level">第 ${k + 1} 關｜${l.name}</div>
       <div class="cert-name">${l.reward}</div>
-      <p style="font-size:1.05rem;line-height:1.6">成功破解生物謎題，完成本關細胞修復任務！</p>
       <div class="cert-foot">${preview ? '教師預覽樣張｜不代表學生實際通關' : '微觀特攻隊 · 任務完成認證'}</div>
     </div>
   `;
 }
 
-function previewCertificate(k) {
-  previewTimerWasRunning = ticking;
-  ticking = false;
-  showModal(certificateHtml(k, true) + `
-    <div style="margin-top:14px;text-align:center">
-      <button class="btn primary" id="certClose">返回教師預覽</button>
-    </div>
-  `);
-  $('certClose').onclick = () => {
-    closeModal();
-    ticking = previewTimerWasRunning;
-    $('teacher').classList.remove('hidden');
-  };
+function buildChannelRitual(idx, isPreview, onUnlocked) {
+  clearRitual();
+  const box = $('ritualBox');
+  const promptEl = $('ritualPrompt');
+  const stageEl = $('ritualStage');
+  const certWrap = $('ritualCertWrap');
+  const contBtn = $('ritualContinueBtn');
+  stageEl.innerHTML = '';
+
+  if (isPreview) {
+    box.classList.add('hidden');
+    certWrap.innerHTML = certificateHtml(idx, true);
+    certWrap.classList.remove('hidden');
+    contBtn.classList.add('hidden');
+    $('ritualTeacherClose').classList.remove('hidden');
+    return;
+  }
+
+  box.classList.remove('hidden');
+  certWrap.classList.add('hidden');
+  contBtn.classList.remove('hidden');
+  contBtn.disabled = true;
+  $('ritualTeacherClose').classList.add('hidden');
+
+  if (idx === 0) {
+    // 儀式 I：載體蛋白閘門拉桿
+    promptEl.textContent = '通道儀式 I：點擊「載體蛋白閘門拉桿」，讓阻塞物資恢復通透！';
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'leverGateBtn';
+    btn.innerHTML = '<span class="leverKnob">⇄</span><span class="leverText">點擊拉開</span>';
+    let done = false;
+    btn.addEventListener('click', () => {
+      if (done) return;
+      done = true;
+      btn.classList.add('open');
+      btn.querySelector('.leverText').textContent = '通道已開';
+      promptEl.textContent = '✨ 載體蛋白開啟成功！雙開細胞膜閘門即將解鎖！';
+      sfx?.playChannelUnlock();
+      onUnlocked();
+    });
+    stageEl.appendChild(btn);
+  } else if (idx === 1) {
+    // 儀式 II：醣蛋白受體辨識轉盤
+    promptEl.textContent = '通道儀式 II：點擊兩個受體轉盤，讓黃色缺口朝上對齊綠色箭頭！';
+    const row = document.createElement('div');
+    row.className = 'receptorRow';
+    const angles = [[90, 180, 270][Math.floor(Math.random() * 3)], [90, 180, 270][Math.floor(Math.random() * 3)]];
+    let done = false;
+    angles.forEach((deg, k) => {
+      const unit = document.createElement('div');
+      unit.className = 'receptorUnit';
+      const ptr = document.createElement('div');
+      ptr.className = 'receptorPtr';
+      ptr.textContent = '▼';
+      const wheel = document.createElement('button');
+      wheel.type = 'button';
+      wheel.className = 'receptorWheel';
+      wheel.style.transform = `rotate(${deg}deg)`;
+      wheel.setAttribute('aria-label', `旋轉受體轉盤 ${k + 1}`);
+      wheel.addEventListener('click', () => {
+        if (done) return;
+        angles[k] += 90;
+        wheel.style.transform = `rotate(${angles[k]}deg)`;
+        const ok = angles[k] % 360 === 0;
+        wheel.classList.toggle('aligned', ok);
+        sfx?.tone(ok ? 880 : 440, 0.09, 'triangle', 0.08);
+        if (angles.every(a => a % 360 === 0)) {
+          done = true;
+          promptEl.textContent = '✨ 醣蛋白辨識通過！防衛細胞膜通道即將開啟！';
+          sfx?.playChannelUnlock();
+          onUnlocked();
+        }
+      });
+      unit.append(ptr, wheel);
+      row.appendChild(unit);
+    });
+    stageEl.appendChild(row);
+  } else {
+    // 儀式 III：ATP 能量幫浦長按充能
+    promptEl.textContent = '通道儀式 III：長按「ATP 能量幫浦」注入生物電能至 100%！';
+    const wrap = document.createElement('div');
+    wrap.style.cssText = 'display:flex;flex-direction:column;align-items:center;gap:8px;';
+    wrap.innerHTML = `
+      <button type="button" class="atpHoldBtn" id="atpHoldBtn" aria-label="長按 ATP 能量幫浦">
+        <svg class="atpRingSvg" viewBox="0 0 132 132">
+          <circle class="atpRingBg" cx="66" cy="66" r="60"></circle>
+          <circle class="atpRingFill" id="atpRingFill" cx="66" cy="66" r="60"></circle>
+        </svg>
+        <span class="atpCoreIcon">⚡</span>
+      </button>
+      <div class="atpPct" id="atpPct">按住充能：0%</div>
+    `;
+    stageEl.appendChild(wrap);
+    const pad = wrap.querySelector('#atpHoldBtn');
+    const fill = wrap.querySelector('#atpRingFill');
+    const pct = wrap.querySelector('#atpPct');
+    const C = 377;
+    const dur = 1100;
+    let holding = false, done = false, t0 = 0, raf = 0;
+
+    const tickHold = (now) => {
+      if (!holding || done) return;
+      const p = Math.min(1, (now - t0) / dur);
+      fill.style.strokeDashoffset = String(C * (1 - p));
+      pct.textContent = `注入 ATP 電能：${Math.round(p * 100)}%`;
+      if (p >= 1) {
+        done = true; holding = false;
+        pct.textContent = '✨ 生命核心通道完全啟動！100%';
+        promptEl.textContent = '🎉 恭喜你解鎖三道細胞膜通道！';
+        sfx?.playChannelUnlock();
+        onUnlocked();
+        return;
+      }
+      raf = requestAnimationFrame(tickHold);
+    };
+    const startHold = (e) => {
+      if (e?.cancelable) e.preventDefault();
+      if (done || holding) return;
+      holding = true;
+      t0 = performance.now();
+      sfx?.tone(330, 0.35, 'sine', 0.08, 0, 720);
+      raf = requestAnimationFrame(tickHold);
+    };
+    const stopHold = () => {
+      if (done) return;
+      holding = false;
+      cancelAnimationFrame(raf);
+      fill.style.strokeDashoffset = String(C);
+      pct.textContent = '按住充能：0%';
+    };
+    pad.addEventListener('pointerdown', startHold);
+    pad.addEventListener('pointerup', stopHold);
+    pad.addEventListener('pointerleave', stopHold);
+    pad.addEventListener('pointercancel', stopHold);
+    ritualCleanup = () => cancelAnimationFrame(raf);
+  }
 }
 
-// 關卡通關
 function levelComplete() {
   if (sessionEnded) return;
   if (timeMode === 'stage') ticking = false;
   const name = levels[stage].reward;
   if (!teacherPreview && !rewards.includes(name)) rewards.push(name);
-  const next = stage + 1;
-  showModal(certificateHtml(stage, teacherPreview) + `
-    <p style="margin-top:12px">葉可：${dialogue[stage][2]}</p>
-    <div style="text-align:center;margin-top:16px">
-      <button id="nextBtn" class="btn primary" style="font-size:1.15rem;padding:12px 28px">
-        ${stage === 2 ? '🏆 查看最終通關成就' : '▶ 前往下一關挑戰'}
-      </button>
-    </div>
-  `);
-  $('nextBtn').onclick = () => {
-    if (!teacherPreview && !timerOff && timeMode === 'total' && Date.now() >= deadline) {
-      finishTime();
-      return;
-    }
-    changeStage(next, teacherPreview);
-  };
+
+  $('ritualAwardTitle').textContent = name;
+  $('ritualAwardStage').textContent = `第 ${stage + 1} 關｜${levels[stage].name}`;
+  $('ritualDesc').textContent = `葉可：${dialogue[stage][2]}`;
+  $('ritualContinueBtn').textContent = stage === 2 ? '🏆 開啟閘門檢視最終成果' : '▶ 開啟細胞膜通道前往下一關';
+
+  buildChannelRitual(stage, teacherPreview, () => {
+    $('ritualContinueBtn').disabled = false;
+  });
+  $('channelRitualOverlay').classList.remove('hidden');
 }
 
-// 最終結算畫面（學生成果與繳交指引）
+function previewCertificate(k) {
+  $('ritualAwardTitle').textContent = levels[k].reward;
+  $('ritualAwardStage').textContent = `第 ${k + 1} 關｜${levels[k].name}`;
+  $('ritualDesc').textContent = '教師預覽獎狀樣張';
+  buildChannelRitual(k, true, () => {});
+  $('channelRitualOverlay').classList.remove('hidden');
+}
+
+// 最終結算畫面
 function showEnding() {
+  stopFXLoop();
+  ticking = false;
+  sfx?.playChannelUnlock();
   speak('我們成功啦！你才是這次真正的微觀特攻隊隊長！');
   const elapsedSec = Math.max(0, Math.floor((Date.now() - (startTime || Date.now())) / 1000));
   const timeStr = fmt(elapsedSec);
-  const totalSolved = solved.reduce((acc, s) => acc + s.size, 0);
+  const totalSolved = getTotalSolved();
 
   const html = `
-    <div class="subtitleline">MICROVERSE ESCAPE · COMPLETE</div>
-    <div style="font-size:3.5rem;text-align:center;line-height:1;margin:10px 0">🏆</div>
-    <h2 style="text-align:center;color:#38bdf8">🎉 生命核心重啟成功！</h2>
-    <p style="text-align:center;font-size:1.1rem;color:#e0f2fe;line-height:1.7">
-      三道危機完全解除！細胞交通恢復順暢、防衛基地重新識別，生命核心再次綻放璀璨光芒。
-    </p>
-    <div style="background:rgba(2,132,199,0.18);border:1.5px solid #38bdf8;border-radius:12px;padding:12px;margin:12px 0;text-align:center">
-      <div style="color:#7dd3fc;font-weight:800;font-size:1rem;margin-bottom:6px">🏅 獲得榮譽認證：</div>
-      <div style="font-size:1.15rem;color:#fef08a;font-weight:900">
-        ${rewards.length ? rewards.join('　|　') : '教師全關卡瀏覽樣張'}
-      </div>
-      <div style="color:#94a3b8;font-size:0.9rem;margin-top:6px">
-        修復節點：${totalSolved} / 16　｜　總歷時：${timeStr}
-      </div>
+    <div class="eyebrow">MICROVERSE ESCAPE · COMPLETE</div>
+    <div style="font-size:3rem;line-height:1;margin:8px 0">🏆</div>
+    <h2 style="color:#7dd3fc">🎉 生命核心重啟成功！</h2>
+    <p>三道危機完全解除！細胞交通恢復順暢、防衛基地重新識別，生命核心再次綻放璀璨光芒。</p>
+    <div style="background:rgba(2,132,199,0.2);border:1.5px solid #38bdf8;border-radius:12px;padding:12px;margin:10px 0">
+      <div style="color:#7dd3fc;font-weight:800;margin-bottom:4px">🏅 獲得榮譽認證：</div>
+      <div style="font-size:1.1rem;color:#fef08a;font-weight:900">${rewards.length ? rewards.join('　|　') : '教師全關卡瀏覽樣張'}</div>
+      <div style="color:#cbd5e1;font-size:.9rem;margin-top:4px">修復節點：${totalSolved} / 16　｜　總歷時：${timeStr}　｜　重試：${wrongTotal} 次</div>
     </div>
-
-    <!-- 學生繳交引導卡 -->
     <div class="nextStepCard">
-      <div style="font-weight:800;font-size:1.05rem;color:#fbbf24;margin-bottom:6px">📸 挑戰達成！下一步處置方式：</div>
-      <div style="font-size:0.92rem;line-height:1.6;color:#f1f5f9">
-        1. 請直接<strong>「螢幕截圖」</strong>此成績畫面作為過關憑證。<br>
-        2. 點擊下方<strong>「📋 複製探險紀錄」</strong>，將文字戰報貼至 Google Classroom 繳交！
-      </div>
+      <strong>📸 挑戰達成！下一步：</strong>點擊下方「🚀 查看結算與交卷檢核」完成成績上傳與平板歸還檢核。
     </div>
-
-    <div class="buttons" style="justify-content:center;gap:12px;margin-top:16px;flex-wrap:wrap">
-      <button id="submitGasScoreBtn" class="primary" style="background:linear-gradient(135deg, #0284c7, #0369a1);font-size:1.05rem;padding:12px 24px;color:white;font-weight:bold;cursor:pointer;">🚀 查看結算與交卷檢核</button>
-      <button id="copyResultBtn" class="goldBtn" style="font-size:1.05rem;padding:12px 24px">📋 複製探險紀錄 (斷網備用)</button>
-      <button id="again" class="btn">↻ 返回首頁</button>
+    <div class="modalBtns">
+      <button id="submitGasScoreBtn" class="primaryBtn" type="button">🚀 查看結算與交卷檢核</button>
+      <button id="copyResultBtn" class="goldBtn" type="button">📋 複製探險紀錄</button>
+      <button id="again" class="softBtn" type="button">↻ 返回首頁</button>
     </div>
   `;
   showModal(html);
 
   $('submitGasScoreBtn').onclick = () => {
-    if (typeof showScoreSubmitModal === 'function') {
-      showScoreSubmitModal({
-        gameTitle: '微觀科幻探秘・密室逃脫',
+    stopFXLoop();
+    ticking = false;
+    if (typeof window.showScoreSubmitModal === 'function') {
+      window.showScoreSubmitModal({
+        theme: 'scifi',
+        gameIcon: '🔬',
+        gameTitle: '微觀特攻隊：細胞世界大暴走',
+        gameId: 'escape-micro',
         score: Math.round((totalSolved / 16) * 100),
         scoreDisplay: `${totalSolved} / 16 節點修復`,
-        duration: timeStr
+        duration: timeStr,
+        accuracy: `${totalSolved}/16`,
+        errorCount: wrongTotal,
+        onBonusChallenge: () => resetAllAndStart(),
+        onRetry: () => resetAllAndStart()
       });
     }
   };
@@ -488,6 +835,8 @@ function showEnding() {
   $('again').onclick = () => {
     solved = [new Set(), new Set(), new Set()];
     rewards = [];
+    wrongTotal = 0;
+    combo = 0;
     sessionStarted = false;
     sessionEnded = false;
     beatFired = [false, false, false];
@@ -495,28 +844,30 @@ function showEnding() {
   };
 
   $('copyResultBtn').onclick = async () => {
-    const text = `🔬 微觀特攻隊：細胞世界大暴走｜探險戰報\n` +
-      `🏅 榮譽認證：${rewards.join('、') || '微觀世界守護者'}\n` +
-      `✅ 修復節點：${totalSolved} / 16\n` +
-      `⏱️ 探索歷時：${timeStr}\n` +
-      `🎉 任務圓滿達成，特此證明！`;
-    try {
-      await navigator.clipboard.writeText(text);
-    } catch (_) {
+    const text = `🔬 微觀特攻隊：細胞世界大暴走｜探險戰報\n🏅 榮譽認證：${rewards.join('、') || '微觀世界守護者'}\n✅ 修復節點：${totalSolved} / 16\n⏱️ 探索歷時：${timeStr}\n🎉 任務圓滿達成，特此證明！`;
+    try { await navigator.clipboard.writeText(text); } catch (_) {
       try {
         const ta = document.createElement('textarea');
-        ta.value = text;
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand('copy');
-        document.body.removeChild(ta);
+        ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
       } catch (err) {}
     }
     $('copyNoticeOverlay').classList.remove('hidden');
   };
 }
 
-// 6. 題庫標準化與 6 / 5 / 5 智能難度分關演算法
+function resetAllAndStart() {
+  solved = [new Set(), new Set(), new Set()];
+  rewards = [];
+  wrongTotal = 0;
+  combo = 0;
+  sessionStarted = false;
+  sessionEnded = false;
+  beatFired = [false, false, false];
+  fx?.setCombo(0);
+  playMembraneGateTransition(0, () => changeStage(0));
+}
+
+/* ==================== 題庫標準化與 manifest.json 連線 ==================== */
 const labels = ['A', 'B', 'C', 'D'];
 
 function normalizeQuestion(q) {
@@ -524,15 +875,12 @@ function normalizeQuestion(q) {
   let ans = q.answer;
   if (typeof ans === 'string') {
     const idx = labels.indexOf(ans.trim().toUpperCase());
-    if (idx >= 0) ans = idx;
-    else ans = q.options.findIndex(o => o && o.trim() === q.answer.trim());
+    ans = idx >= 0 ? idx : q.options.findIndex(o => o && o.trim() === q.answer.trim());
   }
   if (!Number.isInteger(ans) || ans < 0 || ans >= q.options.length) ans = 0;
-
   const diffStr = String(q.difficulty || '中');
   const difficulty = (diffStr.includes('易') || diffStr.includes('簡單') || diffStr === '1') ? '易'
     : (diffStr.includes('難') || diffStr === '3') ? '難' : '中';
-
   return {
     id: q.id || 'micro-' + Math.random().toString(36).substring(2, 7),
     question: q.question.trim(),
@@ -546,8 +894,6 @@ function normalizeQuestion(q) {
 function assignQuestions(pool) {
   const normList = (pool || []).map(normalizeQuestion).filter(Boolean);
   let safePool = normList.length ? normList : [];
-
-  // 若題庫少於 16 題，循環回填保證安全填滿 16 個節點
   if (safePool.length < 16) {
     const origLen = safePool.length || 1;
     let i = 0;
@@ -564,67 +910,39 @@ function assignQuestions(pool) {
       i++;
     }
   }
-
-  // 分組難度
   const groups = { '易': [], '中': [], '難': [] };
-  const shuffled = safePool.slice().sort(() => Math.random() - 0.5);
-  shuffled.forEach(q => {
-    groups[q.difficulty].push(q);
-  });
-
-  // 依關卡模板與配額派題 (Stage 0: 6題, Stage 1: 5題, Stage 2: 5題)
+  safePool.slice().sort(() => Math.random() - 0.5).forEach(q => groups[q.difficulty].push(q));
   const newLevels = JSON.parse(JSON.stringify(DEFAULT_LEVELS));
-  newLevels.forEach((lvl, stageIdx) => {
+  newLevels.forEach(lvl => {
     const picked = [];
     const quota = lvl.quota || { '易': 2, '中': 2, '難': 1 };
-
-    for (const level of ['易', '中', '難']) {
-      for (let n = 0; n < quota[level]; n++) {
-        if (groups[level].length) picked.push(groups[level].pop());
-      }
+    for (const lv of ['易', '中', '難']) {
+      for (let n = 0; n < quota[lv]; n++) if (groups[lv].length) picked.push(groups[lv].pop());
     }
     while (picked.length < lvl.items.length) {
-      const remainingPool = ['易', '中', '難'].flatMap(k => groups[k]);
-      if (remainingPool.length) {
-        picked.push(groups[remainingPool[0].difficulty].pop());
-      } else {
-        picked.push(safePool[Math.floor(Math.random() * safePool.length)]);
-      }
+      const rest = ['易', '中', '難'].flatMap(k => groups[k]);
+      picked.push(rest.length ? groups[rest[0].difficulty].pop() : safePool[Math.floor(Math.random() * safePool.length)]);
     }
-
-    // 注入題目到關卡各節點
     picked.sort(() => Math.random() - 0.5);
-    lvl.items.forEach((item, itemIdx) => {
-      const q = picked[itemIdx];
-      item[3] = q.question;
-      item[4] = q.options;
-      item[5] = q.answer;
-      item[6] = q.explanation;
+    lvl.items.forEach((item, idx) => {
+      const q = picked[idx];
+      item[3] = q.question; item[4] = q.options; item[5] = q.answer; item[6] = q.explanation;
     });
   });
-
   return newLevels;
 }
 
-// 7. 連線全平台題庫清單 (manifest.json)
 async function loadManifestAndPopulateSelect() {
   const select = $('unitSelect');
   if (!select) return;
-
   try {
-    const candidates = ['../questions/manifest.json', 'questions/manifest.json'];
     let res = null;
-    for (const url of candidates) {
-      try {
-        const r = await fetch(url);
-        if (r.ok) { res = r; break; }
-      } catch (_) {}
+    for (const url of ['../questions/manifest.json?t=' + Date.now(), 'questions/manifest.json']) {
+      try { const r = await fetch(url); if (r.ok) { res = r; break; } } catch (_) {}
     }
     if (!res) throw new Error('無法連線題庫清單');
-
     const manifest = await res.json();
     select.innerHTML = '<option value="demo">✨ 微觀細胞世界示範題庫 (16 題原生試題)</option>';
-
     if (Array.isArray(manifest.publishers)) {
       manifest.publishers.forEach(pub => {
         if (pub.status === 'placeholder' || !Array.isArray(pub.semesters)) return;
@@ -642,62 +960,49 @@ async function loadManifestAndPopulateSelect() {
         });
       });
     }
-
-    // 若 URL 指定單元，自動選中並加載
-    const targetUnit = PARAMS.get('unit');
+    const targetUnit = PARAMS.get('unit') || PARAMS.get('file');
     if (targetUnit) {
       select.value = targetUnit;
       await switchUnit(targetUnit);
-    } else {
-      $('loadInfo').textContent = '✅ 已成功連線全平台題庫；當前採用「微觀細胞世界示範題庫 (16 題)」。';
+    } else if ($('loadInfo')) {
+      $('loadInfo').textContent = '✅ 已連線全平台題庫；當前採用「微觀細胞世界示範題庫 (16 題)」。';
     }
   } catch (err) {
-    console.warn('連線 manifest.json 失敗，保持示範題庫:', err);
-    $('loadInfo').textContent = '展示模式：使用內建 16 題微觀生物試題。';
+    if ($('loadInfo')) $('loadInfo').textContent = '展示模式：使用內建 16 題微觀生物試題。';
   }
 }
 
-// 切換連線題庫單元
 async function switchUnit(unitPath) {
   const badge = $('unitLoadedBadge');
   const info = $('loadInfo');
-  if (unitPath === 'demo' || !unitPath) {
+  if (!unitPath || unitPath === 'demo' || unitPath === 'FAST_DEFAULT') {
     levels = JSON.parse(JSON.stringify(DEFAULT_LEVELS));
     if (badge) badge.textContent = '✅ 當前題庫：微觀細胞世界示範題庫 (16 題)';
     if (info) info.textContent = '展示模式：使用內建 16 題微觀生物試題。';
+    if (stage >= 0 && stage <= 2) renderSpots();
     return;
   }
-
   try {
-    if (info) info.textContent = '正在載入題庫：' + unitPath + '……';
-    const urls = ['../questions/' + unitPath, 'questions/' + unitPath];
     let res = null;
-    for (const u of urls) {
-      try {
-        const r = await fetch(u);
-        if (r.ok) { res = r; break; }
-      } catch (_) {}
+    for (const u of ['../questions/' + unitPath, 'questions/' + unitPath]) {
+      try { const r = await fetch(u); if (r.ok) { res = r; break; } } catch (_) {}
     }
     if (!res) throw new Error('找不到題庫檔案');
-
     const data = await res.json();
     const rawList = data.questions || (Array.isArray(data) ? data : []);
     if (!rawList.length) throw new Error('該單元無可用題目');
-
     levels = assignQuestions(rawList);
-    const select = $('unitSelect');
-    const selectedText = select?.options[select.selectedIndex]?.text || unitPath;
+    const selectedText = $('unitSelect')?.options[$('unitSelect').selectedIndex]?.text || unitPath;
     if (badge) badge.textContent = '✅ 已連線題庫：' + selectedText;
-    if (info) info.textContent = `✅ 成功載入！共 ${rawList.length} 題，已依 6/5/5 難度梯隊分關派發。`;
+    if (info) info.textContent = `✅ 成功載入！共 ${rawList.length} 題，已依 6/5/5 分關派發。`;
+    if (stage >= 0 && stage <= 2) renderSpots();
   } catch (err) {
-    console.error('切換題庫失敗:', err);
-    alert('載入題庫失敗，將恢復預設示範題庫。');
     levels = JSON.parse(JSON.stringify(DEFAULT_LEVELS));
     if (badge) badge.textContent = '⚠️ 載入失敗，已切回示範題庫';
   }
 }
 
-// 8. 學生派卷 QR Code 與網址生成器
+/* ==================== 學生派卷 QR Code 生成器 ==================== */
 function generateStudentQR() {
   const qrArea = $('studentQRArea');
   const qrBox = $('studentQRCode');
@@ -705,175 +1010,250 @@ function generateStudentQR() {
   const testLink = $('testStudentLaunchLink');
   if (!qrArea || !qrBox || !urlInput) return;
 
-  const unitVal = $('unitSelect')?.value || 'demo';
-  const cMode = $('timeModeSelect')?.value || 'total';
-  const totMin = clampMinutes($('totalMinutesInput')?.value, 10);
-  const noTime = $('noTimeCheck')?.checked;
-  const devMode = $('deviceMode')?.value || 'solo';
-  const t0 = clampMinutes($('timeStage0')?.value, 4, 60);
-  const t1 = clampMinutes($('timeStage1')?.value, 3, 60);
-  const t2 = clampMinutes($('timeStage2')?.value, 3, 60);
-
   const qp = new URLSearchParams();
   qp.set('student', '1');
+  const unitVal = $('unitSelect')?.value || 'demo';
   if (unitVal && unitVal !== 'demo') qp.set('unit', unitVal);
-  if (noTime) {
+  if ($('noTimeCheck')?.checked) {
     qp.set('timer', 'off');
   } else {
+    const cMode = $('timeModeSelect')?.value || 'total';
     qp.set('clock', cMode);
-    if (cMode === 'total') {
-      qp.set('total', String(totMin));
-    } else {
-      qp.set('times', `${t0},${t1},${t2}`);
-    }
+    if (cMode === 'total') qp.set('total', String(clampMinutes($('totalMinutesInput')?.value, 10)));
+    else qp.set('times', [clampMinutes($('timeStage0')?.value, 4, 60), clampMinutes($('timeStage1')?.value, 3, 60), clampMinutes($('timeStage2')?.value, 3, 60)].join(','));
   }
+  const devMode = $('deviceMode')?.value || 'solo';
   if (devMode) qp.set('mode', devMode);
 
-  const loc = window.location;
-  const finalUrl = `${loc.protocol}//${loc.host}${loc.pathname}?${qp.toString()}`;
-
+  const finalUrl = `${location.protocol}//${location.host}${location.pathname}?${qp.toString()}`;
   urlInput.value = finalUrl;
   if (testLink) testLink.href = finalUrl;
   qrArea.classList.remove('hidden');
-
   qrBox.innerHTML = '';
   let rendered = false;
   if (window.QRCode) {
     try {
-      new QRCode(qrBox, {
-        text: finalUrl,
-        width: 170,
-        height: 170,
-        colorDark: '#041c2c',
-        colorLight: '#ffffff',
-        correctLevel: QRCode.CorrectLevel.M
-      });
+      new QRCode(qrBox, { text: finalUrl, width: 165, height: 165, colorDark: '#041c2c', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M });
       rendered = true;
-    } catch (e) {
-      console.warn('QRCode render fallback:', e);
-    }
+    } catch (_) {}
   }
   if (!rendered) {
-    qrBox.innerHTML = `<img src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(finalUrl)}" alt="派發 QR Code" style="width:180px;height:180px;border-radius:8px">`;
+    qrBox.innerHTML = `<img src="https://api.qrserver.com/v1/create-qr-code/?size=170x170&data=${encodeURIComponent(finalUrl)}" alt="派發 QR Code" style="width:170px;height:170px;border-radius:8px">`;
   }
-  qrArea.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 
 function copyStudentUrl() {
-  const input = $('studentUrlInput');
-  const feedback = $('copyUrlFeedback');
-  if (!input || !input.value) generateStudentQR();
-  const url = input?.value;
+  const url = $('studentUrlInput')?.value;
   if (!url) return;
-
   navigator.clipboard.writeText(url).then(() => {
-    if (feedback) feedback.textContent = '✅ 已成功複製學生派發網址至剪貼簿！';
-    setTimeout(() => { if (feedback) feedback.textContent = ''; }, 3000);
-  }).catch(() => {
-    prompt('請手動複製學生派發網址：', url);
+    if ($('copyUrlFeedback')) $('copyUrlFeedback').textContent = '✅ 已成功複製學生派發網址！';
+    setTimeout(() => { if ($('copyUrlFeedback')) $('copyUrlFeedback').textContent = ''; }, 3000);
+  }).catch(() => prompt('請手動複製學生派發網址：', url));
+}
+
+/* ==================== 冷熱距離感應顯微掃描準星 ==================== */
+function setupRadarScanner() {
+  const scene = $('scene');
+  const lens = $('lens');
+  if (!scene || !lens) return;
+  let hideTimer = null;
+  let prevNear = -1;
+
+  function updateRadar(e) {
+    if (stage < 0 || stage > 2 || !$('questionOverlay').classList.contains('hidden')) return;
+    const r = scene.getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    const x = Math.max(0.02, Math.min(0.98, (e.clientX - r.left) / r.width));
+    const y = Math.max(0.04, Math.min(0.96, (e.clientY - r.top) / r.height));
+
+    lens.style.left = (x * r.width) + 'px';
+    lens.style.top = (y * r.height) + 'px';
+    lens.classList.add('visible');
+    fx?.setPointer(x, y, true);
+
+    const lev = levels[stage];
+    let best = Infinity;
+    let near = -1;
+    lev.items.forEach((q, i) => {
+      if (solved[stage].has(i)) return;
+      const d = Math.hypot((x - q[1] / 100) * r.width, (y - q[2] / 100) * r.height);
+      if (d < best) { best = d; near = i; }
+    });
+    const maxDetect = Math.max(220, Math.min(r.width, r.height) * 0.42);
+    const prox = best < Infinity ? Math.max(0, Math.min(1, 1 - best / maxDetect)) : 0;
+    fx?.setProximity(prox);
+
+    if (best > Math.max(66, Math.min(r.width, r.height) * 0.1)) near = -1;
+
+    const pill = $('lensRadarPill');
+    if (pill) {
+      if (near >= 0) pill.textContent = '🎯 鎖定節點！點擊檢測';
+      else if (prox > 0.62) pill.textContent = '🔥 高能反應！超近了';
+      else if (prox > 0.34) pill.textContent = '✨ 細胞訊號增強…';
+      else pill.textContent = '🔎 搜尋中';
+    }
+    lens.classList.toggle('found', near >= 0);
+    fx?.setNearby(near >= 0 ? [lev.items[near][1], lev.items[near][2]] : null);
+    [...$('spots').children].forEach((b, i) => b.classList.toggle('nearby', i === near));
+
+    if (near >= 0 && near !== prevNear && !teacherPreview) sfx?.playNear();
+    prevNear = near;
+
+    clearTimeout(hideTimer);
+    hideTimer = setTimeout(() => {
+      lens.classList.remove('visible');
+      fx?.setPointer(x, y, false);
+    }, 900);
+  }
+
+  scene.addEventListener('pointermove', updateRadar);
+  scene.addEventListener('pointerleave', () => {
+    clearTimeout(hideTimer);
+    lens.classList.remove('visible');
+    fx?.setPointer(0.5, 0.5, false);
+    fx?.setNearby(null);
   });
 }
 
-// 9. 事件綁定與初始化
-function init() {
-  // 設定時間 UI 聯動
-  const timeModeSelect = $('timeModeSelect');
-  const totalMinLabel = $('totalMinutesLabel');
-  const stageTimesRow = $('stageTimesRow');
-  const noTimeCheck = $('noTimeCheck');
+function renderMap() {
+  const holder = $('mapStages');
+  if (!holder) return;
+  holder.innerHTML = levels.map((lv, i) => `
+    <div class="mapStage">
+      <strong>${solved[i].size === lv.items.length ? '✓ ' : '🧬 '}第 ${i + 1} 關｜${lv.name}</strong>
+      <small>已修復 ${solved[i].size} / ${lv.items.length} 個節點</small>
+    </div>
+  `).join('');
+}
 
+/* ==================== 初始化與事件綁定 ==================== */
+function init() {
+  initFX();
+  setupRadarScanner();
+
+  const timeModeSelect = $('timeModeSelect');
+  const noTimeCheck = $('noTimeCheck');
   function syncTimerUI() {
     const isStage = timeModeSelect?.value === 'stage';
-    if (stageTimesRow) stageTimesRow.style.display = isStage ? 'flex' : 'none';
-    if (totalMinLabel) totalMinLabel.style.display = isStage ? 'none' : 'inline-flex';
-    const isNoTime = noTimeCheck?.checked;
+    if ($('stageTimesRow')) $('stageTimesRow').style.display = isStage ? 'flex' : 'none';
+    if ($('totalMinutesLabel')) $('totalMinutesLabel').style.display = isStage ? 'none' : 'inline-flex';
     if ($('introDuration')) {
-      $('introDuration').textContent = isNoTime ? '特教友善模式（不限時）' : isStage ? '各關獨立倒數' : `挑戰時間：全場 ${$('totalMinutesInput')?.value || 10} 分鐘`;
+      $('introDuration').textContent = noTimeCheck?.checked ? '特教友善模式（不限時）' : isStage ? '各關獨立倒數' : `挑戰時間：全場 ${$('totalMinutesInput')?.value || 10} 分鐘`;
     }
   }
-
-  timeModeSelect?.addEventListener('change', () => {
-    timeMode = timeModeSelect.value;
-    syncTimerUI();
-  });
+  timeModeSelect?.addEventListener('change', () => { timeMode = timeModeSelect.value; syncTimerUI(); });
   $('totalMinutesInput')?.addEventListener('change', syncTimerUI);
-  noTimeCheck?.addEventListener('change', () => {
-    timerOff = noTimeCheck.checked;
-    syncTimerUI();
+  noTimeCheck?.addEventListener('change', () => { timerOff = noTimeCheck.checked; syncTimerUI(); });
+
+  $('start')?.addEventListener('click', () => {
+    sfx?.unlock();
+    resetAllAndStart();
   });
 
-  // 按鈕事件
-  $('start').onclick = () => {
-    solved = [new Set(), new Set(), new Set()];
-    rewards = [];
-    sessionStarted = false;
-    sessionEnded = false;
-    beatFired = [false, false, false];
-    changeStage(0);
-  };
-
-  $('story').onclick = () => {
+  $('story')?.addEventListener('click', () => {
     showModal(`
-      <div class="subtitleline">MICROVERSE STORY</div>
+      <div class="eyebrow">MICROVERSE STORY</div>
       <h2>📖 故事背景</h2>
-      <p>校園中一臺未知的縮小裝置突然啟動！當你睜開眼睛，眼前已是一座由微觀生命組成的科幻城市。只有解除三道異常，才能啟動傳送裝置回到正常世界。</p>
-      <p>你將和原創生物夥伴「葉可」一同探索，觀察發光節點、破解生物謎題，逐步恢復城市運作！</p>
-      <div style="text-align:center;margin-top:16px">
-        <button class="btn primary" id="storyOk">我知道了，準備挑戰</button>
-      </div>
+      <p>校園中一臺未知的縮小裝置突然啟動！當你睜開眼睛，眼前已是一座由微觀生命組成的科幻城市。只有解除三道異常，親手解鎖三道細胞膜通道，才能啟動傳送裝置回到正常世界。</p>
+      <p>你將和原創生物夥伴「葉可」一同探索，點擊葉可還能噴發氧氣泡泡並取得生物口訣喔！</p>
+      <div class="modalBtns"><button class="primaryBtn" id="storyOk" type="button">我知道了，準備挑戰</button></div>
     `);
     $('storyOk').onclick = closeModal;
-  };
-
-  $('teacherToggle').onclick = () => {
-    if (studentMode) return;
-    $('teacher').classList.toggle('hidden');
-  };
-  $('closeTeacher').onclick = () => $('teacher').classList.add('hidden');
-
-  $('teacherPreviewBtn')?.addEventListener('click', () => {
-    changeStage(0, true);
   });
+
+  $('soundBtn')?.addEventListener('click', () => {
+    muted = !muted;
+    $('soundBtn').textContent = muted ? '🔇' : '🔊';
+    sfx?.setMuted(muted);
+    if (!muted) sfx?.playClick();
+  });
+
+  $('helpBtn')?.addEventListener('click', () => {
+    showYekoBubble('移動滑鼠或手指尋找發光節點，點我會噴出 O₂ 氧氣泡泡與生物口訣！找不到就按「💡 線索雷達」喔！');
+  });
+
+  $('stageYekoActor')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    triggerYekoInteract();
+  });
+  $('yekoBtn')?.addEventListener('click', triggerYekoInteract);
+
+  $('rpgNext')?.addEventListener('click', () => {
+    if (stage >= 0 && stage <= 2) {
+      dialogIdx = (dialogIdx + 1) % dialogue[stage].length;
+      speak(dialogue[stage][dialogIdx]);
+    } else {
+      triggerYekoInteract();
+    }
+  });
+
+  $('closeQuestion')?.addEventListener('click', closeQuestion);
+  $('mapBtn')?.addEventListener('click', () => { renderMap(); $('mapOverlay').classList.remove('hidden'); });
+  $('closeMap')?.addEventListener('click', () => $('mapOverlay').classList.add('hidden'));
+  $('mapContinue')?.addEventListener('click', () => $('mapOverlay').classList.add('hidden'));
+  $('fullscreenBtn')?.addEventListener('click', () => {
+    if (document.fullscreenElement) document.exitFullscreen?.();
+    else document.documentElement.requestFullscreen?.().catch(() => {});
+  });
+
+  $('ritualContinueBtn')?.addEventListener('click', () => {
+    if ($('ritualContinueBtn').disabled) return;
+    clearRitual();
+    $('channelRitualOverlay').classList.add('hidden');
+    if (teacherPreview) return;
+    if (!timerOff && timeMode === 'total' && Date.now() >= deadline) {
+      finishTime();
+      return;
+    }
+    const next = stage + 1;
+    playMembraneGateTransition(Math.min(2, next), () => changeStage(next, teacherPreview));
+  });
+  $('ritualTeacherClose')?.addEventListener('click', () => {
+    clearRitual();
+    $('channelRitualOverlay').classList.add('hidden');
+  });
+
+  $('teacherToggle')?.addEventListener('click', () => {
+    if (!studentMode) $('teacher').classList.toggle('hidden');
+  });
+  $('closeTeacher')?.addEventListener('click', () => $('teacher').classList.add('hidden'));
+  $('teacherPreviewBtn')?.addEventListener('click', () => changeStage(0, true));
 
   document.querySelectorAll('[data-jump]').forEach(b => {
-    b.onclick = () => {
+    b.addEventListener('click', () => {
       if (!studentMode) changeStage(Number(b.dataset.jump), true);
-    };
+    });
   });
-
   document.querySelectorAll('[data-award]').forEach(b => {
-    b.onclick = () => {
+    b.addEventListener('click', () => {
       if (!studentMode) previewCertificate(Number(b.dataset.award));
-    };
+    });
   });
 
-  $('restart').onclick = () => {
+  $('restart')?.addEventListener('click', () => {
     if (stage >= 0 && stage < 3 && !teacherPreview) {
       sessionEnded = false;
       beginClock(true);
-    } else {
-      $('timer').textContent = '⏱ 預覽模式';
     }
     $('teacher').classList.add('hidden');
-  };
+  });
 
-  $('hint').onclick = () => {
+  $('hint')?.addEventListener('click', () => {
     if (stage < 0 || stage > 2) return;
     const idx = levels[stage].items.findIndex((_, i) => !solved[stage].has(i));
-    if (idx < 0) {
-      speak('太厲害了！本關所有節點都已完成修復！');
-      return;
-    }
+    if (idx < 0) { speak('太厲害了！本關所有節點都已完成修復！'); return; }
+    sfx?.playHint();
+    fx?.triggerHintWave();
     const q = levels[stage].items[idx];
-    speak(`試著在場景中尋找「${q[0]}」附近的微弱青色探索點！`);
+    speak(`葉可雷達鎖定：「${q[0]}」附近有尚未修復的節點！`);
+    showYekoBubble(`雷達偵測到「${q[0]}」就在發光處喔！`);
     const spots = document.querySelectorAll('.hotspot');
     if (spots[idx]) {
       spots[idx].classList.add('pulse');
-      setTimeout(() => spots[idx]?.classList.remove('pulse'), 2800);
+      setTimeout(() => spots[idx]?.classList.remove('pulse'), 3000);
     }
-  };
+  });
 
-  // 老師加時按鈕
   $('addTimeBtn')?.addEventListener('click', () => addMinutes(3));
   $('extend3MinBtn')?.addEventListener('click', () => addMinutes(3));
   $('extend5MinBtn')?.addEventListener('click', () => addMinutes(5));
@@ -882,27 +1262,31 @@ function init() {
     sessionEnded = true;
     showEnding();
   });
-
-  $('closeCopyNotice')?.addEventListener('click', () => {
-    $('copyNoticeOverlay').classList.add('hidden');
-  });
-
+  $('closeCopyNotice')?.addEventListener('click', () => $('copyNoticeOverlay').classList.add('hidden'));
   $('generateStudentQRBtn')?.addEventListener('click', generateStudentQR);
   $('copyStudentUrlBtn')?.addEventListener('click', copyStudentUrl);
   $('testStudentLaunchLink')?.addEventListener('click', e => {
     e.preventDefault();
     generateStudentQR();
     const url = $('studentUrlInput')?.value;
-    if (!url) return;
-    const win = window.open(url, '_blank', 'noopener,noreferrer');
-    if (!win || win.closed || typeof win.closed === 'undefined') {
-      const go = confirm('偵測到瀏覽器攔截了自動彈出分頁！\n\n是否直接在當前視窗開啟學生版挑戰？\n（按「確定」前往學生版，按「取消」手動複製網址）');
-      if (go) window.location.href = url;
-    }
+    if (url) window.open(url, '_blank', 'noopener,noreferrer');
   });
   $('unitSelect')?.addEventListener('change', e => switchUnit(e.target.value));
 
-  // 計時主迴圈 (每 250ms 更新)
+  // 鍵盤 1-4 / A-D 快速作答
+  window.addEventListener('keydown', (e) => {
+    if (/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName || '')) return;
+    if ($('questionOverlay')?.classList.contains('hidden')) return;
+    if (teacherPreview || active < 0) return;
+    const map = { '1': 0, '2': 1, '3': 2, '4': 3, a: 0, b: 1, c: 2, d: 3 };
+    const idx = map[String(e.key || '').toLowerCase()];
+    if (idx !== undefined) {
+      const btn = $('choices')?.querySelector(`[data-option="${idx}"]`);
+      if (btn && !btn.disabled) btn.click();
+    }
+  });
+
+  // 計時主迴圈
   setInterval(() => {
     if (!ticking || teacherPreview || sessionEnded || stage < 0 || stage > 2 || timerOff) return;
     remaining = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
@@ -910,101 +1294,64 @@ function init() {
     if (remaining <= 0) finishTime();
   }, 250);
 
-  // 啟用小葉自由拖曳功能
-  initDraggableGuide();
-
-  // 初始化題庫清單與首頁狀態
   syncTimerUI();
   loadManifestAndPopulateSelect();
   changeStage(-1);
 }
 
-// 拖曳小葉 (嚮導) 功能：滑鼠與觸控通用
-function initDraggableGuide() {
-  const guide = $('guide');
-  if (!guide) return;
-
-  let isDragging = false;
-  let startX = 0, startY = 0;
-  let startLeft = 0, startTop = 0;
-
-  guide.addEventListener('pointerdown', (e) => {
-    if (e.target.tagName === 'BUTTON') return;
-    if (e.button && e.button !== 0) return;
-
-    isDragging = true;
-    guide.classList.add('dragging');
-    try { guide.setPointerCapture(e.pointerId); } catch (_) {}
-
-    const rect = guide.getBoundingClientRect();
-    startX = e.clientX;
-    startY = e.clientY;
-    startLeft = rect.left;
-    startTop = rect.top;
-
-    guide.style.position = 'fixed';
-    guide.style.bottom = 'auto';
-    guide.style.right = 'auto';
-    guide.style.left = startLeft + 'px';
-    guide.style.top = startTop + 'px';
-  });
-
-  guide.addEventListener('pointermove', (e) => {
-    if (!isDragging) return;
-    const dx = e.clientX - startX;
-    const dy = e.clientY - startY;
-
-    let newLeft = startLeft + dx;
-    let newTop = startTop + dy;
-
-    const pad = 10;
-    const maxLeft = window.innerWidth - guide.offsetWidth - pad;
-    const maxTop = window.innerHeight - guide.offsetHeight - pad;
-
-    newLeft = Math.max(pad, Math.min(maxLeft, newLeft));
-    newTop = Math.max(pad, Math.min(maxTop, newTop));
-
-    guide.style.left = newLeft + 'px';
-    guide.style.top = newTop + 'px';
-  });
-
-  const stopDrag = (e) => {
-    if (!isDragging) return;
-    isDragging = false;
-    guide.classList.remove('dragging');
-    try { guide.releasePointerCapture(e.pointerId); } catch (_) {}
-  };
-
-  guide.addEventListener('pointerup', stopDrag);
-  guide.addEventListener('pointercancel', stopDrag);
-
-  // 點擊說話泡泡可縮小/展開
-  const speech = $('speech');
-  if (speech) {
-    speech.title = '點擊可暫時收合/展開對話泡泡';
-    speech.style.cursor = 'pointer';
-    speech.addEventListener('click', (e) => {
-      if (Math.abs(e.clientX - startX) > 6 || Math.abs(e.clientY - startY) > 6) return;
-      speech.classList.toggle('collapsed');
-    });
-  }
-}
-
-// 啟動
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', init);
 } else {
   init();
 }
 
-// ⭐ 密室逃脫共用題庫適配器 Hook
-window.startGame = function() {
+// ⭐ 共用外殼標準進入點 (BioGameSuite / score-submit-modal.js)
+window.startGame = async function () {
+  initFX();
   $('home')?.classList.add('hidden');
-  changeStage(0);
+  const student = window.BioGameSuite?.getStudent?.() || window.currentStudent;
+  if (student && student.unit && student.unit !== 'FAST_DEFAULT') {
+    try { await switchUnit(student.unit); } catch (_) {}
+  }
+  if (isTeacherPreviewParam) {
+    document.body.classList.add('has-preview-banner');
+    setTimeout(() => {
+      const banner = document.getElementById('bgsTeacherPreviewBanner');
+      if (banner) {
+        banner.querySelector('button')?.addEventListener('click', () => {
+          document.body.classList.remove('has-preview-banner');
+        }, { once: true });
+      }
+    }, 150);
+    changeStage(0, true);
+  } else {
+    resetAllAndStart();
+  }
 };
 
+window.addEventListener('biogame:start', (e) => {
+  if (e?.detail?.isTeacherPreview) {
+    document.body.classList.add('has-preview-banner');
+    setTimeout(() => {
+      const banner = document.getElementById('bgsTeacherPreviewBanner');
+      if (banner) {
+        banner.querySelector('button')?.addEventListener('click', () => {
+          document.body.classList.remove('has-preview-banner');
+        }, { once: true });
+      }
+    }, 150);
+  }
+  if (stage < 0 && typeof window.startGame === 'function') {
+    window.startGame();
+  }
+});
+
+// ⭐ 密室逃脫共用題庫適配器 Hook
 window.__ESCAPE_HOOK__ = {
   type: 'micro',
   get levels() { return levels; },
-  set levels(val) { levels = val; }
+  set levels(val) {
+    levels = val;
+    if (stage >= 0 && stage <= 2) renderSpots();
+  }
 };
