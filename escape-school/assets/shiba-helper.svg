@@ -1,0 +1,178 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 200" width="180" height="200">
+  <defs>
+    <radialGradient id="shibaFur" cx="45%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#f8b664"/>
+      <stop offset="65%" stop-color="#e28735"/>
+      <stop offset="100%" stop-color="#b85d19"/>
+    </radialGradient>
+    <linearGradient id="creamFur" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fffaf0"/>
+      <stop offset="100%" stop-color="#f3dfc1"/>
+    </linearGradient>
+    <linearGradient id="labCoat" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="65%" stop-color="#edf2f7"/>
+      <stop offset="100%" stop-color="#cbd5e1"/>
+    </linearGradient>
+    <linearGradient id="goggleLens" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#bae6fd" stop-opacity="0.95"/>
+      <stop offset="55%" stop-color="#38bdf8" stop-opacity="0.82"/>
+      <stop offset="100%" stop-color="#0284c7" stop-opacity="0.92"/>
+    </linearGradient>
+    <linearGradient id="pedestalGlow" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#22d3ee" stop-opacity="0.5"/>
+      <stop offset="100%" stop-color="#0284c7" stop-opacity="0"/>
+    </linearGradient>
+    <style>
+      .sb-tail { transform-origin: 128px 142px; animation: sbWag 1.9s ease-in-out infinite; }
+      .sb-body { transform-origin: 90px 175px; animation: sbBreathe 3.2s ease-in-out infinite; }
+      .sb-head { transform-origin: 90px 104px; animation: sbTilt 4.1s ease-in-out infinite; }
+      .sb-ear-l { transform-origin: 54px 58px; animation: sbEarL 5s ease-in-out infinite; }
+      .sb-ear-r { transform-origin: 126px 58px; animation: sbEarR 5.4s ease-in-out infinite; }
+      .sb-eyes-open { animation: sbBlink 4.6s infinite; }
+      .sb-eyes-blink { opacity: 0; animation: sbBlinkShut 4.6s infinite; }
+      .sb-badge-glow { animation: sbBadgePulse 2.2s ease-in-out infinite; }
+      @keyframes sbWag {
+        0%, 100% { transform: rotate(-6deg); }
+        50% { transform: rotate(18deg); }
+      }
+      @keyframes sbBreathe {
+        0%, 100% { transform: scaleY(1) translateY(0); }
+        50% { transform: scaleY(1.028) translateY(-2px); }
+      }
+      @keyframes sbTilt {
+        0%, 100% { transform: rotate(-1.5deg); }
+        50% { transform: rotate(2.2deg); }
+      }
+      @keyframes sbEarL {
+        0%, 86%, 100% { transform: rotate(0deg); }
+        90% { transform: rotate(-10deg); }
+        94% { transform: rotate(3deg); }
+      }
+      @keyframes sbEarR {
+        0%, 82%, 100% { transform: rotate(0deg); }
+        86% { transform: rotate(9deg); }
+        90% { transform: rotate(-2deg); }
+      }
+      @keyframes sbBlink {
+        0%, 92%, 100% { opacity: 1; }
+        94%, 98% { opacity: 0; }
+      }
+      @keyframes sbBlinkShut {
+        0%, 92%, 100% { opacity: 0; }
+        94%, 98% { opacity: 1; }
+      }
+      @keyframes sbBadgePulse {
+        0%, 100% { opacity: 0.7; }
+        50% { opacity: 1; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .sb-tail, .sb-body, .sb-head, .sb-ear-l, .sb-ear-r, .sb-eyes-open, .sb-eyes-blink, .sb-badge-glow {
+          animation: none !important;
+        }
+      }
+    </style>
+  </defs>
+
+  <!-- Ground Holographic Contact Shadow -->
+  <ellipse cx="90" cy="184" rx="52" ry="10" fill="#0f172a" opacity="0.45"/>
+  <ellipse cx="90" cy="183" rx="44" ry="7.5" fill="none" stroke="#38bdf8" stroke-width="2" opacity="0.65"/>
+
+  <g class="sb-body">
+    <!-- Curly Shiba Tail -->
+    <g class="sb-tail">
+      <path d="M124 146 C152 142, 162 114, 144 102 C133 95, 122 106, 128 118 C132 126, 140 124, 140 116"
+            fill="url(#shibaFur)" stroke="#7c2d12" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M142 105 C135 100, 129 107, 132 114" fill="none" stroke="#fffaf0" stroke-width="5" stroke-linecap="round"/>
+    </g>
+
+    <!-- Legs / Paws -->
+    <ellipse cx="70" cy="175" rx="14" ry="9" fill="url(#creamFur)" stroke="#7c2d12" stroke-width="2.6"/>
+    <ellipse cx="110" cy="175" rx="14" ry="9" fill="url(#creamFur)" stroke="#7c2d12" stroke-width="2.6"/>
+    <path d="M66 177v4M74 177v4M106 177v4M114 177v4" stroke="#92400e" stroke-width="1.8" stroke-linecap="round"/>
+
+    <!-- Lab Coat Torso -->
+    <path d="M54 114 C46 130, 44 156, 48 172 L132 172 C136 156, 134 130, 126 114 Z"
+          fill="url(#labCoat)" stroke="#334155" stroke-width="3" stroke-linejoin="round"/>
+    <!-- Inner Navy Shirt -->
+    <path d="M77 114 L90 158 L103 114 Z" fill="#1e3a8a" stroke="#0f172a" stroke-width="2"/>
+    <!-- Coat Lapels -->
+    <path d="M65 113 L79 144 L90 130 L78 112 Z" fill="#ffffff" stroke="#475569" stroke-width="2.4" stroke-linejoin="round"/>
+    <path d="M115 113 L101 144 L90 130 L102 112 Z" fill="#ffffff" stroke="#475569" stroke-width="2.4" stroke-linejoin="round"/>
+    <!-- Lab Coat Pocket + Pen -->
+    <rect x="103" y="138" width="18" height="16" rx="3" fill="#f8fafc" stroke="#64748b" stroke-width="1.8"/>
+    <line x1="109" y1="138" x2="109" y2="128" stroke="#0284c7" stroke-width="3" stroke-linecap="round"/>
+    <line x1="115" y1="138" x2="115" y2="130" stroke="#ef4444" stroke-width="2.8" stroke-linecap="round"/>
+
+    <!-- Campus Lanyard & Glowing ID Card -->
+    <path d="M76 114 L86 146 L94 146 L104 114" fill="none" stroke="#0ea5e9" stroke-width="3.2" stroke-linejoin="round"/>
+    <g class="sb-badge-glow" transform="translate(80,145)">
+      <rect x="0" y="0" width="22" height="26" rx="3.5" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+      <rect x="3" y="4" width="16" height="9" rx="1.5" fill="#0284c7"/>
+      <line x1="4" y1="17" x2="18" y2="17" stroke="#92400e" stroke-width="1.8" stroke-linecap="round"/>
+      <line x1="4" y1="21" x2="14" y2="21" stroke="#b45309" stroke-width="1.6" stroke-linecap="round"/>
+    </g>
+
+    <!-- Front Paws -->
+    <ellipse cx="52" cy="146" rx="11" ry="12" fill="url(#creamFur)" stroke="#7c2d12" stroke-width="2.5"/>
+    <ellipse cx="128" cy="146" rx="11" ry="12" fill="url(#creamFur)" stroke="#7c2d12" stroke-width="2.5"/>
+
+    <!-- Shiba Head Group -->
+    <g class="sb-head">
+      <!-- Left Ear -->
+      <g class="sb-ear-l">
+        <path d="M44 64 L38 22 L72 44 Z" fill="url(#shibaFur)" stroke="#7c2d12" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M46 58 L43 32 L64 46 Z" fill="#fde4cf"/>
+      </g>
+      <!-- Right Ear -->
+      <g class="sb-ear-r">
+        <path d="M136 64 L142 22 L108 44 Z" fill="url(#shibaFur)" stroke="#7c2d12" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M134 58 L137 32 L116 46 Z" fill="#fde4cf"/>
+      </g>
+
+      <!-- Fluffy Head Base -->
+      <path d="M36 82 C36 46, 144 46, 144 82 C148 106, 128 124, 90 124 C52 124, 32 106, 36 82 Z"
+            fill="url(#shibaFur)" stroke="#7c2d12" stroke-width="3.2"/>
+
+      <!-- Cream Cheeks & Snout -->
+      <path d="M42 86 C48 74, 68 72, 79 86 C86 78, 94 78, 101 86 C112 72, 132 74, 138 86 C140 106, 120 122, 90 122 C60 122, 40 106, 42 86 Z"
+            fill="url(#creamFur)"/>
+
+      <!-- Cute Shiba Eyebrows -->
+      <ellipse cx="68" cy="68" rx="6.5" ry="4" fill="#fffaf0"/>
+      <ellipse cx="112" cy="68" rx="6.5" ry="4" fill="#fffaf0"/>
+
+      <!-- Rosy Cheeks -->
+      <ellipse cx="55" cy="96" rx="9" ry="5.5" fill="#fb7185" opacity="0.45"/>
+      <ellipse cx="125" cy="96" rx="9" ry="5.5" fill="#fb7185" opacity="0.45"/>
+
+      <!-- Open Eyes -->
+      <g class="sb-eyes-open">
+        <circle cx="67" cy="84" r="7.5" fill="#1e1b18"/>
+        <circle cx="64.5" cy="81" r="2.7" fill="#ffffff"/>
+        <circle cx="69.5" cy="86.5" r="1.2" fill="#ffffff"/>
+        <circle cx="113" cy="84" r="7.5" fill="#1e1b18"/>
+        <circle cx="110.5" cy="81" r="2.7" fill="#ffffff"/>
+        <circle cx="115.5" cy="86.5" r="1.2" fill="#ffffff"/>
+      </g>
+      <!-- Blink Eyes -->
+      <g class="sb-eyes-blink" stroke="#3b2314" stroke-width="3.2" stroke-linecap="round" fill="none">
+        <path d="M59 85 Q67 90 75 85"/>
+        <path d="M105 85 Q113 90 121 85"/>
+      </g>
+
+      <!-- Nose & Happy Mouth -->
+      <path d="M84 94 C84 90, 96 90, 96 94 C96 98, 92 101, 90 101 C88 101, 84 98, 84 94 Z" fill="#1f2937"/>
+      <path d="M90 101 C90 106, 82 109, 77 104 M90 101 C90 106, 98 109, 103 104" fill="none" stroke="#451a03" stroke-width="2.6" stroke-linecap="round"/>
+      <path d="M86 105 C87 112, 93 112, 94 105 Z" fill="#fb7185" stroke="#9f1239" stroke-width="1.2"/>
+
+      <!-- Safety Goggles on Forehead -->
+      <path d="M40 60 L140 60" stroke="#0f172a" stroke-width="6" stroke-linecap="round"/>
+      <rect x="48" y="42" width="38" height="26" rx="10" fill="url(#goggleLens)" stroke="#e2e8f0" stroke-width="3.5"/>
+      <rect x="94" y="42" width="38" height="26" rx="10" fill="url(#goggleLens)" stroke="#e2e8f0" stroke-width="3.5"/>
+      <path d="M86 54 H94" stroke="#cbd5e1" stroke-width="4"/>
+      <path d="M56 49 L68 49" stroke="#ffffff" stroke-width="3" stroke-linecap="round" opacity="0.8"/>
+      <path d="M102 49 L114 49" stroke="#ffffff" stroke-width="3" stroke-linecap="round" opacity="0.8"/>
+    </g>
+  </g>
+</svg>

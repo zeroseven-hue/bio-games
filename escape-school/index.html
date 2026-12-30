@@ -3,23 +3,56 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0b1628">
   <title>現代校園：生物密室逃脫｜生物互動遊戲平台</title>
-  <link rel="stylesheet" href="style.css?v=1.5">
+  <link rel="icon" href="assets/campus-crest.svg?v=school2" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css?v=school2">
+  <script>window.BGS_THEME = 'fantasy'; window.BGS_GAME_ICON = '🏫';</script>
   <script src="../qrcode.min.js?v=1.0"></script>
   <script>if(!window.QRCode){document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"><\/script>');}</script>
 </head>
 <body>
+<!-- 校園防爆鐵捲門轉場層（降下→刷卡綠燈解鎖→捲起） -->
+<div id="shutterDoors" class="shutter-doors" aria-hidden="true">
+  <div class="sd-panel sd-top">
+    <div class="sd-slats"></div>
+    <div class="sd-hazard-bar"></div>
+    <div class="sd-stamp">
+      <span class="sd-eyebrow">CAMPUS SECURITY SHUTTER</span>
+      <strong id="sdSectorNum">SECTOR 01</strong>
+    </div>
+  </div>
+  <div class="sd-panel sd-bottom">
+    <div class="sd-hazard-bar"></div>
+    <div class="sd-sill-text" id="sdStatusText">ACCESS LOCKED</div>
+  </div>
+  <div class="sd-reader-hub" id="sdReaderHub">
+    <div class="sd-hub-ring"></div>
+    <img src="assets/campus-crest.svg?v=school2" alt="" width="76" height="76">
+    <span class="sd-led" aria-hidden="true"></span>
+  </div>
+</div>
+
 <div id="app">
   <!-- 左側教師設定視窗收合後的小標籤 (僅教師端可見) -->
   <button type="button" id="expandHomeBtn" class="pill gold teacherOnly hidden" title="展開教師派卷與設定視窗">⚙️ 展開教師設定 ▶</button>
 
   <!-- 頂部 HUD -->
   <header class="hud">
-    <div class="topname">🏫 現代校園・生物密室逃脫 <span id="stageLabel"></span></div>
+    <div class="topname">
+      <img src="assets/campus-crest.svg?v=school2" alt="校園門禁徽章" class="hudCrest" width="34" height="34">
+      <span class="topnameText">現代校園・生物密室逃脫 <span id="stageLabel"></span></span>
+    </div>
     <div class="controls">
-      <span id="timer" class="pill">⏳ 10:00</span>
+      <div class="sectorChipGroup" aria-label="三關進度">
+        <span class="sectorChip" id="sectorChip0">1</span>
+        <span class="sectorChip" id="sectorChip1">2</span>
+        <span class="sectorChip" id="sectorChip2">3</span>
+      </div>
+      <span id="timer" class="pill timerPill">⏳ 10:00</span>
       <span id="progressPill" class="pill">🔍 0 / 16</span>
-      <button class="pill gold teacherOnly" id="addTimeBtn" title="教師加時：增加 3 分鐘">➕ 延長3分鐘</button>
+      <button class="pill gold teacherOnly" id="addTimeBtn" title="教師加時：增加 3 分鐘">➕ 3分</button>
+      <button class="pill" id="soundBtn" title="開關音效" aria-label="開關音效">🔊</button>
       <button class="pill" id="hintBtn">💡 提示 (<span id="hintsLeft">3</span>)</button>
       <button class="pill" id="pauseBtn">⏸️ 暫停</button>
       <button class="pill gold teacherOnly" id="teacherToggle" title="開啟右上角快速預覽抽屜">🔐 教師預覽</button>
@@ -32,11 +65,39 @@
     <span id="storyBeatText"></span>
   </div>
 
-  <!-- 遊戲主體畫布 -->
+  <!-- 遊戲主體畫布（16:9 鎖定比例置中於單屏內） -->
   <main class="sceneShell">
-    <div class="scene" id="scene">
-      <img id="bg" class="bg" src="assets/scene0.webp" alt="校園生物密室逃脫場景">
+    <div class="scene" id="scene" data-scene="0">
+      <img id="bg" class="bg" src="assets/scene0.webp?v=school2" alt="校園生物密室逃脫場景">
+      <canvas id="fxCanvas" class="fxCanvas" width="1672" height="941" aria-hidden="true"></canvas>
+
+      <!-- 頂部中央「校園門禁鎖芯羅盤」（能量晶片飛入咬合終點） -->
+      <div class="campusHubAnchor hidden" id="campusHubAnchor" aria-hidden="true">
+        <div class="hubGearWrap">
+          <span class="hubGearRing"></span>
+          <img src="assets/campus-crest.svg?v=school2" alt="" width="28" height="28">
+        </div>
+        <div class="hubGems" id="hubGems"></div>
+        <span id="hubCountText">0/6</span>
+      </div>
+
+      <!-- 連對 COMBO 流光橫幅 -->
+      <div id="comboBanner" class="comboBanner hidden" aria-live="polite"></div>
+
+      <!-- 探索熱點層（100% 保留原始座標） -->
       <div id="hotspots"></div>
+
+      <!-- 駐場活體「校園守護柴犬／實驗室小助手：柴助」（依關卡自動停靠於 100% 無遮擋安全區） -->
+      <button type="button" class="stageShibaActor hidden" id="stageShibaActor" title="點一點校園守護柴犬「柴助」！" aria-label="互動校園守護柴犬小助手">
+        <span class="stageShibaTag">🐶 柴助小助手</span>
+        <img src="assets/shiba-helper.svg?v=school2" alt="校園守護柴犬實驗室小助手" draggable="false">
+      </button>
+      <div id="shibaBubble" class="shibaBubble hidden" aria-live="polite"></div>
+
+      <!-- 冷熱距離感應雷達準星 -->
+      <div class="lens" id="lens" aria-hidden="true">
+        <span class="lensRadarPill" id="lensRadarPill">🔎 搜尋中</span>
+      </div>
 
       <!-- 首頁隱形按鈕（支援封面直接點擊） -->
       <div class="homeActions" id="homeActions">
@@ -48,14 +109,14 @@
     </div>
   </main>
 
-  <!-- 左側教師修改視窗 (維持原樣在左邊，支援自由縮放/收合，移除下方重複跳關) -->
+  <!-- 左側教師修改視窗 (維持原樣在左邊，支援自由縮放/收合) -->
   <div id="home" class="glass teacherOnly">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-      <div class="homeBadge">CAMPUS MYSTERY · BIOLOGY ESCAPE</div>
+      <div class="homeBadge">CAMPUS MYSTERY · BIOLOGY ESCAPE · V2.0</div>
       <button type="button" id="collapseHomeBtn" class="pill" style="font-size:12px;padding:4px 10px;background:rgba(255,255,255,0.12)" title="收合左側視窗，全景瀏覽畫面">◀ 收合面板</button>
     </div>
     <h1 style="margin:4px 0 10px">現代校園的<br>生物異常事件</h1>
-    <p style="margin:4px 0 8px;line-height:1.6">放學後的教室黑板在講話，實驗室培養皿發出螢光！跟隨校園守護 AI「阿歪」，解開 16 道生物謎題，找回遺失的記憶核心，解除校園神秘危機！</p>
+    <p style="margin:4px 0 8px;line-height:1.6">放學後的教室黑板在講話，實驗室培養皿發出螢光！跟隨校園守護 AI「阿歪」與柴犬實驗室小助手「柴助」，解開 16 道生物謎題，刷卡解鎖鐵捲門解除校園危機！</p>
     <p id="introDuration"><b>⏱️ 本次挑戰時間：全場 10 分鐘</b></p>
 
     <!-- 🔐 教師派卷與題庫設定面板 -->
@@ -63,7 +124,7 @@
       <summary style="cursor:pointer;font-weight:800;color:#f5d0fe;outline:none">⚙️ 教師派卷與題庫設定（點擊展開 / 單元選擇・時間・派發 QR Code）</summary>
       <div class="settingsBox" style="margin-top:10px;display:flex;flex-direction:column;gap:10px">
         <div class="settingGroup">
-          <label for="unitSelect" class="settingLabel">📚 1. 選擇測驗題庫單元（連線全平台 94 單元 5,269+ 題）：</label>
+          <label for="unitSelect" class="settingLabel">📚 1. 選擇測驗題庫單元（連線全平台共用題庫）：</label>
           <select id="unitSelect" class="unitSelect">
             <option value="demo">✨ 現代校園示範題庫 (16 題原生試題)</option>
           </select>
@@ -95,7 +156,7 @@
         </div>
 
         <div class="settingGroup" style="border-color:#38bdf8">
-          <div class="settingLabel" style="color:#7dd3fc">📱 3. 課堂學生派發專區（自動生成免登入學生端）：</div>
+          <div class="settingLabel" style="color:#7dd3fc">📱 3. 課堂學生派發專區（自動生成鎖定學生端）：</div>
           <button type="button" id="genQRBtn" class="primary" style="font-size:14px;padding:7px 16px">📱 產生學生端 QR Code 與派發網址</button>
           <div id="studentQRArea" class="hidden" style="margin-top:10px;text-align:center">
             <div id="studentQRCode"></div>
@@ -123,7 +184,7 @@
     </div>
   </div>
 
-  <!-- 關卡資訊與進度軌 -->
+  <!-- 關卡資訊與進度軌（左上精簡懸浮卡） -->
   <div id="stageInfo" class="glass stageTitle hidden">
     <h2 id="levelName">異常教室</h2>
     <p id="levelStory">黑板在講話？窗外那坨東西還在跟我眨眼！</p>
@@ -131,10 +192,10 @@
     <div class="progressRail" aria-label="關卡進度"><div id="progressFill"></div></div>
   </div>
 
-  <!-- 可拖曳阿歪 AI 吉祥物與對話氣泡 -->
-  <div id="aywaiWidget" class="aywai-widget" role="region" aria-label="可拖曳阿歪 AI 吉祥物">
+  <!-- 可拖曳阿歪 AI 吉祥物與對話氣泡（使用輕量 WebP） -->
+  <div id="aywaiWidget" class="aywai-widget hidden" role="region" aria-label="可拖曳阿歪 AI 吉祥物">
     <div class="dragHint">⠿ 可拖曳阿歪</div>
-    <div class="avatar" id="avatar"><img id="mascot" src="assets/aywai.png" alt="阿歪 AI" draggable="false"></div>
+    <div class="avatar" id="avatar"><img id="mascot" src="assets/aywai.webp?v=school2" alt="阿歪 AI" draggable="false"></div>
     <div id="aywaiSpeech" class="speech" title="點擊收起/展開對話">
       準備好展開校園生物調查了嗎？快點擊畫面中的可疑線索！
     </div>
@@ -142,7 +203,7 @@
 
   <!-- 劇情對話條（阿歪逐句指導，隨時可按略過） -->
   <section class="dialogue hidden" id="dialogue" aria-live="polite">
-    <div class="avatar" id="dialogueAvatar"><img id="dialogueMascot" src="assets/aywai.png" alt="阿歪 AI"></div>
+    <div class="avatar" id="dialogueAvatar"><img id="dialogueMascot" src="assets/aywai.webp?v=school2" alt="阿歪 AI"></div>
     <div class="dialogueText">
       <b>阿歪 AI <small id="dialogueCounter">1 / 3</small></b>
       <p id="bubble">準備調查！</p>
@@ -154,17 +215,17 @@
   <!-- 底部任務提示列 -->
   <footer class="foot">
     <span id="mission">探索三關，破解 16 道生物謎題</span>
-    <span>找線索 → 答題 → 獲得認證 → 解鎖下一關</span>
+    <span>移動掃描找線索 → 答題拿門禁晶片 → 刷卡開鐵捲門</span>
   </footer>
 
-  <!-- 右上角快速預覽抽屜面板 (完整保留原樣，專門負責快速跳關與機關測試) -->
+  <!-- 右上角快速預覽抽屜面板 -->
   <aside id="teacher" class="teacher hidden teacherOnly">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
       <h3 style="margin:0;color:#fde047;font-size:17px">🔐 教師預覽與控制台</h3>
       <button type="button" id="closeTeacher" class="pill" style="font-size:12px;padding:3px 9px">✖ 關閉</button>
     </div>
     <p style="font-size:13px;line-height:1.5;color:#c5c8e6;margin:4px 0 10px">
-      可直接跳關檢查題庫、機關與倒數計時。
+      可直接跳關檢查題庫、機關、刷卡鐵捲門與倒數計時。
     </p>
     <div class="buttons" style="display:flex;gap:7px;flex-wrap:wrap">
       <button data-jump="0" class="pill">🏠 首頁</button>
@@ -174,106 +235,151 @@
       <button data-jump="4" class="pill">🏆 結局展示</button>
       <button id="testPuzzle2Btn" class="pill">🧫 測試第 2 關滲透機關</button>
       <button id="testPuzzle3Btn" class="pill">🤖 測試第 3 關記憶重組</button>
+      <button id="testRitualBtn" class="pill">💳 測試刷門禁卡儀式</button>
       <button id="resumeTimerBtn" class="pill">▶ 繼續計時</button>
       <button id="resetProgressBtn" class="pill">🔄 重設進度</button>
     </div>
   </aside>
 
-  <!-- 通用線索答題彈窗 Modal -->
+  <!-- 抗眩光羊皮紙線索答題彈窗 Modal -->
   <div id="modal" class="modal hidden">
-    <div class="panel">
-      <div id="modalMeta" class="meta">第 1 關｜線索 1</div>
-      <h2 id="modalTitle">題目載入中……</h2>
-      <div id="modalText"></div>
-      <div class="answers" id="answers"></div>
-      <div id="feedback" class="feedback hidden"></div>
-      <div class="actions">
-        <button id="back">返回探索</button>
-        <button class="primary hidden" id="next">收下線索</button>
+    <div class="panel parchmentPanel">
+      <div class="parchmentTop">
+        <span id="modalMeta" class="meta">第 1 關｜線索 1</span>
+        <span id="modalDiff" class="diffBadge">基礎</span>
+      </div>
+      <div class="parchmentBody">
+        <h2 id="modalTitle">題目載入中……</h2>
+        <div id="modalText"></div>
+        <div class="answers" id="answers"></div>
+        <div id="feedback" class="feedback hidden"></div>
+        <div class="actions">
+          <button id="back" class="parchmentGhostBtn">返回探索</button>
+          <button class="primary parchmentPrimaryBtn hidden" id="next">收下門禁晶片</button>
+        </div>
       </div>
     </div>
   </div>
 
   <!-- 特殊解鎖機關彈窗 (Stage 2 滲透配對 / Stage 3 探究歷程排序) -->
   <div id="puzzleOverlay" class="modal hidden">
-    <div class="panel" style="max-width:880px">
-      <div class="meta" id="puzzleKicker">🔐 關卡終極核心解鎖</div>
-      <h2 id="puzzleTitle">機關挑戰</h2>
-      <p id="puzzlePrompt" style="white-space:pre-line;line-height:1.6"></p>
-      <div id="puzzleContainer"></div>
-      <div id="puzzleStatus" class="mechanic-progress"></div>
-      <div class="actions" style="justify-content:center;gap:12px;margin-top:14px">
-        <button id="puzzleResetBtn" class="pill">🔄 重新排序</button>
-        <button id="puzzleSubmitBtn" class="primary">🔓 驗證並解鎖</button>
+    <div class="panel parchmentPanel" style="max-width:900px">
+      <div class="parchmentTop">
+        <span class="meta" id="puzzleKicker">🔐 關卡終極核心解鎖</span>
+      </div>
+      <div class="parchmentBody">
+        <h2 id="puzzleTitle">機關挑戰</h2>
+        <p id="puzzlePrompt" style="white-space:pre-line;line-height:1.55"></p>
+        <div id="puzzleContainer"></div>
+        <div id="puzzleStatus" class="mechanic-progress"></div>
+        <div class="actions" style="justify-content:center;gap:12px;margin-top:10px">
+          <button id="puzzleResetBtn" class="parchmentGhostBtn">🔄 重新排序</button>
+          <button id="puzzleSubmitBtn" class="primary parchmentPrimaryBtn">🔓 驗證並解鎖</button>
+        </div>
       </div>
     </div>
   </div>
 
-  <!-- 關卡認證頒發彈窗 -->
+  <!-- 關卡認證頒發 ＋ 親手刷校園門禁卡解鎖鐵捲門儀式彈窗 -->
   <div id="awardCurtain" class="awardCurtain hidden" role="dialog" aria-modal="true" aria-labelledby="awardTitle">
-    <div class="awardCard">
-      <div class="meta" id="awardKicker">階段認證解鎖</div>
-      <div id="awardMedal" class="awardMedal">🏅</div>
-      <h2 id="awardTitle">關卡認證</h2>
-      <p id="awardDescription"></p>
-      <p id="awardAw" style="color:#ffd2bb;font-style:italic"></p>
-      <button class="primary" id="awardContinue">領取認證・進入下一關 ▶</button>
+    <div class="awardCard parchmentPanel">
+      <div class="parchmentTop">
+        <span class="meta" id="awardKicker">階段認證解鎖</span>
+        <span class="diffBadge diff-easy">碎片已集齊</span>
+      </div>
+      <div class="parchmentBody" style="text-align:center">
+        <div id="awardMedal" class="awardMedal">🏅</div>
+        <h2 id="awardTitle">關卡認證</h2>
+        <p id="awardDescription"></p>
+        <p id="awardAw" class="awardQuote"></p>
+
+        <!-- 互動刷卡解鎖儀式 -->
+        <div class="swipeRitualBox" id="swipeRitualBox">
+          <div class="swipePrompt" id="swipePrompt">💳 請向右拖曳（或點擊）校園門禁卡感應解鎖鐵捲門！</div>
+          <div class="swipeTrack" id="swipeTrack">
+            <div class="swipeReaderZone" id="swipeReaderZone">
+              <span class="readerIcon" id="readerIcon">🔒</span>
+              <span id="readerText">RFID 讀卡區</span>
+            </div>
+            <button type="button" class="accessCardDraggable" id="accessCardBtn" aria-label="拖曳或點擊刷校園門禁卡">
+              <span class="cardChip"></span>
+              <span class="cardTitle">BIO-ID 門禁卡 ▶</span>
+            </button>
+          </div>
+        </div>
+
+        <button class="primary parchmentPrimaryBtn" id="awardContinue" disabled>🚪 升起鐵捲門・進入下一關 ▶</button>
+      </div>
     </div>
   </div>
 
   <!-- 倒數超時彈窗（支援老師加時） -->
   <div id="timeoutOverlay" class="modal hidden">
-    <div class="panel" style="text-align:center;max-width:520px;border-color:#f59e0b">
-      <div style="font-size:3.2rem;margin-bottom:6px">⏰</div>
-      <h2 style="color:#fbbf24">本次冒險時間到了！</h2>
-      <p style="color:#cbd5e1;line-height:1.6">
-        校園警報聲響起，倒數時間暫時耗盡！<br>
-        已解開的謎題與獲得的關卡認證均已完整保留。<br>
-        若課堂活動需要更多時間，可請老師同意後加時繼續！
-      </p>
-      <div id="timeoutBadgesArea" style="margin:12px 0;font-weight:700;color:#6ee7b7"></div>
-      <div class="actions" style="justify-content:center;gap:10px;margin-top:16px;flex-wrap:wrap">
-        <button id="extend3MinBtn" class="pill gold" style="padding:11px 18px">⌛ 經老師同意，延長 3 分鐘</button>
-        <button id="extend5MinBtn" class="pill gold" style="padding:11px 18px">⌛ 延長 5 分鐘</button>
-        <button id="finishNowBtn" class="primary" style="padding:11px 18px">🏁 前往成績結算</button>
+    <div class="panel parchmentPanel" style="text-align:center;max-width:520px">
+      <div class="parchmentTop">
+        <span class="meta">⏰ 校園警報提醒</span>
+      </div>
+      <div class="parchmentBody">
+        <div style="font-size:2.8rem;margin-bottom:4px">⏰</div>
+        <h2 style="color:#92400e">本次冒險時間到了！</h2>
+        <p style="line-height:1.55">
+          校園警報聲響起，倒數時間暫時耗盡！已解開的謎題與認證均完整保留。<br>
+          若課堂需要更多時間，可請老師同意後加時繼續！
+        </p>
+        <div id="timeoutBadgesArea" style="margin:10px 0;font-weight:800;color:#15803d"></div>
+        <div class="actions" style="justify-content:center;gap:10px;margin-top:12px;flex-wrap:wrap">
+          <button id="extend3MinBtn" class="parchmentGhostBtn" style="padding:10px 16px">⌛ 延長 3 分鐘</button>
+          <button id="extend5MinBtn" class="parchmentGhostBtn" style="padding:10px 16px">⌛ 延長 5 分鐘</button>
+          <button id="finishNowBtn" class="primary parchmentPrimaryBtn" style="padding:10px 16px">🏁 前往成績結算</button>
+        </div>
       </div>
     </div>
   </div>
 
   <!-- 複製成績提示彈窗 -->
   <div id="copyNoticeOverlay" class="modal hidden">
-    <div class="panel" style="max-width:440px;text-align:center;border-color:#38bdf8">
-      <div style="font-size:2.8rem;margin-bottom:6px">📋</div>
-      <h3 style="color:#38bdf8;margin:0 0 10px;font-size:24px">已複製探險戰報！</h3>
-      <p style="font-size:15px;color:#cbd5e1;line-height:1.6">
-        成績資料已成功存入剪貼簿。<br>
-        請前往 <strong>Google Classroom</strong> 作業區直接貼上（Ctrl+V），並附上螢幕截圖即可繳交！
-      </p>
-      <button id="closeCopyNotice" class="primary" style="margin-top:12px">知道了</button>
+    <div class="panel parchmentPanel" style="max-width:440px;text-align:center">
+      <div class="parchmentTop">
+        <span class="meta">📋 戰報複製成功</span>
+      </div>
+      <div class="parchmentBody">
+        <div style="font-size:2.6rem;margin-bottom:4px">📋</div>
+        <h3 style="color:#0369a1;margin:0 0 8px;font-size:22px">已複製探險戰報！</h3>
+        <p style="font-size:15px;line-height:1.55">
+          成績資料已成功存入剪貼簿。請前往 <strong>Google Classroom</strong> 作業區直接貼上（Ctrl+V），並附上螢幕截圖即可繳交！
+        </p>
+        <button id="closeCopyNotice" class="primary parchmentPrimaryBtn" style="margin-top:10px">知道了</button>
+      </div>
     </div>
   </div>
 
   <!-- 結局全覽與成果卡 -->
   <div id="ending" class="ending hidden">
-    <div class="endingCard glass">
-      <div style="font-size:4rem;margin-bottom:8px">🎉</div>
-      <h1>校園危機解除！</h1>
-      <p style="color:#ffe2ac;font-size:clamp(17px,2vw,22px);font-weight:800;margin:6px 0 16px">
-        你破解了 16 道生物謎題，阿歪找回了守護 AI 的核心記憶！
-      </p>
-      <div id="endingStats" class="endingStats"></div>
-      <div class="endingActions" style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px">
-        <button id="submitGasScoreBtn" class="primary" style="background:linear-gradient(135deg, #0284c7, #0369a1);font-size:1.05rem;padding:12px 22px;color:white;font-weight:800;border:none;border-radius:12px;cursor:pointer;">🚀 查看結算與交卷檢核</button>
-        <button id="copyReportBtn" class="goldBtn">📋 複製探險戰報 (斷網備用)</button>
-        <button id="endingAwards" class="pill">🏅 查看所有認證</button>
-        <button id="again" class="primary">🔄 重新挑戰</button>
+    <div class="endingCard parchmentPanel">
+      <div class="parchmentTop">
+        <span class="meta">🎉 校園危機解除</span>
+      </div>
+      <div class="parchmentBody" style="text-align:center">
+        <div style="font-size:3.2rem;margin-bottom:4px">🎉</div>
+        <h1>校園危機解除！</h1>
+        <p style="color:#92400e;font-size:clamp(16px,1.8vw,20px);font-weight:800;margin:4px 0 12px">
+          你破解了 16 道生物謎題，阿歪與柴助成功守護了整座校園！
+        </p>
+        <div id="endingStats" class="endingStats"></div>
+        <div class="endingActions" style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:12px">
+          <button id="submitGasScoreBtn" class="primary parchmentPrimaryBtn">🚀 查看結算與交卷檢核</button>
+          <button id="copyReportBtn" class="parchmentGhostBtn">📋 複製探險戰報 (斷網備用)</button>
+          <button id="endingAwards" class="parchmentGhostBtn">🏅 查看所有認證</button>
+          <button id="again" class="parchmentGhostBtn">🔄 重新挑戰</button>
+        </div>
       </div>
     </div>
   </div>
 </div>
 
 <script defer src="../score-submit-modal.js?v=20261220_v2"></script>
-<script defer src="../escape-adapter.js?v=1.1"></script>
-<script defer src="game.js?v=4.4"></script>
+<script defer src="../escape-adapter.js?v=1.4"></script>
+<script defer src="renderer.js?v=school2"></script>
+<script defer src="game.js?v=school2"></script>
 </body>
 </html>

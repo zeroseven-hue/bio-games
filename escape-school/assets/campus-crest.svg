@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <defs>
+    <linearGradient id="shieldGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1e293b"/>
+      <stop offset="55%" stop-color="#0f2544"/>
+      <stop offset="100%" stop-color="#0a1628"/>
+    </linearGradient>
+    <linearGradient id="goldRim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fff1b8"/>
+      <stop offset="45%" stop-color="#e4b55c"/>
+      <stop offset="100%" stop-color="#9a6418"/>
+    </linearGradient>
+    <linearGradient id="cyanCore" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#99f6e4"/>
+      <stop offset="50%" stop-color="#22d3ee"/>
+      <stop offset="100%" stop-color="#0284c7"/>
+    </linearGradient>
+    <linearGradient id="amberChip" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fde68a"/>
+      <stop offset="100%" stop-color="#d97706"/>
+    </linearGradient>
+    <filter id="softGlow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="2.6" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Outer rotating decorative ring arcs -->
+  <g fill="none" stroke="url(#goldRim)" stroke-width="2.2" opacity="0.65">
+    <path d="M22 60a38 38 0 0 1 18-32" stroke-linecap="round"/>
+    <path d="M98 60a38 38 0 0 1-18 32" stroke-linecap="round"/>
+  </g>
+
+  <!-- Main Campus Security Shield -->
+  <path d="M60 8 L104 24 V58 C104 84 85 103 60 113 C35 103 16 84 16 58 V24 Z"
+        fill="url(#shieldGrad)" stroke="url(#goldRim)" stroke-width="4.5" stroke-linejoin="round"/>
+  <path d="M60 15 L97 29 V57 C97 79 81 95 60 104 C39 95 23 79 23 57 V29 Z"
+        fill="none" stroke="#38bdf8" stroke-width="1.4" stroke-dasharray="5 4" opacity="0.65"/>
+
+  <!-- Embedded Smartcard Access Plate -->
+  <rect x="33" y="34" width="54" height="40" rx="6" fill="#0b1f3a" stroke="url(#goldRim)" stroke-width="2"/>
+  <!-- Gold RFID Chip -->
+  <g transform="translate(39,46)">
+    <rect x="0" y="0" width="16" height="13" rx="2.5" fill="url(#amberChip)" stroke="#78350f" stroke-width="1"/>
+    <path d="M5.5 0v13M10.5 0v13M0 6.5h16" stroke="#92400e" stroke-width="0.9" fill="none"/>
+  </g>
+  <!-- RFID Wave Arcs -->
+  <g fill="none" stroke="#5eead4" stroke-width="1.8" stroke-linecap="round" opacity="0.9">
+    <path d="M63 48 a8 8 0 0 1 0 10"/>
+    <path d="M68 44 a13 13 0 0 1 0 18"/>
+    <path d="M73 40 a18 18 0 0 1 0 26"/>
+  </g>
+
+  <!-- DNA Double Helix Emblem -->
+  <g filter="url(#softGlow)" transform="translate(0, 0)">
+    <path d="M44 82 C50 75, 70 89, 76 82" fill="none" stroke="url(#cyanCore)" stroke-width="2.6" stroke-linecap="round"/>
+    <path d="M44 88 C50 95, 70 81, 76 88" fill="none" stroke="#fde68a" stroke-width="2.2" stroke-linecap="round"/>
+    <line x1="49" y1="81" x2="49" y2="89" stroke="#e0f2fe" stroke-width="1.6"/>
+    <line x1="60" y1="83" x2="60" y2="87" stroke="#e0f2fe" stroke-width="1.6"/>
+    <line x1="71" y1="81" x2="71" y2="89" stroke="#e0f2fe" stroke-width="1.6"/>
+  </g>
+
+  <!-- Top Bio-Sensor Star Core -->
+  <circle cx="60" cy="24" r="6" fill="url(#cyanCore)" stroke="#fff" stroke-width="1.4" filter="url(#softGlow)"/>
+  <circle cx="60" cy="24" r="2.2" fill="#ffffff"/>
+
+  <!-- Bottom Campus Badge Label Bar -->
+  <rect x="44" y="95" width="32" height="9" rx="4.5" fill="url(#goldRim)"/>
+  <text x="60" y="101.8" text-anchor="middle" font-family="system-ui, sans-serif" font-size="6.4" font-weight="900" fill="#291507" letter-spacing="0.6">BIO-ID</text>
+</svg>
