@@ -504,34 +504,69 @@ body.has-preview-banner .scene {
 }
 .storyBeatIcon { font-size: 18px; }
 
-/* 左下安全區駐場活體「柴郡貓＆白兔先生」 */
+/* 左下安全區駐場活體「柴郡貓＆白兔先生」（3D 繪本精品立繪＋紫金魔法底座） */
 .stageMascotActor {
   position: absolute;
   left: 1.6%;
-  bottom: 6%;
+  bottom: 4.5%;
   z-index: 6;
-  width: clamp(86px, 11.2vw, 146px);
+  width: clamp(118px, 12.8vw, 170px);
+  aspect-ratio: 520 / 462;
   border: none;
   background: transparent;
   padding: 0;
   cursor: pointer;
   pointer-events: all;
   transform-origin: bottom center;
-  animation: mascotFloat 3.3s ease-in-out infinite;
-  transition: filter 0.16s ease, transform 0.2s ease;
+  animation: mascotStageFloat 3.6s ease-in-out infinite;
+  transition: filter 0.18s ease, transform 0.18s ease;
 }
-.stageMascotActor img {
+.mascotHoloPedestal {
+  position: absolute;
+  left: 10%;
+  right: 10%;
+  bottom: 0;
+  height: 17%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(244, 114, 182, 0.5) 0%, rgba(168, 85, 247, 0.34) 48%, rgba(45, 212, 191, 0.16) 72%, transparent 86%);
+  filter: blur(2.5px);
+  pointer-events: none;
+  animation: mascotPedestalPulse 3.6s ease-in-out infinite;
+}
+.mascotAuraRing {
+  position: absolute;
+  left: 13%;
+  right: 13%;
+  bottom: 2%;
+  height: 13%;
+  border-radius: 50%;
+  border: 1.8px solid rgba(253, 224, 71, 0.72);
+  box-shadow: 0 0 12px rgba(244, 114, 182, 0.55), inset 0 0 8px rgba(45, 212, 191, 0.35);
+  pointer-events: none;
+}
+.mascotSpriteImg {
+  position: relative;
+  z-index: 2;
   width: 100%;
-  height: auto;
+  height: 100%;
+  object-fit: contain;
   display: block;
-  filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.65));
+  filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.58)) drop-shadow(0 0 10px rgba(244, 114, 182, 0.2));
+  pointer-events: none;
+}
+.mascotFxCanvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 3;
   pointer-events: none;
 }
 .stageMascotActor:hover {
-  filter: brightness(1.1) drop-shadow(0 0 18px rgba(244, 114, 182, 0.72));
+  filter: brightness(1.08) drop-shadow(0 0 20px rgba(244, 114, 182, 0.78));
 }
 .stageMascotActor.hop {
-  animation: mascotHop 0.52s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
+  animation: mascotHop 0.54s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
 }
 .stageMascotActor.startled {
   animation: mascotStartle 0.44s linear !important;
@@ -539,27 +574,33 @@ body.has-preview-banner .scene {
 }
 .stageMascotTag {
   position: absolute;
-  top: -18px;
+  top: -16px;
   left: 50%;
   transform: translateX(-50%);
+  z-index: 4;
   white-space: nowrap;
   font-size: 11px;
   font-weight: 900;
   color: #fef3c7;
-  background: rgba(24, 10, 44, 0.9);
-  border: 1px solid rgba(234, 182, 87, 0.75);
+  background: linear-gradient(135deg, rgba(88, 28, 135, 0.94), rgba(157, 23, 77, 0.9));
+  border: 1.5px solid #fde047;
   border-radius: 999px;
-  padding: 1px 8px;
+  padding: 2px 10px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.48);
   pointer-events: none;
 }
-@keyframes mascotFloat {
-  0%, 100% { transform: translateY(0) rotate(-1.5deg); }
-  50% { transform: translateY(-7px) rotate(1.5deg); }
+@keyframes mascotPedestalPulse {
+  0%, 100% { transform: scale(0.95); opacity: 0.78; }
+  50% { transform: scale(1.08); opacity: 1; }
+}
+@keyframes mascotStageFloat {
+  0%, 100% { transform: translateY(0) scaleY(1) rotate(-0.6deg); }
+  50% { transform: translateY(-5px) scaleY(1.02) rotate(0.6deg); }
 }
 @keyframes mascotHop {
-  0%, 100% { transform: translateY(0) rotate(0deg); }
-  35% { transform: translateY(-16px) rotate(-6deg); }
-  68% { transform: translateY(-5px) rotate(5deg); }
+  0%, 100% { transform: translateY(0) scale(1); }
+  38% { transform: translateY(-16px) scale(1.07); }
+  72% { transform: translateY(-4px) scale(0.97); }
 }
 @keyframes mascotStartle {
   0%, 100% { transform: translateX(0); }
@@ -571,7 +612,7 @@ body.has-preview-banner .scene {
 .mascotBubble {
   position: absolute;
   left: 16px;
-  bottom: 148px;
+  bottom: 182px;
   z-index: 7;
   max-width: 310px;
   background: #fefcf6;

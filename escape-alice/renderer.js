@@ -820,6 +820,87 @@
       }
       ctx.globalAlpha = 1;
       ctx.restore();
+      this.renderMascotOverlay();
+    }
+
+    // 柴郡貓＆白兔先生精品立繪 60fps 活體疊加光效（懷錶金光脈衝、十字星芒、浮動紫青孢子）
+    renderMascotOverlay() {
+      const mCanvas = document.getElementById('mascotFxCanvas');
+      if (!mCanvas) return;
+      const mctx = mCanvas.getContext('2d');
+      const W = mCanvas.width;
+      const H = mCanvas.height;
+      mctx.clearRect(0, 0, W, H);
+      if (this.reducedMotion) return;
+
+      const t = this.time;
+      const pulse = 0.5 + 0.5 * Math.sin(t * 3.0);
+
+      mctx.save();
+      mctx.globalCompositeOperation = 'screen';
+
+      // 白兔手中黃金懷錶呼吸金光
+      const wx = W * 0.72;
+      const wy = H * 0.62;
+      const wg = mctx.createRadialGradient(wx, wy, 2, wx, wy, 20 + pulse * 10);
+      wg.addColorStop(0, `rgba(255, 249, 196, ${0.46 + pulse * 0.28})`);
+      wg.addColorStop(0.5, `rgba(253, 224, 71, ${0.22 + pulse * 0.16})`);
+      wg.addColorStop(1, 'rgba(234, 179, 8, 0)');
+      mctx.fillStyle = wg;
+      mctx.beginPath();
+      mctx.arc(wx, wy, 22 + pulse * 10, 0, Math.PI * 2);
+      mctx.fill();
+
+      // 懷錶與眼鏡定期十字星芒閃耀（每 3.2 秒）
+      const glintCycle = t % 3.2;
+      if (glintCycle < 0.72) {
+        const gp = Math.sin((glintCycle / 0.72) * Math.PI);
+        const gx = wx + (glintCycle / 0.72 - 0.5) * 10;
+        const gy = wy - 4;
+        mctx.fillStyle = `rgba(255, 255, 255, ${gp * 0.88})`;
+        mctx.beginPath();
+        mctx.arc(gx, gy, 2.8 * gp + 0.8, 0, Math.PI * 2);
+        mctx.fill();
+        mctx.strokeStyle = `rgba(254, 240, 138, ${gp * 0.9})`;
+        mctx.lineWidth = 1.6;
+        mctx.beginPath();
+        mctx.moveTo(gx - 9 * gp, gy);
+        mctx.lineTo(gx + 9 * gp, gy);
+        mctx.moveTo(gx, gy - 9 * gp);
+        mctx.lineTo(gx, gy + 9 * gp);
+        mctx.stroke();
+      }
+
+      // 柴郡貓雙眼奇幻微光（琥珀綠柔閃）
+      const eyeGlow = 0.28 + 0.22 * Math.sin(t * 2.4 + 1.1);
+      [
+        [W * 0.34, H * 0.45],
+        [W * 0.44, H * 0.43]
+      ].forEach(([ex, ey]) => {
+        const eg = mctx.createRadialGradient(ex, ey, 1, ex, ey, 9);
+        eg.addColorStop(0, `rgba(190, 242, 100, ${eyeGlow})`);
+        eg.addColorStop(1, 'rgba(74, 222, 128, 0)');
+        mctx.fillStyle = eg;
+        mctx.beginPath();
+        mctx.arc(ex, ey, 9, 0, Math.PI * 2);
+        mctx.fill();
+      });
+
+      // 身邊緩緩飄升 4 顆夢幻螢光孢子微粒
+      for (let i = 0; i < 4; i++) {
+        const px = W * (0.14 + i * 0.24) + Math.sin(t * (1.2 + i * 0.3) + i * 1.9) * 10;
+        const travel = (t * 16 + i * 26) % 44;
+        const py = H * (0.58 + (i % 2) * 0.16) - travel;
+        const pa = Math.sin((travel / 44) * Math.PI);
+        mctx.fillStyle = i % 2 === 0
+          ? `rgba(249, 168, 212, ${pa * 0.85})`
+          : `rgba(110, 255, 235, ${pa * 0.85})`;
+        mctx.beginPath();
+        mctx.arc(px, py, 2.2 + (i % 2), 0, Math.PI * 2);
+        mctx.fill();
+      }
+
+      mctx.restore();
     }
   }
 
