@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>UFO 綁架大逃亡：星際牧場保衛戰 | Bio-UFO</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🛸</text></svg>" />
+  <link rel="stylesheet" href="style.css?v=ufo4" />
+  <script>
+    window.BGS_THEME = 'scifi';
+    window.BGS_GAME_ICON = '🛸';
+    window.__DISABLE_BGS_AUTO_LOGIN__ = true;
+  </script>
+</head>
+<body class="ufo-body">
+  <!-- 全螢幕邊框警報／冷凍／護盾特效 -->
+  <div id="fx-overlay" class="fx-overlay" aria-hidden="true"></div>
+
+  <!-- 非阻塞頂部 Toast 提示 -->
+  <div id="toast-banner" class="toast-banner" aria-live="polite"></div>
+
+  <!-- 課堂派卷守門員（裸網址無 preview=teacher 且無 unit 時阻擋） -->
+  <div id="dispatch-gate" class="gate-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="gate-title">
+    <div class="gate-card">
+      <div class="gate-icon">🔒</div>
+      <h2 id="gate-title">課堂專屬測驗任務</h2>
+      <p>本遊戲僅限課堂測驗使用，請掃描老師白板上的 <strong>QR Code</strong> 進入作答。</p>
+      <p class="gate-sub">老師若要進行備課預覽或大螢幕投影主持，請從大廳一點選「🚀 直接進入遊戲」。</p>
+      <a href="../index.html" class="btn-primary gate-btn">← 返回大廳一</a>
+    </div>
+  </div>
+
+  <!-- 教師一鍵緊急暫停（空白鍵 Space） -->
+  <div id="teacher-pause-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="老師講解中">
+    <div class="modal-card pause-card">
+      <div class="pause-emoji">👨‍🏫</div>
+      <h2>老師講解中，請看黑板</h2>
+      <p>討論鎖定、計時器、音效與作答已全面凍結，準備好後再繼續逃亡！</p>
+      <button type="button" id="btn-resume-game" class="btn-primary btn-lg">▶ 繼續逃亡任務</button>
+    </div>
+  </div>
+
+  <!-- 遊戲內確認對話框（取代原生 confirm） -->
+  <div id="confirm-modal" class="modal-backdrop confirm-layer hidden" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+    <div class="modal-card confirm-card">
+      <h3 id="confirm-title">確認操作</h3>
+      <p id="confirm-desc"></p>
+      <div class="confirm-actions">
+        <button type="button" id="confirm-cancel" class="btn-ghost-dark">取消，返回遊戲</button>
+        <button type="button" id="confirm-ok" class="btn-primary">確認並繼續</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 教師管理 PIN 密碼鎖（遮罩輸入，絕不外洩密碼） -->
+  <div id="teacher-pin-modal" class="modal-backdrop confirm-layer hidden" role="dialog" aria-modal="true" aria-labelledby="teacher-pin-title">
+    <div class="modal-card pin-card">
+      <h3 id="teacher-pin-title">🔒 教師管理功能</h3>
+      <label class="pin-field">
+        <span>請輸入教師管理密碼</span>
+        <input type="password" id="teacher-pin-input" autocomplete="off" placeholder="請輸入密碼" maxlength="10" />
+      </label>
+      <p id="teacher-pin-error" class="pin-error" role="status"></p>
+      <div class="confirm-actions">
+        <button type="button" id="btn-pin-cancel" class="btn-ghost-dark">取消</button>
+        <button type="button" id="btn-pin-unlock" class="btn-primary">🔓 解鎖進入設定</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ⚙️ 四分頁教師設定與派卷後台（對齊 bio-defuse / jurassic 標準） -->
+  <div id="teacher-settings-modal" class="modal-backdrop tset-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="tset-title">
+    <div class="modal-card tset-dialog">
+      <button type="button" id="btn-tset-close-x" class="tset-close-x" aria-label="關閉設定">×</button>
+      <h2 id="tset-title">⚙️ UFO 綁架大逃亡 教師設定與派卷後台</h2>
+      <p class="tset-subtitle">調整牧場隊伍、回合與戰術規則，一鍵產生帶設定的學生派卷 QR Code。</p>
+
+      <div class="tset-tabs" role="tablist" aria-label="課堂設定分頁">
+        <button type="button" class="tset-tab" data-tset-tab="teams" role="tab" aria-selected="true">🧭 隊伍與模式</button>
+        <button type="button" class="tset-tab" data-tset-tab="rules" role="tab" aria-selected="false">⏱️ 回合與規則</button>
+        <button type="button" class="tset-tab" data-tset-tab="manage" role="tab" aria-selected="false">📜 戰局與快照</button>
+        <button type="button" class="tset-tab" data-tset-tab="dispatch" role="tab" aria-selected="false">📱 儲存與派卷</button>
+      </div>
+
+      <!-- 分頁 1：隊伍與模式 -->
+      <section class="tset-panel" data-tset-panel="teams">
+        <div class="tset-grid-2">
+          <label class="tset-field">
+            <span>遊玩模式</span>
+            <select id="tset-mode" class="styled-select">
+              <option value="group-tablet">👥 各組平板輪流競賽</option>
+              <option value="projector">🖥️ 全班大螢幕投影主持</option>
+              <option value="solo">🧑‍🚀 個人單機自主挑戰</option>
+            </select>
+          </label>
+          <label class="tset-field" id="tset-team-count-wrap">
+            <span>參賽組數（2～5 組）</span>
+            <select id="tset-team-count" class="styled-select">
+              <option value="2">2 組對決</option>
+              <option value="3">3 組競賽</option>
+              <option value="4" selected>4 組標準</option>
+              <option value="5">5 組全開</option>
+            </select>
+          </label>
+          <label class="tset-field hidden" id="tset-solo-qcount-wrap">
+            <span>個人極限逃亡題數</span>
+            <select id="tset-solo-qcount" class="styled-select">
+              <option value="5">5 題（暖身快跑）</option>
+              <option value="8">8 題（輕量衝刺）</option>
+              <option value="10" selected>10 題（標準逃亡）</option>
+              <option value="12">12 題（進階衝刺）</option>
+              <option value="15">15 題（菁英逃亡）</option>
+              <option value="20">20 題（完整挑戰）</option>
+              <option value="25">25 題（終極耐力）</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="tset-roster-head">
+          <h3>🐄 每組牧場角色與自訂隊名</h3>
+          <div class="tset-roster-btns">
+            <button type="button" id="btn-tset-animal-names" class="btn-mini">🐾 動物隊名</button>
+            <button type="button" id="btn-tset-default-names" class="btn-mini">⚡ 第 1 組～第 N 組</button>
+          </div>
+        </div>
+        <div id="tset-roster" class="tset-roster"></div>
+        <p class="tset-help">五套原生 3D 動物角色（乳牛、綿羊、小豬、羊駝、牧羊犬）可自由命名，派卷 QR Code 會一併帶給學生。</p>
+      </section>
+
+      <!-- 分頁 2：回合與規則 -->
+      <section class="tset-panel hidden" data-tset-panel="rules">
+        <div class="tset-grid-2">
+          <label class="tset-field">
+            <span>總回合輪數（小組賽每組答題次數）</span>
+            <select id="tset-rounds" class="styled-select">
+              <option value="2">2 輪（快閃節奏）</option>
+              <option value="3">3 輪（緊湊刺激）</option>
+              <option value="4" selected>4 輪（標準推薦）</option>
+              <option value="5">5 輪（深度複習）</option>
+              <option value="6">6 輪（馬拉松賽）</option>
+            </select>
+          </label>
+          <label class="tset-field">
+            <span>每題作答限時（0 = 不限時）</span>
+            <select id="tset-qtime" class="styled-select">
+              <option value="0" selected>♾️ 不限時（依老師節奏）</option>
+              <option value="20">20 秒（極限搶答）</option>
+              <option value="30">30 秒（標準討論）</option>
+              <option value="45">45 秒（長題充裕）</option>
+            </select>
+          </label>
+          <label class="tset-field">
+            <span>平手驟死賽模式</span>
+            <select id="tset-tie-mode" class="styled-select">
+              <option value="turn" selected>🔄 輪流生存制</option>
+              <option value="buzz">🚨 舉手搶答制</option>
+            </select>
+          </label>
+          <label class="tset-field">
+            <span>5 秒強制討論雷達鎖（防秒猜）</span>
+            <input type="checkbox" id="tset-lock-timer" checked class="toggle-checkbox" />
+          </label>
+          <label class="tset-field">
+            <span>隨機外星事件卡（麥田圈／強風等）</span>
+            <input type="checkbox" id="tset-events" checked class="toggle-checkbox" />
+          </label>
+          <label class="tset-field">
+            <span>終局海報顯示收尾任務提醒</span>
+            <input type="checkbox" id="tset-duty" checked class="toggle-checkbox" />
+          </label>
+        </div>
+
+        <label class="tset-field" style="margin-top:10px;">
+          <span>自訂終局趣味／收尾任務文字</span>
+          <input type="text" id="tset-duty-text" class="styled-input" maxlength="60" value="關窗、關門、關燈與檢查歸還平板車" />
+        </label>
+
+        <div class="items-setup">
+          <div class="items-setup-title">🎒 初始戰術救援道具（連對 2 題還會自動充能！）</div>
+          <div class="item-counter-row">
+            <span>✂️ 刪去卡（消去 2 個錯誤選項）</span>
+            <div class="stepper">
+              <button type="button" data-tset-item="fifty" data-delta="-1" aria-label="減少刪去卡">−</button>
+              <span id="tset-count-fifty">1</span>
+              <button type="button" data-tset-item="fifty" data-delta="1" aria-label="增加刪去卡">＋</button>
+            </div>
+          </div>
+          <div class="item-counter-row">
+            <span>🛡️ 反重力護盾（本題答錯不滑倒不斷連擊）</span>
+            <div class="stepper">
+              <button type="button" data-tset-item="shield" data-delta="-1" aria-label="減少反重力護盾">−</button>
+              <span id="tset-count-shield">1</span>
+              <button type="button" data-tset-item="shield" data-delta="1" aria-label="增加反重力護盾">＋</button>
+            </div>
+          </div>
+        </div>
+        <div class="tset-notice">開啟教師設定、戰報、確認視窗或按下空白鍵暫停時，所有倒數都會自動凍結，絕不偷扣學生時間。</div>
+      </section>
+
+      <!-- 分頁 3：戰局與快照管理 -->
+      <section class="tset-panel hidden" data-tset-panel="manage">
+        <div class="tset-actions-grid">
+          <button type="button" id="btn-tset-end-lesson" class="btn-danger-solid">🏁 結束本堂並保留所有組別戰報</button>
+          <button type="button" id="btn-tset-open-report" class="btn-accent">📜 查看目前全組戰報</button>
+          <button type="button" id="btn-tset-restore-snap" class="btn-ghost-dark">💾 恢復本機上一局快照</button>
+          <label for="json-upload-modal" class="btn-ghost-dark tset-upload-btn">📂 匯入本機自訂 JSON 題庫</label>
+          <input type="file" id="json-upload-modal" accept=".json" multiple hidden />
+        </div>
+        <p class="tset-help">結束本堂或重開新局前，系統會自動保存目前所有組別成績（含尚未作答與未完成組別），尚未作答不會被誤計為答錯。</p>
+      </section>
+
+      <!-- 分頁 4：儲存與派卷 -->
+      <section class="tset-panel hidden" data-tset-panel="dispatch">
+        <label class="tset-field">
+          <span>課堂共用題庫單元</span>
+          <select id="tset-unit-select" class="styled-select">
+            <option value="FAST_DEFAULT">🎯 內建七年級生物精選題庫（24 題）</option>
+          </select>
+        </label>
+
+        <div id="tset-dispatch-summary" class="tset-dispatch-summary" aria-label="本次派卷設定摘要"></div>
+
+        <figure class="tset-qr-card">
+          <div id="tset-qr-code" role="img" aria-label="學生派卷 QR Code"><p>QR Code 自動準備中…</p></div>
+          <figcaption id="tset-qr-hint" role="status">學生掃碼後，仍需完成班級、座號、真實姓名核對。</figcaption>
+        </figure>
+
+        <div class="tset-dispatch-link">
+          <label class="tset-field">
+            <span>學生派卷網址</span>
+            <input id="tset-dispatch-url" type="text" readonly placeholder="自動產生學生派卷網址" />
+          </label>
+          <button type="button" id="btn-tset-copy-url" class="btn-copy-url" disabled>📋 複製派卷網址</button>
+        </div>
+
+        <div class="tset-actions-grid">
+          <button type="button" id="btn-tset-refresh-qr" class="btn-blue-solid">↻ 重新整理 QR Code</button>
+          <a id="tset-student-preview" class="btn-ghost-dark tset-link-btn hidden" target="_blank" rel="noopener">🎓 開新分頁預覽學生端</a>
+          <button type="button" id="btn-tset-save-local" class="btn-ghost-dark">💾 儲存設定到本機</button>
+        </div>
+      </section>
+
+      <p class="tset-notice" id="tset-notice" role="status">設定與派卷集中於此，支援帶參數一鍵派發給全班平板。</p>
+
+      <div class="tset-footer">
+        <button type="button" id="btn-tset-cancel" class="tset-foot-btn tset-foot-cancel">取消關閉</button>
+        <button type="button" id="btn-tset-to-qr" class="tset-foot-btn tset-foot-qr">📱 查看派卷 QR Code</button>
+        <button type="button" id="btn-tset-apply" class="tset-foot-btn tset-foot-apply">💾 套用設定開始遊戲</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 📜 全組課堂戰報與成績 Modal -->
+  <div id="report-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="report-title">
+    <div class="modal-card report-card">
+      <div class="report-head">
+        <div>
+          <span class="eyebrow">STARFIELD TELEMETRY &amp; FULL CLASS REPORT</span>
+          <h2 id="report-title">📜 全組課堂戰報與成績</h2>
+        </div>
+        <button type="button" id="btn-close-report" class="icon-btn" aria-label="關閉戰報">✕</button>
+      </div>
+
+      <p id="report-status-line" class="report-meta-line"></p>
+      <p id="report-unit-line" class="report-unit-line"></p>
+
+      <div id="report-team-table-wrap" class="ufo-table-wrap"></div>
+      <div class="tset-notice">
+        成績紀錄包含所有參賽組別與個人逃亡紀錄；尚未作答的組別不會被誤計為答錯。
+      </div>
+
+      <div class="report-export-actions">
+        <button type="button" id="btn-report-save" class="btn-ghost-dark">💾 保存目前戰報</button>
+        <button type="button" id="btn-report-csv" class="btn-blue-solid">📊 下載全部組別成績 CSV</button>
+        <button type="button" id="btn-report-txt" class="btn-ghost-dark">📥 下載實況戰報 TXT</button>
+        <button type="button" id="btn-report-a4" class="btn-accent">📄 列印/匯出 A4 錯題複習單</button>
+      </div>
+
+      <div class="report-mistakes-wrap">
+        <div class="report-subhead">
+          <h3>💡 Top 3 高頻錯題觀念解析</h3>
+          <button type="button" id="btn-report-retry-mistakes" class="btn-mini-accent hidden">🛠️ 互動重答錯題</button>
+        </div>
+        <div id="report-mistakes-list" class="report-mistakes-list"></div>
+      </div>
+
+      <details class="report-ledger-details">
+        <summary>查看逐題作答紀錄（Ledger）</summary>
+        <ol class="ufo-ledger" id="report-ledger-list"></ol>
+      </details>
+
+      <div class="report-history-bar">
+        <button type="button" id="btn-report-show-history" class="btn-ghost-dark">📂 查看本機歷史戰報</button>
+        <button type="button" id="btn-report-close-bottom" class="btn-ghost-dark">返回遊戲</button>
+      </div>
+      <label class="tset-field hidden" id="report-history-label">
+        <span>選擇本機保留的歷史戰報（最近 20 份）</span>
+        <select id="report-history-select" class="styled-select"></select>
+      </label>
+
+      <hr class="report-divider" />
+
+      <div class="report-submit-box">
+        <h3>🚀 登錄所選組別成績</h3>
+        <label class="tset-field">
+          <span>選擇組別 / 成績項目</span>
+          <select id="report-score-team" class="styled-select"></select>
+        </label>
+        <p class="tset-help">全部組別先保留於本機戰報；正式登錄仍走班級、座號、真實姓名再確認流程。</p>
+        <button type="button" id="btn-report-submit-selected" class="btn-primary">核對身分並登錄此組成績</button>
+        <p id="report-notice" class="tset-notice" role="status"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 互動錯題重答覆盤 Modal -->
+  <div id="retry-modal" class="modal-backdrop confirm-layer hidden" role="dialog" aria-modal="true" aria-labelledby="retry-title">
+    <div class="modal-card retry-card">
+      <div class="retry-head">
+        <span class="eyebrow" id="retry-progress">錯題重答 1 / 1</span>
+        <h2 id="retry-title">重答題目</h2>
+      </div>
+      <div id="retry-options" class="options-grid"></div>
+      <div id="retry-feedback" class="explain-inline hidden"></div>
+      <div class="retry-actions">
+        <button type="button" id="btn-retry-next" class="btn-primary hidden">下一題 →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 電磁干擾砲選擇視窗 (Fever Time 墊底組答對觸發) -->
+  <div class="modal-backdrop confirm-layer hidden" id="empModal" role="dialog" aria-modal="true" aria-labelledby="empTitle">
+    <div class="modal-card emp-modal">
+      <div class="emp-badge">FEVER 逆轉武器解鎖</div>
+      <h2 id="empTitle">⚡ 電磁干擾砲就緒！</h2>
+      <p id="empDesc">墊底組逆轉答對！請選擇你們的戰術：</p>
+      <div class="emp-choices">
+        <button type="button" class="emp-btn boost" id="empSelfBtn">
+          <span class="emp-icon">🚀</span>
+          <strong>渦輪自推</strong>
+          <small>自己額外衝刺 +1.5 步</small>
+        </button>
+        <button type="button" class="emp-btn attack" id="empAttackBtn">
+          <span class="emp-icon">📡</span>
+          <strong>干擾第一名</strong>
+          <small id="empTargetText">讓領先組倒退 -1 步</small>
+        </button>
+        <button type="button" class="emp-btn shield" id="empShieldBtn">
+          <span class="emp-icon">🛡️</span>
+          <strong>雙向護盾</strong>
+          <small>自己 +0.5 步並獲得護盾</small>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 外星隨機事件卡彈窗 -->
+  <div class="modal-backdrop confirm-layer hidden" id="eventModal" role="dialog" aria-modal="true" aria-labelledby="eventTitle">
+    <div class="modal-card event-modal">
+      <div class="event-icon" id="eventIcon">🛸</div>
+      <h2 id="eventTitle">神秘外星事件！</h2>
+      <p id="eventDesc"></p>
+      <button type="button" class="btn-primary btn-lg" id="closeEventBtn">接受命運，繼續逃亡！</button>
+    </div>
+  </div>
+
+  <!-- 終局綁架結算海報 -->
+  <div class="modal-backdrop hidden" id="finaleModal" role="dialog" aria-modal="true" aria-labelledby="finaleTitle">
+    <div class="modal-card finale-modal">
+      <div class="finale-badge" id="finaleBadge">🛸 星際綁架通報</div>
+      <div class="abducted-avatar" id="finaleAvatar"></div>
+      <h1 id="finaleTitle">第 X 組已被外星人帶走！</h1>
+      <p class="finale-duty" id="finaleDutyBox">今日地球收尾任務：<br /><strong id="finaleDutyText">關窗、關門、關燈與檢查歸還平板車</strong></p>
+      <div class="ranking-list" id="rankingList"></div>
+      <div class="finale-actions">
+        <button type="button" class="icon-btn" id="replayBtn">🎬 重播結局</button>
+        <button type="button" class="icon-btn" id="btnFinaleReport">📜 全組戰報</button>
+        <button type="button" class="btn-primary" id="btnFinaleSubmit">🚀 登錄成績</button>
+        <button type="button" class="start-game-btn" id="playAgainBtn">🔄 再來一局</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 畫面 0：極光牧場任務簡報首頁 ==================== -->
+  <section id="screen-setup" class="screen active">
+    <div class="brief-stage" aria-hidden="true">
+      <div class="brief-stars" id="briefStars"></div>
+    </div>
+    <div class="brief-wrap">
+      <div class="brief-copy">
+        <div class="call-chip">🛸 BIO-UFO ‧ 星際牧場保衛戰 V2.0</div>
+        <h1>UFO 綁架<br /><em>大逃亡</em></h1>
+        <p class="brief-desc">
+          外星飛碟鎖定了極光牧場！答對生物題逃向安全紅穀倉，<strong>連對 2 題渦輪加速＋補給道具</strong>，最後兩輪 <strong>FEVER 雙倍衝刺</strong>，墊底組還能發射電磁干擾砲逆轉！
+        </p>
+
+        <div class="brief-badges">
+          <span class="brief-pill" id="brief-unit-label">📚 內建七年級生物精選題庫</span>
+          <span class="brief-pill" id="brief-rounds-label">🔁 4 輪</span>
+          <span class="brief-pill" id="brief-mode-hint">👥 4 組競賽</span>
+        </div>
+
+        <div class="launch-row">
+          <button type="button" id="btn-launch-team" class="btn-launch-main">🚀 小組逃亡競賽 ▶</button>
+          <button type="button" id="btn-launch-solo" class="btn-launch-sub">🧑‍🚀 個人極限逃亡</button>
+        </div>
+
+        <div class="brief-tools">
+          <button type="button" id="btn-setup-settings" class="btn-config-link">⚙️ 教師設定與派卷 QR Code</button>
+          <button type="button" id="btn-setup-report" class="btn-config-link">📜 查看全組戰報</button>
+          <button type="button" id="btn-setup-fullscreen" class="btn-config-link">⛶ 全螢幕</button>
+        </div>
+
+        <div class="brief-footer">
+          <a href="../index.html" id="setup-back-lobby" class="back-lobby-link">← 返回大廳一</a>
+          <span id="setup-student-badge" class="setup-student-badge hidden"></span>
+        </div>
+      </div>
+
+      <div class="brief-visual" aria-hidden="true">
+        <div class="brief-ufo-wrap">
+          <img src="art/pilot5.webp" alt="" class="brief-ufo-img" />
+          <div class="brief-beam"></div>
+        </div>
+        <div class="brief-barn-wrap">
+          <img src="art/haven.webp" alt="" class="brief-barn-img" />
+        </div>
+        <div class="brief-lineup" id="briefLineup"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 畫面 1：主遊戲賽道（小組競賽 / 個人極限逃亡） ==================== -->
+  <section id="screen-play" class="screen">
+    <header class="top-bar">
+      <div class="top-left">
+        <button type="button" class="icon-btn" id="btn-quit-play" title="返回任務簡報">←</button>
+        <span class="unit-badge" id="unitTitle">內建七年級生物精選題庫</span>
+        <span class="round-badge" id="roundIndicator">第 1 / 4 輪</span>
+      </div>
+
+      <div class="alert-strip" id="alertStrip">
+        <span class="alert-dot"></span>
+        <span id="alertText">🛸 外星飛碟巡航中 — 逃往右側安全穀倉！</span>
+      </div>
+
+      <div class="top-right">
+        <button type="button" class="icon-btn" id="zoomBtn" title="放大／還原題目字體">🔍 放大</button>
+        <button type="button" class="icon-btn" id="btn-fullscreen" title="全螢幕">⛶</button>
+        <button type="button" class="icon-btn" id="soundToggleBtn" title="開關音效">🔊</button>
+        <button type="button" class="icon-btn" id="btn-pause" title="教師暫停 (Space)">⏸️</button>
+        <button type="button" class="icon-btn" id="btn-open-report" title="全組戰報">📜</button>
+        <button type="button" class="icon-btn" id="finishEarlyBtn" title="提前結算">🏁</button>
+        <button type="button" class="icon-btn primary-outline" id="openSettingsBtn" title="教師設定與派卷">⚙️</button>
+      </div>
+    </header>
+
+    <!-- 中央極光牧場賽道 -->
+    <main class="stage-area" id="stageArea">
+      <div class="sky-layer">
+        <div class="stars-layer" id="starsLayer"></div>
+        <div class="fireflies-layer" id="firefliesLayer"></div>
+        <div class="finish-line" aria-hidden="true"><span>穀倉安全線</span></div>
+      </div>
+
+      <!-- 動態牽引光束 SVG 疊層 -->
+      <svg class="beam-overlay" id="beamOverlay" preserveAspectRatio="none"></svg>
+
+      <!-- 外星飛碟與俏皮嗆聲氣泡 -->
+      <div class="ufo-wrapper" id="ufoWrapper">
+        <div class="ufo-taunt" id="ufoTaunt">鎖定落後組啦！</div>
+        <img class="ufo-svg" src="art/pilot5.webp" alt="外星追捕艇" />
+      </div>
+
+      <!-- 賽道與小組／個人動物 -->
+      <div class="lanes-container" id="lanesContainer"></div>
+
+      <!-- 右側安全紅穀倉 -->
+      <div class="barn-zone" id="barnZone">
+        <div class="barn-glow" aria-hidden="true"></div>
+        <img class="barn-art" src="art/haven.webp" alt="安全穀倉" width="620" height="746" />
+        <div class="barn-label">安全穀倉</div>
+      </div>
+
+      <!-- 浮動事件／加分提示層 -->
+      <div class="fx-layer" id="fxLayer"></div>
+    </main>
+
+    <!-- 下方高對比抗眩光控制台 -->
+    <section class="control-panel" id="controlPanel">
+      <!-- 左側：當前組別／雷達倒數／戰術救援道具 -->
+      <div class="turn-card" id="turnCard">
+        <div class="turn-header">
+          <span class="turn-tag" id="turnTag">目前輪到</span>
+          <span class="boost-pill" id="boostPill">⚡ 連對 2 題 +1 步</span>
+        </div>
+        <div class="active-team-display" id="activeTeamDisplay">第 1 組 乳牛</div>
+
+        <!-- 5 秒討論鎖定雷達 / 每題限時 -->
+        <div class="radar-box" id="radarBox">
+          <div class="radar-top">
+            <span id="radarLabel">📡 小組討論鎖定中...</span>
+            <span id="radarTimer">5.0s</span>
+          </div>
+          <div class="radar-bar-bg">
+            <div class="radar-bar-fill" id="radarBarFill"></div>
+          </div>
+          <button type="button" class="unlock-btn" id="unlockNowBtn">⚡ 提前解鎖作答</button>
+        </div>
+
+        <!-- 戰術救援道具列 -->
+        <div class="perk-row" id="perkRow">
+          <button type="button" class="perk-btn" id="btnUseFifty" title="消去 2 個錯誤選項">
+            <span>✂️ 刪去卡</span>
+            <strong id="countFifty">1</strong>
+          </button>
+          <button type="button" class="perk-btn" id="btnUseShield" title="本題答錯不滑倒、不斷連擊">
+            <span>🛡️ 護盾</span>
+            <strong id="countShield">1</strong>
+          </button>
+        </div>
+
+        <!-- 驟死賽（舉手搶答制）專用控制區 -->
+        <div class="buzz-controls hidden" id="buzzControls">
+          <div class="buzz-hint">🚨 搶答驟死賽：點擊「答對逃脫」的小組</div>
+          <div class="buzz-btn-group" id="buzzBtnGroup"></div>
+        </div>
+      </div>
+
+      <!-- 右側：明亮抗眩光題目與四選一按鈕 / 解析覆蓋卡 -->
+      <div class="question-card" id="questionCard">
+        <div class="q-meta-strip">
+          <span id="qMetaTag" class="q-meta-tag">生物挑戰題</span>
+          <span id="qTimerTag" class="q-timer-tag hidden">⏱️ 30s</span>
+          <span id="shieldTag" class="shield-active-tag hidden">🛡️ 反重力護盾保護中</span>
+        </div>
+        <div class="question-text" id="questionText">準備出發！</div>
+        <div class="options-grid" id="optionsGrid"></div>
+
+        <!-- 答題解析覆蓋卡 -->
+        <div class="explain-overlay hidden" id="explainOverlay">
+          <div class="explain-badge" id="explainBadge">星際檔案解析</div>
+          <div class="explain-answer" id="explainAnswer"></div>
+          <div class="explain-detail" id="explainDetail"></div>
+          <button type="button" class="next-btn" id="nextTurnBtn">繼續下一組 (Enter) ➜</button>
+        </div>
+      </div>
+    </section>
+  </section>
+
+  <!-- 雙段電影級結局：1. 安全穀倉逃脫衝刺 2. 外星牽引光束綁架 -->
+  <section id="escapeScene" class="hidden">
+    <canvas id="homeRun"></canvas>
+    <button type="button" class="icon-btn" id="skipHome">略過動畫</button>
+  </section>
+  <section id="capture" class="hidden">
+    <div class="shaft"></div>
+    <div class="orbit"></div>
+    <canvas class="victim" width="720" height="600"></canvas>
+    <img class="craft" src="art/pilot5.webp" alt="" />
+    <strong id="signal"></strong>
+    <button type="button" class="icon-btn" id="skip">略過動畫</button>
+  </section>
+
+  <script src="../score-submit-modal.js?v=20261231_ufo4"></script>
+  <script src="../qrcode.min.js?v=1.0"></script>
+  <script src="renderer.js?v=ufo4"></script>
+  <script src="game.js?v=ufo4"></script>
+</body>
+</html>

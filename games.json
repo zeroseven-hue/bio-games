@@ -236,5 +236,22 @@
     "btnText": "🚀 進入拆彈任務",
     "btnColor": "#0891b2",
     "url": "bio-defuse/index.html"
+  },
+  {
+    "id": "bio_ufo",
+    "title": "UFO 綁架大逃亡：星際牧場保衛戰",
+    "category": "shared",
+    "badgeText": "V2.0 星際牧場賽",
+    "badgeColor": "#4338ca",
+    "icon": "🛸",
+    "description": "極光牧場 3D 動物奔跑 × 外星飛碟動態光束追擊！支援 2～5 組討論搶答與個人極限逃亡，連對渦輪衝刺、墊底電磁干擾砲逆轉，附電影級穀倉逃脫結局與全組錯題戰報！",
+    "tags": [
+      "🛸 動態光束追擊",
+      "⚡ 干擾砲逆轉",
+      "📜 全組戰報 CSV"
+    ],
+    "btnText": "🚀 直接進入遊戲",
+    "btnColor": "#4338ca",
+    "url": "bio-ufo/index.html"
   }
 ]
