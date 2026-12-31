@@ -1383,3 +1383,6 @@ body {
     grid-template-columns: 1fr;
   }
 }
+.category-group[data-category="team"] .category-group-header{background:linear-gradient(110deg,#075985,#0e766c);color:white}
+#group-team .group-title,#group-team .group-toggle-indicator{color:white}
+#group-team .group-badge{background:#fef3c7;color:#713509}

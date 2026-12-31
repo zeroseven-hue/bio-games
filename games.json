@@ -219,5 +219,22 @@
     "btnText": "🏎️ 啟動大獎賽",
     "btnColor": "#ea580c",
     "url": "bio-gt/index.html"
+  },
+  {
+    "id": "bio_defuse",
+    "title": "全員拆彈大作戰：生化實驗室危機",
+    "category": "shared",
+    "badgeText": "V2.0 3D 機器人",
+    "badgeColor": "#0891b2",
+    "icon": "💣",
+    "description": "3D 拆彈機器人即時伴讀！支援 2～6 組接力剪線與個人闖關特訓，連對 3 題超頻補給冷凍液／護盾／刪去卡，全班合力解除終極主線！",
+    "tags": [
+      "🤖 3D 拆彈機器人",
+      "⚡ 超頻連擊補給",
+      "✂️ 雙模式闖關"
+    ],
+    "btnText": "🚀 進入拆彈任務",
+    "btnColor": "#0891b2",
+    "url": "bio-defuse/index.html"
   }
 ]

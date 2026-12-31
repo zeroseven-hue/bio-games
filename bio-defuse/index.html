@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>全員拆彈大作戰：生化實驗室危機 | Bio Defuse</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>💣</text></svg>" />
+  <link rel="stylesheet" href="style.css?v=defuse3" />
+  <script>
+    window.BGS_THEME = 'scifi';
+    window.BGS_GAME_ICON = '💣';
+    window.__DISABLE_BGS_AUTO_LOGIN__ = true;
+  </script>
+</head>
+<body class="defuse-body">
+  <!-- 全螢幕邊框警戒 / 冷凍 / 閃紅遮罩 -->
+  <div id="fx-overlay" class="fx-overlay" aria-hidden="true"></div>
+
+  <!-- 突發危機橫幅 -->
+  <div id="event-banner" class="event-banner hidden" role="alert" aria-live="assertive">
+    <div class="event-banner-inner" id="event-banner-inner">
+      <div id="event-icon" class="event-icon">⚡</div>
+      <div id="event-title" class="event-title">線路過熱！</div>
+      <div id="event-desc" class="event-desc">12 秒內極速拆解，成功額外 +8 秒獎勵！</div>
+    </div>
+  </div>
+
+  <!-- 非阻塞頂部提示 Toast -->
+  <div id="toast-banner" class="toast-banner" aria-live="polite"></div>
+
+  <!-- 課堂派卷守門員（裸網址無 preview=teacher 且無 unit 時阻擋） -->
+  <div id="dispatch-gate" class="gate-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="gate-title">
+    <div class="gate-card">
+      <div class="gate-icon">🔒</div>
+      <h2 id="gate-title">課堂專屬測驗任務</h2>
+      <p>本遊戲僅限課堂測驗使用，請掃描老師白板上的 <strong>QR Code</strong> 進入作答。</p>
+      <p class="gate-sub">老師若要進行備課預覽或大螢幕投影主持，請從大廳一點選「🚀 直接進入遊戲」。</p>
+      <a href="../index.html" class="btn-primary gate-btn">← 返回大廳一</a>
+    </div>
+  </div>
+
+  <!-- 教師一鍵緊急暫停（空白鍵 Space） -->
+  <div id="teacher-pause-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-label="老師講解中">
+    <div class="modal-card pause-card">
+      <div class="pause-emoji">👨‍🏫</div>
+      <h2>老師講解中，請看黑板</h2>
+      <p>計時器、音效與作答已全面凍結，準備好後再繼續拆彈！</p>
+      <button type="button" id="btn-resume-game" class="btn-primary btn-lg">▶ 繼續拆彈任務</button>
+    </div>
+  </div>
+
+  <!-- 遊戲內確認對話框（取代原生 confirm） -->
+  <div id="confirm-modal" class="modal-overlay confirm-layer hidden" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+    <div class="modal-card confirm-card">
+      <h3 id="confirm-title">確認操作</h3>
+      <p id="confirm-desc"></p>
+      <div class="confirm-actions">
+        <button type="button" id="confirm-cancel" class="btn-ghost-dark">取消，返回遊戲</button>
+        <button type="button" id="confirm-ok" class="btn-primary">確認並繼續</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 教師管理 PIN 密碼鎖（學生端點擊設定時驗證，絕不外洩密碼） -->
+  <div id="teacher-pin-modal" class="modal-overlay confirm-layer hidden" role="dialog" aria-modal="true" aria-labelledby="teacher-pin-title">
+    <div class="modal-card pin-card">
+      <h3 id="teacher-pin-title">🔒 教師管理功能</h3>
+      <label class="pin-field">
+        <span>請輸入教師管理密碼</span>
+        <input type="password" id="teacher-pin-input" autocomplete="off" placeholder="請輸入密碼" maxlength="10" />
+      </label>
+      <p id="teacher-pin-error" class="pin-error" role="status"></p>
+      <div class="confirm-actions">
+        <button type="button" id="btn-pin-cancel" class="btn-ghost-dark">取消</button>
+        <button type="button" id="btn-pin-unlock" class="btn-primary">🔓 解鎖進入設定</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ⚙️ 四分頁教師設定與派卷後台（對齊《侏羅紀叢林逃生記》規格） -->
+  <div id="teacher-settings-modal" class="modal-overlay tset-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="tset-title">
+    <div class="modal-card tset-dialog">
+      <button type="button" id="btn-tset-close-x" class="tset-close-x" aria-label="關閉設定">×</button>
+      <h2 id="tset-title">⚙️ 全員拆彈 教師設定與派卷後台</h2>
+      <p class="tset-subtitle">準備拆彈小隊、調整計時與裝備，再一鍵產生帶設定的學生派卷 QR Code。</p>
+
+      <div class="tset-tabs" role="tablist" aria-label="課堂設定分頁">
+        <button type="button" class="tset-tab" data-tset-tab="teams" role="tab" aria-selected="true">🧭 隊伍與模式</button>
+        <button type="button" class="tset-tab" data-tset-tab="timers" role="tab" aria-selected="false">⏱️ 計時與裝備</button>
+        <button type="button" class="tset-tab" data-tset-tab="manage" role="tab" aria-selected="false">📜 戰局與快照</button>
+        <button type="button" class="tset-tab" data-tset-tab="dispatch" role="tab" aria-selected="false">📱 儲存與派卷</button>
+      </div>
+
+      <!-- 分頁 1：隊伍與模式 -->
+      <section class="tset-panel" data-tset-panel="teams">
+        <div class="tset-grid-2">
+          <label class="tset-field">
+            <span>遊玩模式</span>
+            <select id="tset-mode" class="styled-select">
+              <option value="group-tablet">👥 各組平板輪流競賽</option>
+              <option value="projector">🖥️ 全班大螢幕投影主持</option>
+              <option value="solo">🧑‍🚀 個人單機自主挑戰</option>
+            </select>
+          </label>
+          <label class="tset-field" id="tset-team-count-wrap">
+            <span>參賽組數（2～6 組）</span>
+            <select id="tset-team-count" class="styled-select">
+              <option value="2">2 組對決</option>
+              <option value="3">3 組接力</option>
+              <option value="4" selected>4 組接力（標準）</option>
+              <option value="5">5 組接力</option>
+              <option value="6">6 組接力</option>
+            </select>
+          </label>
+          <label class="tset-field hidden" id="tset-solo-qcount-wrap">
+            <span>個人挑戰題數</span>
+            <select id="tset-solo-qcount" class="styled-select">
+              <option value="5">5 題（暖身快拆）</option>
+              <option value="8">8 題（輕量特訓）</option>
+              <option value="10" selected>10 題（標準評量）</option>
+              <option value="12">12 題（進階特訓）</option>
+              <option value="15">15 題（菁英特訓）</option>
+              <option value="20">20 題（大師挑戰）</option>
+              <option value="25">25 題（完整挑戰）</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="tset-roster-head">
+          <h3>🎒 每組拆彈小隊與自訂隊名</h3>
+          <button type="button" id="btn-tset-default-names" class="btn-mini">⚡ 一鍵套用：第 1 組～第 N 組</button>
+        </div>
+        <div id="tset-roster" class="tset-roster"></div>
+        <p class="tset-help">自訂隊名會一併打包進派卷 QR Code 帶給學生；套用開新局前，目前進行中的戰局不受影響。</p>
+      </section>
+
+      <!-- 分頁 2：計時與防爆裝備 -->
+      <section class="tset-panel hidden" data-tset-panel="timers">
+        <div class="tset-grid-2">
+          <label class="tset-field">
+            <span>整場倒數時間（0 = 不限時）</span>
+            <select id="tset-time" class="styled-select">
+              <option value="180">3 分鐘（極限緊張）</option>
+              <option value="240">4 分鐘（緊湊刺激）</option>
+              <option value="300" selected>5 分鐘（標準推薦）</option>
+              <option value="360">6 分鐘（充裕討論）</option>
+              <option value="480">8 分鐘（長題複習）</option>
+              <option value="0">♾️ 不限時（特教友善）</option>
+            </select>
+          </label>
+          <label class="tset-field">
+            <span>每條線路鎖扣數</span>
+            <select id="tset-locks" class="styled-select">
+              <option value="2">2 道鎖（快速熱身）</option>
+              <option value="3">3 道鎖</option>
+              <option value="4" selected>4 道鎖（標準）</option>
+              <option value="5">5 道鎖（挑戰）</option>
+            </select>
+          </label>
+          <label class="tset-field">
+            <span>答錯扣時懲罰</span>
+            <select id="tset-penalty" class="styled-select">
+              <option value="0">不扣時（低焦慮）</option>
+              <option value="10">-10 秒</option>
+              <option value="15" selected>-15 秒（建議）</option>
+              <option value="20">-20 秒</option>
+            </select>
+          </label>
+          <label class="tset-field tset-checkbox-field">
+            <span>隨機突發危機事件（過熱／換手／干擾）</span>
+            <input type="checkbox" id="tset-events" checked class="toggle-checkbox" />
+          </label>
+        </div>
+
+        <div class="items-setup">
+          <div class="items-setup-title">🎒 初始戰術裝備配置</div>
+          <div class="item-counter-row">
+            <span>❄️ 冷凍液（暫停倒數 15 秒）</span>
+            <div class="stepper">
+              <button type="button" data-tset-item="freeze" data-delta="-1" aria-label="減少冷凍液">−</button>
+              <span id="tset-count-freeze">1</span>
+              <button type="button" data-tset-item="freeze" data-delta="1" aria-label="增加冷凍液">＋</button>
+            </div>
+          </div>
+          <div class="item-counter-row">
+            <span>🛡️ 絕緣護盾（答錯不扣時／不斷連擊）</span>
+            <div class="stepper">
+              <button type="button" data-tset-item="shield" data-delta="-1" aria-label="減少絕緣護盾">−</button>
+              <span id="tset-count-shield">1</span>
+              <button type="button" data-tset-item="shield" data-delta="1" aria-label="增加絕緣護盾">＋</button>
+            </div>
+          </div>
+          <div class="item-counter-row">
+            <span>✂️ 斜口鉗刪去卡（消去 2 錯項）</span>
+            <div class="stepper">
+              <button type="button" data-tset-item="fifty" data-delta="-1" aria-label="減少斜口鉗刪去卡">−</button>
+              <span id="tset-count-fifty">1</span>
+              <button type="button" data-tset-item="fifty" data-delta="1" aria-label="增加斜口鉗刪去卡">＋</button>
+            </div>
+          </div>
+        </div>
+        <div class="tset-notice">開啟教師設定、戰報、確認視窗或凍結畫面時，整場倒數與過熱倒數都會自動暫停，不偷扣學生秒數。</div>
+      </section>
+
+      <!-- 分頁 3：戰局與快照管理 -->
+      <section class="tset-panel hidden" data-tset-panel="manage">
+        <div class="tset-actions-grid">
+          <button type="button" id="btn-tset-end-lesson" class="btn-danger-solid">🏁 結束本堂並保留所有組別戰報</button>
+          <button type="button" id="btn-tset-open-report" class="btn-accent">📜 查看目前全組戰報</button>
+          <button type="button" id="btn-tset-restore-snap" class="btn-ghost-dark">💾 恢復本機上一局快照</button>
+          <label for="json-upload-modal" class="btn-ghost-dark tset-upload-btn">📂 匯入本機自訂 JSON 題庫</label>
+          <input type="file" id="json-upload-modal" accept=".json" multiple hidden />
+        </div>
+        <p class="tset-help">結束本堂或重開新局前，系統會自動保存目前所有組別成績（包含尚未作答與未完成組別），尚未作答不會被誤計為答錯。</p>
+      </section>
+
+      <!-- 分頁 4：儲存與派卷 -->
+      <section class="tset-panel hidden" data-tset-panel="dispatch">
+        <label class="tset-field">
+          <span>課堂共用題庫單元</span>
+          <select id="tset-unit-select" class="styled-select">
+            <option value="FAST_DEFAULT">🎯 精選快問快答（25 題備援）</option>
+          </select>
+        </label>
+
+        <div id="tset-dispatch-summary" class="tset-dispatch-summary" aria-label="本次派卷設定摘要"></div>
+
+        <figure class="tset-qr-card">
+          <div id="tset-qr-code" role="img" aria-label="學生派卷 QR Code"><p>QR Code 自動準備中…</p></div>
+          <figcaption id="tset-qr-hint" role="status">學生掃碼後，仍需完成班級、座號、真實姓名核對。</figcaption>
+        </figure>
+
+        <div class="tset-dispatch-link">
+          <label class="tset-field">
+            <span>學生派卷網址</span>
+            <input id="tset-dispatch-url" type="text" readonly placeholder="自動產生學生派卷網址" />
+          </label>
+          <button type="button" id="btn-tset-copy-url" class="btn-copy-url" disabled>📋 複製派卷網址</button>
+        </div>
+
+        <div class="tset-actions-grid">
+          <button type="button" id="btn-tset-refresh-qr" class="btn-blue-solid">↻ 重新整理 QR Code</button>
+          <a id="tset-student-preview" class="btn-ghost-dark tset-link-btn hidden" target="_blank" rel="noopener">🎓 開新分頁預覽學生端</a>
+          <button type="button" id="btn-tset-save-local" class="btn-ghost-dark">💾 儲存設定到本機</button>
+        </div>
+      </section>
+
+      <p class="tset-notice" id="tset-notice" role="status">設定與派卷集中於此，支援帶參數一鍵派發給全班平板。</p>
+
+      <!-- 頁尾三顆固定大按鈕（完全對應使用者附圖樣式） -->
+      <div class="tset-footer">
+        <button type="button" id="btn-tset-cancel" class="tset-foot-btn tset-foot-cancel">取消關閉</button>
+        <button type="button" id="btn-tset-to-qr" class="tset-foot-btn tset-foot-qr">📱 查看派卷 QR Code</button>
+        <button type="button" id="btn-tset-apply" class="tset-foot-btn tset-foot-apply">💾 套用設定開始遊戲</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 📜 全組課堂戰報與成績 Modal（對齊《侏羅紀叢林逃生記》規格） -->
+  <div id="report-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="report-title">
+    <div class="modal-card report-card">
+      <div class="report-head">
+        <div>
+          <span class="eyebrow">LAB TELEMETRY &amp; FULL CLASS REPORT</span>
+          <h2 id="report-title">📜 全組課堂戰報與成績</h2>
+        </div>
+        <button type="button" id="btn-close-report" class="icon-btn" aria-label="關閉戰報">✕</button>
+      </div>
+
+      <p id="report-status-line" class="report-meta-line"></p>
+      <p id="report-unit-line" class="report-unit-line"></p>
+
+      <!-- 全組別成績明細表 -->
+      <div id="report-team-table-wrap" class="defuse-table-wrap"></div>
+      <div class="tset-notice">
+        成績紀錄包含「已剪斷專家」、「進行中」、「未完成」與「尚未作答」組別；尚未作答不會被當成答錯。
+      </div>
+
+      <!-- 匯出與保存按鈕列 -->
+      <div class="report-export-actions">
+        <button type="button" id="btn-report-save" class="btn-ghost-dark">💾 保存目前戰報</button>
+        <button type="button" id="btn-report-csv" class="btn-blue-solid">📊 下載全部組別成績 CSV</button>
+        <button type="button" id="btn-report-txt" class="btn-ghost-dark">📥 下載實況戰報 TXT</button>
+        <button type="button" id="btn-report-a4" class="btn-accent">📄 列印/匯出 A4 錯題複習單</button>
+      </div>
+
+      <!-- Top 3 錯題觀念解析 -->
+      <div class="report-mistakes-wrap">
+        <div class="report-subhead">
+          <h3>💡 Top 3 高頻錯題觀念解析</h3>
+          <button type="button" id="btn-report-retry-mistakes" class="btn-mini-accent hidden">🛠️ 互動重拆錯題</button>
+        </div>
+        <div id="report-mistakes-list" class="report-mistakes-list"></div>
+      </div>
+
+      <!-- 可展開逐題帳本 -->
+      <details class="report-ledger-details">
+        <summary>查看逐題作答紀錄（Ledger）</summary>
+        <ol class="defuse-ledger" id="report-ledger-list"></ol>
+      </details>
+
+      <!-- 歷史戰報回顧 -->
+      <div class="report-history-bar">
+        <button type="button" id="btn-report-show-history" class="btn-ghost-dark">📂 查看本機歷史戰報</button>
+        <button type="button" id="btn-report-close-bottom" class="btn-ghost-dark">返回遊戲</button>
+      </div>
+      <label class="tset-field hidden" id="report-history-label">
+        <span>選擇本機保留的歷史戰報（最近 20 份）</span>
+        <select id="report-history-select" class="styled-select"></select>
+      </label>
+
+      <hr class="report-divider" />
+
+      <!-- 核對身分並登錄所選組別成績 -->
+      <div class="report-submit-box">
+        <h3>🚀 登錄所選組別成績</h3>
+        <label class="tset-field">
+          <span>選擇組別 / 成績項目</span>
+          <select id="report-score-team" class="styled-select"></select>
+        </label>
+        <p class="tset-help">全部組別先保留於本機戰報；正式登錄仍走原本班級、座號、真實姓名再確認流程。</p>
+        <button type="button" id="btn-report-submit-selected" class="btn-primary">核對身分並登錄此組成績</button>
+        <p id="report-notice" class="tset-notice" role="status"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 互動錯題重拆 Modal -->
+  <div id="retry-modal" class="modal-overlay confirm-layer hidden" role="dialog" aria-modal="true" aria-labelledby="retry-title">
+    <div class="modal-card retry-card">
+      <div class="retry-head">
+        <span class="eyebrow" id="retry-progress">錯題重拆 1 / 1</span>
+        <h2 id="retry-title">重拆題目</h2>
+      </div>
+      <div id="retry-options" class="options-grid"></div>
+      <div id="retry-feedback" class="feedback-box hidden"></div>
+      <div class="retry-actions">
+        <button type="button" id="btn-retry-next" class="btn-primary hidden">下一題 →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 畫面 0：任務簡報首頁 ==================== -->
+  <section id="screen-setup" class="screen active">
+    <div class="brief">
+      <div class="story">
+        <div class="call">BIO DEFUSE ‧ 生化實驗室防爆任務</div>
+        <h1>全員拆彈<br /><em>大作戰</em></h1>
+        <p class="story-desc">
+          答對生物題解鎖雷管芯線！連對累積<strong>超頻能量槽</strong>自動補給戰術裝備，全班合力剪斷終極主線。
+        </p>
+
+        <div class="brief-badges" id="brief-unit-badges">
+          <span class="brief-pill" id="brief-unit-label">📚 精選快問快答（25 題）</span>
+          <span class="brief-pill" id="brief-time-label">⏱️ 05:00</span>
+          <span class="brief-pill" id="brief-mode-hint">👥 預設 4 組 × 4 道鎖</span>
+        </div>
+
+        <div class="launch">
+          <button type="button" id="quick-team" class="btn-launch-main">🚀 小組接力拆彈 ▶</button>
+          <button type="button" id="quick-solo" class="btn-launch-sub">🧑‍🚀 個人特訓闖關</button>
+        </div>
+
+        <div class="brief-tool-row">
+          <button type="button" id="btn-setup-settings" class="btn-config-link">⚙️ 教師設定與派卷 QR Code</button>
+          <button type="button" id="btn-setup-report" class="btn-config-link">📜 查看全組戰報</button>
+          <button type="button" id="btn-setup-fullscreen" class="btn-config-link">⛶ 全螢幕</button>
+        </div>
+
+        <div class="brief-footer-links">
+          <a href="../index.html" id="setup-back-lobby" class="back-lobby-link">← 返回大廳一</a>
+          <span id="setup-student-badge" class="setup-student-badge hidden"></span>
+        </div>
+      </div>
+
+      <div class="scene" aria-hidden="true">
+        <img src="art/core.svg" alt="" class="scene-core" />
+        <img src="art/agent.webp" alt="3D 拆彈機器人" class="buddy" />
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 畫面 1：個人拆彈特訓闖關 ==================== -->
+  <section id="screen-solo" class="screen">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button type="button" class="icon-btn" id="btn-solo-back" title="返回簡報">←</button>
+        <div class="brand-chip">💣 個人拆彈特訓</div>
+        <span class="top-chip" id="solo-rank-badge">實習拆彈員</span>
+      </div>
+      <div class="topbar-center">
+        <div class="solo-stats-bar">
+          <span class="stat-pill">進度 <strong id="solo-progress-text">1 / 10</strong></span>
+          <span class="stat-pill">🔥 連擊 <strong id="solo-streak">0</strong></span>
+          <span class="stat-pill">⏱️ <strong id="solo-timer-display">04:10</strong></span>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <button type="button" class="icon-btn" id="btn-solo-zoom" title="放大／還原題目字體">🔍</button>
+        <button type="button" class="icon-btn" id="btn-solo-fullscreen" title="全螢幕">⛶</button>
+        <button type="button" class="icon-btn" id="btn-solo-report" title="全組戰報與匯出">📜</button>
+        <button type="button" class="icon-btn" id="btn-solo-settings" title="教師設定與派卷">⚙️</button>
+        <button type="button" class="icon-btn" id="btn-solo-pause" title="教師暫停 (Space)">⏸️</button>
+        <button type="button" class="icon-btn" id="btn-solo-mute" title="切換音訊">🔊</button>
+      </div>
+    </header>
+
+    <div class="solo-layout">
+      <aside class="bomb-stage solo-stage">
+        <div class="bomb-device">
+          <div class="timer-bezel">
+            <div class="timer-label">MISSION CORE</div>
+            <div id="solo-core-timer" class="timer-display">04:10</div>
+            <div class="meter" id="solo-meter"></div>
+            <div id="solo-core-status" class="timer-status">剪斷所有芯線即可通關</div>
+          </div>
+          <div class="solo-wires-track" id="solo-wires-track"></div>
+        </div>
+
+        <div class="combo-panel">
+          <div class="combo-head">
+            <span>⚡ 連擊超頻槽（滿 3 連對補給裝備）</span>
+            <strong id="solo-combo-count">0 / 3</strong>
+          </div>
+          <div class="combo-dots" id="solo-combo-dots">
+            <span></span><span></span><span></span>
+          </div>
+        </div>
+
+        <div class="items-bar">
+          <button type="button" id="solo-use-freeze" class="item-btn">
+            <span class="item-emoji item-ice"></span>
+            <span class="item-name">冷凍液</span>
+            <span id="solo-count-freeze" class="item-count">1</span>
+          </button>
+          <button type="button" id="solo-use-shield" class="item-btn">
+            <span class="item-emoji item-guard"></span>
+            <span class="item-name">絕緣護盾</span>
+            <span id="solo-count-shield" class="item-count">1</span>
+          </button>
+          <button type="button" id="solo-use-fifty" class="item-btn">
+            <span class="item-emoji item-snip"></span>
+            <span class="item-name">刪去卡</span>
+            <span id="solo-count-fifty" class="item-count">1</span>
+          </button>
+        </div>
+      </aside>
+
+      <main class="quiz-stage">
+        <div id="solo-shield-tag" class="shield-active-tag hidden">
+          🛡️ 絕緣護盾啟動中：本題答錯不扣分、不斷連擊！
+        </div>
+        <div class="quiz-card">
+          <div id="solo-q-meta" class="q-meta">
+            <span id="solo-q-meta-text">第 1 題</span>
+          </div>
+          <div id="solo-q-text" class="q-text">題目載入中…</div>
+          <div id="solo-options" class="options-grid"></div>
+          <div id="solo-feedback" class="feedback-box hidden"></div>
+          <button type="button" id="btn-solo-next" class="btn-primary btn-next hidden">下一條芯線 →</button>
+        </div>
+      </main>
+    </div>
+  </section>
+
+  <!-- ==================== 畫面 2：小組接力實戰拆彈 ==================== -->
+  <section id="screen-team" class="screen">
+    <header class="topbar team-topbar">
+      <div class="topbar-left">
+        <button type="button" class="icon-btn" id="btn-team-quit" title="結束本局回到簡報">✕</button>
+        <button type="button" class="icon-btn" id="btn-team-finish-early" title="結束本堂並保留全組戰報">🏁</button>
+        <span class="top-chip" id="team-unit-chip">共用題庫</span>
+      </div>
+      <div id="turn-indicator" class="turn-indicator">準備拆彈…</div>
+      <div class="topbar-right">
+        <button type="button" class="icon-btn" id="btn-team-zoom" title="放大／還原題目字體">🔍</button>
+        <button type="button" class="icon-btn" id="btn-team-fullscreen" title="全螢幕">⛶</button>
+        <button type="button" class="icon-btn" id="btn-team-report" title="全組戰報與匯出">📜</button>
+        <button type="button" class="icon-btn" id="btn-team-settings" title="教師設定與派卷">⚙️</button>
+        <button type="button" class="icon-btn" id="btn-team-pause" title="教師暫停 (Space)">⏸️</button>
+        <button type="button" class="icon-btn" id="btn-mute" title="切換音訊">🔊</button>
+      </div>
+    </header>
+
+    <div class="team-layout">
+      <aside class="bomb-stage">
+        <div class="bomb-device" id="bomb-device">
+          <div class="timer-bezel">
+            <div class="timer-label">REACTOR COUNTDOWN</div>
+            <div id="timer-display" class="timer-display">05:00</div>
+            <div class="meter" id="team-meter"></div>
+            <div id="timer-status" class="timer-status">倒數運作中</div>
+          </div>
+          <div id="master-wire-box" class="master-wire-box locked">
+            <span class="master-wire-label">⚡ 終極主線（全組剪斷後解鎖）</span>
+            <div class="master-wire-line"></div>
+          </div>
+        </div>
+
+        <div class="combo-panel">
+          <div class="combo-head">
+            <span>⚡ 全班超頻連擊 <em id="team-streak-num">0</em></span>
+            <strong id="team-combo-count">0 / 3</strong>
+          </div>
+          <div class="combo-dots" id="team-combo-dots">
+            <span></span><span></span><span></span>
+          </div>
+        </div>
+
+        <div id="wires-container" class="wires-container"></div>
+
+        <div id="reactor">
+          <div class="socket"><i></i><i></i></div>
+          <strong>終極主線</strong>
+        </div>
+
+        <div class="items-bar">
+          <button type="button" id="use-freeze" class="item-btn">
+            <span class="item-emoji item-ice"></span>
+            <span class="item-name">冷凍液</span>
+            <span id="team-count-freeze" class="item-count">1</span>
+          </button>
+          <button type="button" id="use-shield" class="item-btn">
+            <span class="item-emoji item-guard"></span>
+            <span class="item-name">絕緣護盾</span>
+            <span id="team-count-shield" class="item-count">1</span>
+          </button>
+          <button type="button" id="use-fifty" class="item-btn">
+            <span class="item-emoji item-snip"></span>
+            <span class="item-name">刪去卡</span>
+            <span id="team-count-fifty" class="item-count">1</span>
+          </button>
+        </div>
+      </aside>
+
+      <main class="quiz-stage">
+        <div id="mini-timer-bar" class="mini-timer-bar hidden">
+          <span>⚡ 線路過熱限時：</span>
+          <strong id="mini-timer-sec">12</strong> 秒（成功額外 +8 秒！）
+        </div>
+
+        <div id="shield-active-tag" class="shield-active-tag hidden">
+          🛡️ 絕緣護盾啟動中：本題答錯不扣時、不斷連擊！
+        </div>
+
+        <div id="team-quiz-card" class="quiz-card">
+          <div id="team-q-meta" class="q-meta">
+            <span id="team-q-meta-text">第 1 題</span>
+          </div>
+          <div id="team-q-text" class="q-text">題目載入中…</div>
+          <div id="team-options" class="options-grid"></div>
+
+          <div class="circuit" aria-label="全班拆彈進度">
+            <img src="art/core.svg" alt="" class="circuit-core" />
+            <div class="circuit-meta">
+              <strong id="progress-title">已剪斷 0 / 4 條線路</strong>
+              <div id="tracks"></div>
+            </div>
+          </div>
+
+          <div id="team-feedback" class="feedback-box hidden"></div>
+        </div>
+      </main>
+    </div>
+  </section>
+
+  <!-- ==================== 畫面 3：結算與勳章畫面 ==================== -->
+  <section id="screen-result" class="screen">
+    <div class="confetti" id="confetti-layer" aria-hidden="true"></div>
+    <div class="result-card">
+      <div class="medal"><img src="art/rescue.svg" alt="聯合救援勳章" /></div>
+      <div class="recovery"><img src="art/sigh.webp" loading="lazy" alt="機器人低頭擦汗" /></div>
+      <div id="result-emoji" class="big-emoji">🎉</div>
+      <h1 id="result-title">拆彈成功！</h1>
+      <p id="result-subtitle" class="result-subtitle">全班合力解除終極主線！</p>
+
+      <div class="result-stats">
+        <div class="stat-box">
+          <div class="stat-label" id="res-label-1">剩餘時間</div>
+          <div id="res-time" class="stat-value">00:42</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">答對率</div>
+          <div id="res-acc" class="stat-value">90%</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">總作答 / 最高連擊</div>
+          <div id="res-total" class="stat-value">16 題</div>
+        </div>
+      </div>
+
+      <div id="result-team-table" class="defuse-table-wrap"></div>
+      <div class="result-mistakes-preview" id="result-mistakes-preview"></div>
+
+      <div class="result-actions">
+        <button type="button" id="btn-result-report" class="btn-blue-solid btn-lg">📜 全組戰報與匯出 (CSV/TXT)</button>
+        <button type="button" id="btn-result-a4" class="btn-accent btn-lg">📄 列印 A4 錯題單</button>
+        <button type="button" id="btn-result-submit" class="btn-primary btn-lg">🚀 成績登錄 / 交回平板</button>
+        <button type="button" id="btn-play-again" class="btn-ghost-dark btn-lg">🔄 再挑戰一次</button>
+        <button type="button" id="btn-back-home" class="btn-ghost-dark btn-lg">🏠 返回簡報</button>
+      </div>
+    </div>
+  </section>
+
+  <script src="../score-submit-modal.js?v=20261231_defuse2"></script>
+  <script src="../qrcode.min.js?v=1.0"></script>
+  <script src="game.js?v=defuse2"></script>
+  <script src="renderer.js?v=defuse2"></script>
+</body>
+</html>
