@@ -16,12 +16,15 @@
     [29, 65, 71, '#fff0cd', '#be886f', '#4e3039'], // 1 綿羊
     [30, 65, 71, '#ffb3ad', '#b74862', '#762e40'], // 2 小豬
     [32, 62, 74, '#ffe4ac', '#b27746', '#553121'], // 3 羊駝
-    [34, 66, 72, '#fff4dc', '#ce894d', '#382537']  // 4 牧羊犬
+    [34, 66, 72, '#fff4dc', '#ce894d', '#382537'], // 4 牧羊犬
+    [31, 64, 72, '#d98a4e', '#8c4f27', '#2f1c14'], // 5 小馬
+    [32, 64, 72, '#fff7fb', '#cbb8c6', '#f4a3b8'], // 6 小兔
+    [32, 65, 72, '#ffb35c', '#c76b24', '#fff1db']  // 7 橘貓
   ].map((parts, i) => {
     const image = new Image();
     const fallback = new Image();
     image.src = `art/body${i}.webp`;
-    fallback.src = `art/pilot${i}.webp`;
+    fallback.src = i < 5 ? `art/pilot${i}.webp` : `art/racer${i}.webp`;
     return { parts, image, fallback };
   });
 
@@ -520,7 +523,7 @@
       text(headline, W * 0.5, H * 0.088, Math.min(0.058 * m, W * 0.044), dark > 0.35 ? '#ffbbc7' : '#ffedb0');
 
       if (safeTeams.length > 0) {
-        const cell = Math.min(W * 0.215, m * 0.34);
+        const cell = Math.min(W * 0.215, (W * 0.94) / Math.max(1, safeTeams.length), m * 0.34);
         safeTeams.forEach((team, i) => {
           const x = W / 2 + (i - (safeTeams.length - 1) / 2) * cell;
           const ok = i < arrived;
@@ -528,10 +531,10 @@
           c.strokeStyle = ok ? '#77ffd3' : '#7283ae';
           c.lineWidth = 2;
           c.beginPath();
-          c.roundRect(x - cell * 0.47, H * 0.91, cell * 0.94, m * 0.075, 10);
+          c.roundRect(x - cell * 0.46, H * 0.91, cell * 0.92, m * 0.075, 10);
           c.fill();
           c.stroke();
-          text(`${team.short || team.name} ${ok ? '✓ 安全' : '奔跑中'}`, x, H * 0.91 + 0.037 * m, cell * 0.105, ok ? '#95ffda' : '#fff');
+          text(`${team.short || team.name} ${ok ? '✓ 安全' : '奔跑中'}`, x, H * 0.91 + 0.037 * m, Math.min(cell * 0.11, m * 0.028), ok ? '#95ffda' : '#fff');
         });
       }
 

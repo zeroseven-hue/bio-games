@@ -42,13 +42,16 @@
     { question: '人體呼吸運動中，吸氣時橫膈與肋骨的變化為何？', options: ['橫膈下降、肋骨上升', '橫膈上升、肋骨下降', '橫膈下降、肋骨下降', '橫膈上升、肋骨上升'], answer: 0, difficulty: '中', explanation: '吸氣時橫膈收縮下降、肋骨上舉，使胸腔體積變大、壓力變小而吸入空氣。' }
   ];
 
-  // 五組原生 3D 動物角色
+  // 八組原生 3D 動物角色（注意：pilot5.webp 為外星飛碟，新角色 5~7 採 racer5~7.webp）
   const TEAM_PRESETS = [
-    { id: 0, animal: '乳牛', defaultName: '第 1 組 乳牛', short: '1 組', color: '#38bdf8' },
-    { id: 1, animal: '綿羊', defaultName: '第 2 組 綿羊', short: '2 組', color: '#f472b6' },
-    { id: 2, animal: '小豬', defaultName: '第 3 組 小豬', short: '3 組', color: '#fb923c' },
-    { id: 3, animal: '羊駝', defaultName: '第 4 組 羊駝', short: '4 組', color: '#a78bfa' },
-    { id: 4, animal: '牧羊犬', defaultName: '第 5 組 牧羊犬', short: '5 組', color: '#4ade80' }
+    { id: 0, animal: '乳牛', defaultName: '第 1 組 乳牛', short: '1 組', color: '#38bdf8', avatar: 'art/pilot0.webp' },
+    { id: 1, animal: '綿羊', defaultName: '第 2 組 綿羊', short: '2 組', color: '#f472b6', avatar: 'art/pilot1.webp' },
+    { id: 2, animal: '小豬', defaultName: '第 3 組 小豬', short: '3 組', color: '#fb923c', avatar: 'art/pilot2.webp' },
+    { id: 3, animal: '羊駝', defaultName: '第 4 組 羊駝', short: '4 組', color: '#a78bfa', avatar: 'art/pilot3.webp' },
+    { id: 4, animal: '牧羊犬', defaultName: '第 5 組 牧羊犬', short: '5 組', color: '#4ade80', avatar: 'art/pilot4.webp' },
+    { id: 5, animal: '小馬', defaultName: '第 6 組 小馬', short: '6 組', color: '#facc15', avatar: 'art/racer5.webp' },
+    { id: 6, animal: '小兔', defaultName: '第 7 組 小兔', short: '7 組', color: '#fb7185', avatar: 'art/racer6.webp' },
+    { id: 7, animal: '橘貓', defaultName: '第 8 組 橘貓', short: '8 組', color: '#2dd4bf', avatar: 'art/racer7.webp' }
   ];
 
   const ALIEN_EVENTS = [
@@ -90,13 +93,13 @@
     const names = {};
     if (namesRaw && typeof namesRaw === 'object') {
       Object.entries(namesRaw).forEach(([k, v]) => {
-        if (/^[0-4]$/.test(k) && typeof v === 'string' && v.trim()) names[k] = v.trim().slice(0, 20);
+        if (/^[0-7]$/.test(k) && typeof v === 'string' && v.trim()) names[k] = v.trim().slice(0, 20);
       });
     }
     const itemsRaw = raw.items || raw.i || {};
     return {
       mode,
-      teamCount: clampNum(raw.teamCount ?? raw.c, 4, 2, 5),
+      teamCount: clampNum(raw.teamCount ?? raw.c, 4, 2, 8),
       totalRounds: clampNum(raw.totalRounds ?? raw.r, 4, 2, 6),
       tieMode: (raw.tieMode || raw.t) === 'buzz' ? 'buzz' : 'turn',
       lockTimer: raw.lockTimer !== undefined ? Boolean(raw.lockTimer) : (raw.l !== undefined ? Boolean(raw.l) : true),
@@ -524,6 +527,7 @@
     state.teams = TEAM_PRESETS.slice(0, count).map((t, i) => ({
       id: t.id,
       animal: t.animal,
+      avatar: t.avatar,
       name: teamNameFor(i),
       short: mode === 'solo' ? '逃亡者' : (state.config.names[i]?.trim() ? state.config.names[i].trim().slice(0, 6) : t.short),
       color: t.color,
@@ -700,14 +704,14 @@
         renderBuzzButtons();
       } else {
         $('turnTag').textContent = '輪流生存驟死賽';
-        $('activeTeamDisplay').innerHTML = `<img src="art/pilot${team.id}.webp" alt="" /><span>${escapeHtml(team.name)}</span>`;
+        $('activeTeamDisplay').innerHTML = `<img src="${team.avatar || TEAM_PRESETS[team.id]?.avatar}" alt="" /><span>${escapeHtml(team.name)}</span>`;
         $('activeTeamDisplay').style.color = team.color;
       }
     } else {
       const trailingIds = getTrailingTeams(state.teams).map((t) => t.id);
       const isTargeted = state.config.mode !== 'solo' && trailingIds.includes(team.id) && state.currentRound >= 2;
       $('turnTag').textContent = state.config.mode === 'solo' ? `逃亡進度 ${state.soloIdx + 1}/${state.soloTotal}` : `第 ${state.currentRound} 輪作答`;
-      $('activeTeamDisplay').innerHTML = `<img src="art/pilot${team.id}.webp" alt="" /><span>${escapeHtml(team.name)}</span>`;
+      $('activeTeamDisplay').innerHTML = `<img src="${team.avatar || TEAM_PRESETS[team.id]?.avatar}" alt="" /><span>${escapeHtml(team.name)}</span>`;
       $('activeTeamDisplay').style.color = team.color;
       $('boostPill').textContent = team.streak >= 1 ? '⚡ 再答對 +1 步＋補給' : (isFeverTime() ? '🔥 雙倍 +2 步' : (isTargeted ? '追趕 ×1.5' : '連對 2 題 +1'));
       if (isTargeted) turnCard.classList.add('targeted-glow');
@@ -1111,12 +1115,12 @@
 
     if (isSoloWin) {
       $('finaleBadge').textContent = '🏆 逃亡成功';
-      $('finaleAvatar').innerHTML = `<img src="art/pilot${state.teams[0].id}.webp" alt="" />`;
+      $('finaleAvatar').innerHTML = `<img src="${state.teams[0].avatar || TEAM_PRESETS[state.teams[0].id]?.avatar}" alt="" />`;
       $('finaleTitle').textContent = '成功衝進安全紅穀倉！';
       $('finaleDutyBox').classList.add('hidden');
     } else {
       $('finaleBadge').textContent = '🛸 星際綁架通報';
-      $('finaleAvatar').innerHTML = `<img src="art/pilot${loserTeam.id}.webp" alt="" />`;
+      $('finaleAvatar').innerHTML = `<img src="${loserTeam.avatar || TEAM_PRESETS[loserTeam.id]?.avatar}" alt="" />`;
       $('finaleTitle').textContent = `${loserTeam.name} 已被外星人帶走！`;
       $('finaleDutyBox').classList.toggle('hidden', !state.config.showDuty || state.config.mode === 'solo');
       $('finaleDutyText').textContent = state.config.dutyText || '關窗、關門、關燈與檢查歸還平板車';
@@ -1194,7 +1198,7 @@
       card.className = 'tset-team-card';
       card.style.setProperty('--team-color', p.color);
       const val = state.draftNames[i] || (isSolo ? '星際逃亡者' : p.defaultName);
-      card.innerHTML = `<img src="art/pilot${i}.webp" alt="" /><input type="text" maxlength="20" value="${escapeHtml(val)}" aria-label="第 ${i + 1} 隊隊名" />`;
+      card.innerHTML = `<img src="${p.avatar}" alt="" /><input type="text" maxlength="20" value="${escapeHtml(val)}" aria-label="第 ${i + 1} 隊隊名" />`;
       const inp = card.querySelector('input');
       inp.addEventListener('input', () => {
         state.draftNames[i] = inp.value;
@@ -1532,7 +1536,7 @@
 
   // ---------- 事件綁定 ----------
   function bindEvents() {
-    $('briefLineup').innerHTML = TEAM_PRESETS.map((t) => `<img src="art/pilot${t.id}.webp" alt="${t.animal}" />`).join('');
+    $('briefLineup').innerHTML = TEAM_PRESETS.map((t) => `<img src="${t.avatar}" alt="${t.animal}" />`).join('');
 
     $('btn-launch-team').addEventListener('click', () => launchMode(state.config.mode === 'projector' ? 'projector' : 'group-tablet'));
     $('btn-launch-solo').addEventListener('click', () => launchMode('solo'));

@@ -461,22 +461,26 @@ html, body {
   display: flex;
   justify-content: center;
   align-items: flex-end;
-  gap: 8px;
+  gap: 5px;
   width: 100%;
   margin-top: 230px;
 }
 .brief-lineup img {
-  width: 18%;
-  max-width: 96px;
+  width: 11.8%;
+  min-width: 44px;
+  max-width: 78px;
   height: auto;
   object-fit: contain;
   filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.55));
   animation: lineupHop 2.2s ease-in-out infinite;
 }
-.brief-lineup img:nth-child(2) { animation-delay: 0.25s; }
-.brief-lineup img:nth-child(3) { animation-delay: 0.5s; }
-.brief-lineup img:nth-child(4) { animation-delay: 0.75s; }
-.brief-lineup img:nth-child(5) { animation-delay: 1s; }
+.brief-lineup img:nth-child(2) { animation-delay: 0.2s; }
+.brief-lineup img:nth-child(3) { animation-delay: 0.4s; }
+.brief-lineup img:nth-child(4) { animation-delay: 0.6s; }
+.brief-lineup img:nth-child(5) { animation-delay: 0.8s; }
+.brief-lineup img:nth-child(6) { animation-delay: 1.0s; }
+.brief-lineup img:nth-child(7) { animation-delay: 1.2s; }
+.brief-lineup img:nth-child(8) { animation-delay: 1.4s; }
 @keyframes lineupHop {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-10px); }
@@ -739,6 +743,18 @@ html, body {
   --size: min(9.4vh, 7.6vw);
 }
 .lanes-container:has(.lane-row:nth-child(5)) { --size: min(8.2vh, 7.2vw); }
+.lanes-container:has(.lane-row:nth-child(6)) { --size: min(7.1vh, 6.2vw); top: 5.5%; bottom: 2.5%; }
+.lanes-container:has(.lane-row:nth-child(7)) { --size: min(6.1vh, 5.4vw); top: 4.5%; bottom: 2%; }
+.lanes-container:has(.lane-row:nth-child(8)) { --size: min(5.3vh, 4.8vw); top: 4%; bottom: 1.5%; }
+.lanes-container:has(.lane-row:nth-child(6)) .team-pill { padding: 2px 8px; border-left-width: 6px; }
+.lanes-container:has(.lane-row:nth-child(6)) .team-pill-name,
+.lanes-container:has(.lane-row:nth-child(6)) .team-pill-score { font-size: clamp(13px, 1.3vw, 22px); }
+.lanes-container:has(.lane-row:nth-child(7)) .team-pill,
+.lanes-container:has(.lane-row:nth-child(8)) .team-pill { padding: 1px 7px; border-left-width: 5px; border-radius: 7px; }
+.lanes-container:has(.lane-row:nth-child(7)) .team-pill-name,
+.lanes-container:has(.lane-row:nth-child(7)) .team-pill-score,
+.lanes-container:has(.lane-row:nth-child(8)) .team-pill-name,
+.lanes-container:has(.lane-row:nth-child(8)) .team-pill-score { font-size: clamp(12px, 1.15vw, 19px); line-height: 1.18; }
 .lanes-container:has(.lane-row:only-child) { --size: min(17vh, 13vw); top: 20%; bottom: 10%; }
 
 .lane-row {
