@@ -55,11 +55,11 @@
     }
 
     seedAmbient() {
-      // Dandelion fluff seeds drifting on warm sunlight breeze
-      this.dandelions = Array.from({ length: 24 }, () => this.makeDandelion(true));
+      // Dandelion fluff seeds drifting gently on warm sunlight breeze (low clutter)
+      this.dandelions = Array.from({ length: 10 }, () => this.makeDandelion(true));
 
-      // Floating sunlit grass/pollen motes
-      this.grassMotes = Array.from({ length: 34 }, () => ({
+      // Floating sunlit grass/pollen motes (softened for classroom eye comfort)
+      this.grassMotes = Array.from({ length: 16 }, () => ({
         x: Math.random() * LOGICAL_W,
         y: Math.random() * LOGICAL_H,
         r: 1.8 + Math.random() * 3.4,
@@ -534,26 +534,15 @@
         }
       }
 
-      // 4. Breeze-blown dandelion fluff seeds
+      // 4. Gentle breeze-blown dandelion fluff seeds (low opacity so cards stay crisp)
+      ctx.save();
+      ctx.globalAlpha = 0.52;
       for (const d of this.dandelions) {
         this.drawDandelionSeed(ctx, d);
       }
+      ctx.restore();
 
-      // 5. Hot/Cold Classification Radar Ring around pointer
-      if (this.stageIdx > 0 && this.pointer.active && this.proximity > 0.14) {
-        ctx.save();
-        ctx.translate(this.pointer.x, this.pointer.y);
-        ctx.rotate(this.time * (1.8 + this.proximity * 5.2));
-        const r = 58 - this.proximity * 16;
-        const col = this.proximity > 0.72 ? '#22c55e' : (this.proximity > 0.42 ? '#f59e0b' : 'rgba(255, 255, 255, 0.7)');
-        ctx.strokeStyle = col;
-        ctx.lineWidth = 2.8 + this.proximity * 2;
-        ctx.setLineDash([11, 9]);
-        ctx.beginPath();
-        ctx.arc(0, 0, r, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.restore();
-      }
+      // (Spinning green dashed radar ring removed for classroom eye comfort — replaced by companion chick hop/peck!)
 
       // 6. Flying Golden Apple / Star comet trails into Barn Windmill Compass
       for (const f of this.flights) {
@@ -739,6 +728,13 @@
       if (!this.ctx) return;
       this.tone(1180, 0.11, 'sine', 0.085, 0, 1720);
       this.tone(1320, 0.13, 'triangle', 0.065, 0.12, 1880);
+    }
+    playChickPeck() {
+      if (this.muted) return;
+      this.unlock();
+      if (!this.ctx) return;
+      this.tone(880, 0.055, 'triangle', 0.08, 0, 1175);
+      this.tone(1046, 0.06, 'sine', 0.065, 0.07, 1396);
     }
     playLambBaa() {
       this.playChickChirp();

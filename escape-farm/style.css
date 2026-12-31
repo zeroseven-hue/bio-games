@@ -689,29 +689,16 @@ body.is-student-mode .home {
   text-overflow: ellipsis;
 }
 
-/* 冷熱距離感應雷達膠囊 */
+/* 清爽靜態操作提示膠囊（取代舊版眼花旋轉雷達圈） */
 .farmRadarPill {
   flex-shrink: 0;
-  padding: 3px 10px;
+  padding: 3px 11px;
   border-radius: 999px;
   font-size: 12px;
   font-weight: 900;
   border: 2px solid #86efac;
   background: #f0fdf4;
   color: #166534;
-  transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.18s ease;
-}
-.farmRadarPill.warm {
-  background: #fef9c3;
-  border-color: #f59e0b;
-  color: #92400e;
-}
-.farmRadarPill.hot {
-  background: #dcfce7;
-  border-color: #16a34a;
-  color: #14532d;
-  box-shadow: 0 0 10px rgba(34, 197, 94, 0.55);
-  transform: scale(1.04);
 }
 
 .taskHeadline {
@@ -810,6 +797,12 @@ body.is-student-mode .home {
   transform: translateY(-2px);
   border-color: #16a34a;
   box-shadow: 0 6px 0 #15803d, 0 8px 10px rgba(20, 83, 45, 0.45);
+}
+/* 拖曳小雞瞄準圖卡時的溫和暖金靜態高亮（零旋轉不眼花） */
+.tile.chick-aim {
+  border-color: #f59e0b !important;
+  box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.58), 0 6px 0 #b45309 !important;
+  transform: translateY(-3px) scale(1.03) !important;
 }
 .tile .emo {
   font-size: clamp(22px, 2.8vw, 40px);
@@ -980,7 +973,24 @@ body.is-student-mode .home {
 }
 .chick.is-dragging {
   cursor: grabbing !important;
+  transition: none !important;
   filter: drop-shadow(0 12px 18px rgba(0, 0, 0, 0.42));
+}
+.chick.is-hopping {
+  transition: left 0.22s cubic-bezier(0.22, 1, 0.36, 1), top 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.chick.flip-bubble {
+  flex-direction: row-reverse;
+}
+.chick.is-pecking .chickBody {
+  animation: chickPeck 0.32s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
+}
+@keyframes chickPeck {
+  0% { transform: translate(0, 0) rotate(0deg) scale(1); }
+  28% { transform: translate(-10px, 6px) rotate(-26deg) scale(1.08, 0.94); }
+  52% { transform: translate(-4px, -4px) rotate(-8deg) scale(1.02); }
+  76% { transform: translate(-9px, 5px) rotate(-22deg) scale(1.06, 0.95); }
+  100% { transform: translate(0, 0) rotate(0deg) scale(1); }
 }
 .chickBody {
   width: clamp(68px, 6.2vw, 86px);

@@ -379,64 +379,68 @@ function runBarnDoorTransition(targetStage, onMidpoint) {
   }, 1580);
 }
 
+function triggerChickPeck() {
+  const chick = $('chick');
+  if (!chick) return;
+  chick.classList.remove('is-pecking');
+  void chick.offsetWidth;
+  chick.classList.add('is-pecking');
+  farmSFX?.playChickPeck();
+  setTimeout(() => chick.classList.remove('is-pecking'), 360);
+}
+
+function sendChickToEatTile(tileEl) {
+  const chick = $('chick');
+  const sprite = $('chickSprite');
+  if (!chick || !tileEl) return;
+
+  const r = tileEl.getBoundingClientRect();
+  const bodyW = chick.offsetWidth || 180;
+  const bodyH = chick.offsetHeight || 100;
+  const onLeftHalf = (r.left + r.width * 0.5) < (window.innerWidth * 0.45);
+  chick.classList.toggle('flip-bubble', onLeftHalf);
+
+  // 將小雞本體停在圖卡旁最佳啄食位置，且不超出視窗邊界
+  const targetLeft = onLeftHalf
+    ? Math.min(window.innerWidth - bodyW - 10, r.right - 22)
+    : Math.max(10, r.right - bodyW + 18);
+  const targetTop = Math.max(56, Math.min(window.innerHeight - bodyH - 12, r.bottom - bodyH + 14));
+
+  chick.style.position = 'fixed';
+  chick.style.bottom = 'auto';
+  chick.style.right = 'auto';
+  chick.classList.add('is-hopping');
+  chick.style.left = `${Math.round(targetLeft)}px`;
+  chick.style.top = `${Math.round(targetTop)}px`;
+
+  if (typeof window.sheepChickMood === 'function') window.sheepChickMood('jump', 550);
+  setTimeout(() => {
+    chick.classList.remove('is-hopping');
+    triggerChickPeck();
+    if (farmFX && sprite) {
+      const pt = farmFX.getNormFromElement(sprite);
+      farmFX.spawnSparks(pt.x * 1600, pt.y * 900, '#fde047', 6);
+    }
+  }, 190);
+}
+
+function parkChickHome() {
+  const chick = $('chick');
+  if (!chick) return;
+  chick.classList.remove('is-hopping', 'is-pecking', 'flip-bubble', 'is-dragging');
+  chick.style.left = '';
+  chick.style.top = '';
+  chick.style.right = '';
+  chick.style.bottom = '';
+}
+
 function initBoardRadar() {
-  const boardEl = $('board');
+  // 舊版旋轉綠虛線雷達圈已移除；改為清爽提示＋小雞親自飛撲／拖曳啄食圖卡
   const pill = $('farmRadarPill');
-  if (!boardEl) return;
-
-  const updateRadar = (clientX, clientY) => {
-    if (!stage || ended || quizOpen || preLoginFrozen) return;
-    const t = currentTask();
-    if (!t || !farmFX) return;
-    const canvasRect = $('fxCanvas')?.getBoundingClientRect();
-    if (!canvasRect || !canvasRect.width) return;
-
-    const normX = (clientX - canvasRect.left) / canvasRect.width;
-    const normY = (clientY - canvasRect.top) / canvasRect.height;
-    farmFX.setPointer(normX, normY, true);
-
-    const activeGroup = tray.length ? tray[0].groupIndex : null;
-    let bestDist = 999;
-    const tiles = boardEl.querySelectorAll('.tile');
-    tiles.forEach(tile => {
-      const idx = Number(tile.dataset.pileIndex);
-      const pile = board[idx];
-      if (!pile || !pile.length) return;
-      const top = pile[pile.length - 1];
-      const isMatch = matchesCategory(top, t.key) && (activeGroup === null || top.groupIndex === activeGroup);
-      if (!isMatch) return;
-      const r = tile.getBoundingClientRect();
-      const cx = r.left + r.width * 0.5;
-      const cy = r.top + r.height * 0.5;
-      const d = Math.hypot(clientX - cx, clientY - cy);
-      if (d < bestDist) bestDist = d;
-    });
-
-    const prox = bestDist < 90 ? 1 : (bestDist < 260 ? Math.max(0, 1 - (bestDist - 90) / 170) : 0);
-    farmFX.setProximity(prox);
-    if (pill) {
-      pill.classList.toggle('hot', prox >= 0.72);
-      pill.classList.toggle('warm', prox >= 0.35 && prox < 0.72);
-      if (prox >= 0.72) {
-        pill.textContent = '🌟 發現目標分類！';
-        farmSFX?.playNear(prox);
-      } else if (prox >= 0.35) {
-        pill.textContent = '🌤️ 微風感應中…';
-      } else {
-        pill.textContent = '🔎 牧場搜尋中';
-      }
-    }
-  };
-
-  boardEl.addEventListener('pointermove', e => updateRadar(e.clientX, e.clientY));
-  boardEl.addEventListener('pointerleave', () => {
-    farmFX?.setPointer(0.5, 0.5, false);
-    farmFX?.setProximity(0);
-    if (pill) {
-      pill.classList.remove('hot', 'warm');
-      pill.textContent = '🔎 牧場搜尋中';
-    }
-  });
+  if (pill) {
+    pill.classList.remove('hot', 'warm');
+    pill.textContent = '🐥 點圖卡或拖小雞去吃牌！';
+  }
 }
 
 function triggerStageShake() {
@@ -576,6 +580,7 @@ function showHome() {
   quizOpen = false;
   clockPauseAt = 0;
   setBg(0);
+  parkChickHome();
   farmFX?.setStage(0);
   farmFX?.setWolfUrgent(false);
   comboCount = 0;
@@ -1063,6 +1068,7 @@ async function startLevel(n) {
   askedIds = new Set(askedIds);
 
   setBg(n);
+  parkChickHome();
   farmFX?.setStage(n);
   $('home').classList.add('hide');
   $('main').classList.remove('hide');
@@ -1142,9 +1148,10 @@ function render() {
       <p>💡 移動滑鼠感應目標分類；集滿 3 張相同圖卡即飛出金蘋果點亮風車羅盤！</p>
       <button type="button" class="btn dark small" onclick="startLevel(stage)">🔄 重新挑戰本關</button>
       <div class="chickGuideCard">
-        <strong>🐥 3D 伴讀小雞互動</strong>
-        點一下右下小雞：啾啾叫、冒愛心並告訴你生物分類小口訣！<br>
-        按住拖曳小雞：可在全場自由穿梭！
+        <strong>🐥 小雞吃牌雙玩法</strong>
+        直接點圖卡：小雞立刻飛去啄食！<br>
+        按住拖曳小雞：移到圖卡上放開吃掉它！<br>
+        輕點小雞空白處：聽生物分類口訣！
       </div>
       <div class="foot">四選一題目來自共用題庫；答錯可立即重試。</div>
     `;
@@ -1192,11 +1199,16 @@ function tileArt(card) {
   return card.emoji;
 }
 
-function pick(i, btnEl) {
+function pick(i, btnEl, viaDrag = false) {
   if (!stage || ended || wrongBusy || quizOpen || !$('overlay').classList.contains('hide') || !board[i]?.length) return;
   if (maybeAskQuiz()) return;
 
   lastPickEl = btnEl || null;
+  if (viaDrag) {
+    triggerChickPeck();
+  } else if (btnEl) {
+    sendChickToEatTile(btnEl);
+  }
   const icon = board[i][board[i].length - 1];
   const t = currentTask();
   if (!t) return;
@@ -1603,7 +1615,7 @@ function printCert() {
 }
 
 // 🐥 伴讀小雞拖曳與表情切換模組
-const SPRITES = {"normal":"assets/chick-normal.webp?v=farm2","happy":"assets/chick-happy.webp?v=farm2","jump":"assets/chick-jump.webp?v=farm2","thinking":"assets/chick-thinking.webp?v=farm2","dizzy":"assets/chick-dizzy.webp?v=farm2","worried":"assets/chick-worried.webp?v=farm2"};
+const SPRITES = {"normal":"assets/chick-normal.webp?v=farm4","happy":"assets/chick-happy.webp?v=farm4","jump":"assets/chick-jump.webp?v=farm4","thinking":"assets/chick-thinking.webp?v=farm4","dizzy":"assets/chick-dizzy.webp?v=farm4","worried":"assets/chick-worried.webp?v=farm4"};
 
 function initDraggableChick() {
   const chick = $('chick');
@@ -1656,11 +1668,18 @@ function initDraggableChick() {
     bubble.classList.toggle('collapsed');
   });
 
-  // 觸控與滑鼠拖曳小雞 ＋ 輕點（位移 < 7px）互動口訣與冒愛心
+  // 觸控與滑鼠拖曳小雞 ＋ 移到圖卡上放開直接「吃牌」＋ 輕點（位移 < 7px）互動口訣與冒愛心
   let isDragging = false;
   let startX = 0, startY = 0;
   let startLeft = 0, startTop = 0;
   let movedDist = 0;
+  let aimedTile = null;
+
+  const setAimedTile = (nextTile) => {
+    if (aimedTile && aimedTile !== nextTile) aimedTile.classList.remove('chick-aim');
+    aimedTile = nextTile;
+    if (aimedTile) aimedTile.classList.add('chick-aim');
+  };
 
   chick.addEventListener('pointerdown', e => {
     if (e.target === bubble || bubble.contains(e.target)) return;
@@ -1668,6 +1687,7 @@ function initDraggableChick() {
 
     isDragging = true;
     movedDist = 0;
+    chick.classList.remove('is-hopping');
     chick.classList.add('is-dragging');
     try { chick.setPointerCapture(e.pointerId); } catch (_) {}
 
@@ -1699,6 +1719,18 @@ function initDraggableChick() {
 
     chick.style.left = `${nextLeft}px`;
     chick.style.top = `${nextTop}px`;
+
+    // 偵測小雞腳下是否有可啄食的圖卡，加上溫和暖金靜態外框
+    if (movedDist >= 7 && stage && !ended && !quizOpen && $('overlay')?.classList.contains('hide')) {
+      const prevPE = chick.style.pointerEvents;
+      chick.style.pointerEvents = 'none';
+      const elBelow = document.elementFromPoint(e.clientX, e.clientY);
+      chick.style.pointerEvents = prevPE;
+      const tile = elBelow?.closest?.('.tile[data-pile-index]') || null;
+      setAimedTile(tile);
+    } else {
+      setAimedTile(null);
+    }
   });
 
   const stopDrag = e => {
@@ -1706,6 +1738,18 @@ function initDraggableChick() {
     isDragging = false;
     chick.classList.remove('is-dragging');
     try { chick.releasePointerCapture(e.pointerId); } catch (_) {}
+
+    const eatTarget = aimedTile;
+    setAimedTile(null);
+
+    if (eatTarget && movedDist >= 7 && stage && !ended && !quizOpen && $('overlay')?.classList.contains('hide')) {
+      const idx = Number(eatTarget.dataset.pileIndex);
+      if (Number.isFinite(idx)) {
+        pick(idx, eatTarget, true);
+        return;
+      }
+    }
+
     if (movedDist < 7) {
       farmSFX?.playChickChirp();
       const tip = CHICK_MNEMONICS[Math.floor(Math.random() * CHICK_MNEMONICS.length)];
