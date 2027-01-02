@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>UFO 綁架大逃亡：星際牧場保衛戰 | Bio-UFO</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🛸</text></svg>" />
-  <link rel="stylesheet" href="style.css?v=ufo5" />
+  <link rel="stylesheet" href="style.css?v=ufo6" />
   <script>
     window.BGS_THEME = 'scifi';
     window.BGS_GAME_ICON = '🛸';
@@ -134,6 +134,15 @@
       <section class="tset-panel hidden" data-tset-panel="rules">
         <div class="tset-grid-2">
           <label class="tset-field">
+            <span>逃亡賽道配速</span>
+            <select id="tset-pace" class="styled-select">
+              <option value="0" selected>✨ 智慧自動配速（依組數／輪數／題數最佳化）</option>
+              <option value="1">🚀 疾風快閃配速（短賽道・3秒快鎖・2連對充能）</option>
+              <option value="2">⚖️ 標準經典配速（均衡賽道・5秒討論鎖・2連對充能）</option>
+              <option value="3">🧠 深度耐力配速（長賽道・6秒充裕鎖・3連對充能）</option>
+            </select>
+          </label>
+          <label class="tset-field">
             <span>總回合輪數（小組賽每組答題次數）</span>
             <select id="tset-rounds" class="styled-select">
               <option value="2">2 輪（快閃節奏）</option>
@@ -160,7 +169,7 @@
             </select>
           </label>
           <label class="tset-field">
-            <span>5 秒強制討論雷達鎖（防秒猜）</span>
+            <span>強制討論雷達鎖（依配速自動 3～6 秒防秒猜）</span>
             <input type="checkbox" id="tset-lock-timer" checked class="toggle-checkbox" />
           </label>
           <label class="tset-field">
@@ -173,13 +182,14 @@
           </label>
         </div>
 
+        <div class="tset-notice pace-preview-bar" id="tset-pace-hint" role="status">✨ 智慧自動配速計算中…</div>
         <label class="tset-field" style="margin-top:10px;">
           <span>自訂終局趣味／收尾任務文字</span>
           <input type="text" id="tset-duty-text" class="styled-input" maxlength="60" value="關窗、關門、關燈與檢查歸還平板車" />
         </label>
 
         <div class="items-setup">
-          <div class="items-setup-title">🎒 初始戰術救援道具（連對 2 題還會自動充能！）</div>
+          <div class="items-setup-title">🎒 初始戰術救援道具（達連對門檻還會自動充能！）</div>
           <div class="item-counter-row">
             <span>✂️ 刪去卡（消去 2 個錯誤選項）</span>
             <div class="stepper">
@@ -401,6 +411,7 @@
           <span class="brief-pill" id="brief-unit-label">📚 內建七年級生物精選題庫</span>
           <span class="brief-pill" id="brief-rounds-label">🔁 4 輪</span>
           <span class="brief-pill" id="brief-mode-hint">👥 4 組競賽</span>
+          <span class="brief-pill brief-pill-pace" id="brief-pace-hint">✨ 智慧自動配速</span>
         </div>
 
         <div class="launch-row">
@@ -567,7 +578,7 @@
 
   <script src="../score-submit-modal.js?v=20261231_ufo4"></script>
   <script src="../qrcode.min.js?v=1.0"></script>
-  <script src="renderer.js?v=ufo5"></script>
-  <script src="game.js?v=ufo5"></script>
+  <script src="renderer.js?v=ufo6"></script>
+  <script src="game.js?v=ufo6"></script>
 </body>
 </html>

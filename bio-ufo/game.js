@@ -101,6 +101,7 @@
       mode,
       teamCount: clampNum(raw.teamCount ?? raw.c, 4, 2, 8),
       totalRounds: clampNum(raw.totalRounds ?? raw.r, 4, 2, 6),
+      paceMode: clampNum(raw.paceMode ?? raw.pm, 0, 0, 3),
       tieMode: (raw.tieMode || raw.t) === 'buzz' ? 'buzz' : 'turn',
       lockTimer: raw.lockTimer !== undefined ? Boolean(raw.lockTimer) : (raw.l !== undefined ? Boolean(raw.l) : true),
       qTimeSec: clampNum(raw.qTimeSec ?? raw.qt, 0, 0, 120),
@@ -130,7 +131,7 @@
 
   function encodeHashConfig(cfg) {
     const compact = {
-      m: cfg.mode, c: cfg.teamCount, r: cfg.totalRounds, t: cfg.tieMode,
+      m: cfg.mode, c: cfg.teamCount, r: cfg.totalRounds, pm: cfg.paceMode, t: cfg.tieMode,
       l: cfg.lockTimer ? 1 : 0, qt: cfg.qTimeSec, e: cfg.randomEvents ? 1 : 0,
       d: cfg.showDuty ? 1 : 0, dt: cfg.dutyText, q: cfg.soloQCount,
       i: { x: cfg.items.fifty, s: cfg.items.shield }, n: cfg.names
@@ -257,7 +258,73 @@
     const max = Math.max(...teams.map((t) => t.score));
     return teams.filter((t) => t.score === max);
   };
-  const isFeverTime = () => state.config.mode !== 'solo' && state.phase === 'playing' && state.currentRound >= Math.max(2, state.config.totalRounds - 1);
+  const isFeverTime = () => {
+    if (state.config.mode === 'solo' || state.phase !== 'playing') return false;
+    const pace = resolveEffectivePace(state.config);
+    return state.currentRound >= pace.feverStartRound;
+  };
+
+  function resolveEffectivePace(cfg = state.config) {
+    const paceMode = clampNum(cfg.paceMode, 0, 0, 3);
+    const isSolo = cfg.mode === 'solo';
+    const baseGoal = isSolo
+      ? Math.max(5, Math.round(cfg.soloQCount * 1.2))
+      : Math.max(4, cfg.totalRounds * 2);
+
+    let barnGoal = baseGoal;
+    let lockSec = 5;
+    let comboNeed = 2;
+    let label = '智慧自動配速';
+    let shortLabel = '✨ 智慧自動配速';
+
+    if (paceMode === 1) {
+      barnGoal = isSolo ? Math.max(4, Math.round(cfg.soloQCount * 1.0)) : Math.max(3, Math.round(baseGoal * 0.8));
+      lockSec = 3;
+      comboNeed = 2;
+      label = '疾風快閃配速';
+      shortLabel = '🚀 疾風快閃配速';
+    } else if (paceMode === 2) {
+      barnGoal = baseGoal;
+      lockSec = 5;
+      comboNeed = 2;
+      label = '標準經典配速';
+      shortLabel = '⚖️ 標準經典配速';
+    } else if (paceMode === 3) {
+      barnGoal = isSolo ? Math.max(6, Math.round(cfg.soloQCount * 1.35)) : Math.round(baseGoal * 1.25);
+      lockSec = 6;
+      comboNeed = 3;
+      label = '深度耐力配速';
+      shortLabel = '🧠 深度耐力配速';
+    } else {
+      // 0: 智慧自動配速（依組數／輪數／題數最佳化）
+      barnGoal = baseGoal;
+      if (cfg.teamCount >= 7) lockSec = 3;
+      else if (cfg.teamCount >= 5) lockSec = 4;
+      else lockSec = 5;
+      comboNeed = isSolo
+        ? (cfg.soloQCount >= 20 ? 3 : 2)
+        : (cfg.totalRounds >= 6 ? 3 : 2);
+      label = '智慧自動';
+      shortLabel = '✨ 智慧自動配速';
+    }
+
+    if (!cfg.lockTimer || isSolo) lockSec = 0;
+    const feverStartRound = cfg.totalRounds <= 2 ? 2 : Math.max(2, cfg.totalRounds - 1);
+    const catchUpGap = paceMode === 0 ? 2.5 : Infinity;
+
+    return { barnGoal, lockSec, comboNeed, feverStartRound, catchUpGap, label, shortLabel };
+  }
+
+  function isCatchUpEligible(team, allTeams, pace) {
+    if (state.config.mode === 'solo' || state.currentRound < 2 || !allTeams.length) return false;
+    const minScore = Math.min(...allTeams.map((t) => t.score));
+    if (team.score === minScore) return true;
+    if (Number.isFinite(pace.catchUpGap)) {
+      const maxScore = Math.max(...allTeams.map((t) => t.score));
+      if (maxScore - team.score >= pace.catchUpGap) return true;
+    }
+    return false;
+  }
   const teamNameFor = (idx) => {
     if (state.config.mode === 'solo') return '星際逃亡者';
     const custom = state.config.names[idx];
@@ -417,14 +484,16 @@
   }
 
   function syncBriefBadges() {
+    const pace = resolveEffectivePace(state.config);
     $('brief-unit-label').textContent = `📚 ${state.bankName}`;
     $('brief-rounds-label').textContent = state.config.mode === 'solo' ? `🎯 ${state.config.soloQCount} 題逃亡` : `🔁 ${state.config.totalRounds} 輪`;
     $('brief-mode-hint').textContent = state.config.mode === 'solo' ? '🧑‍🚀 個人極限逃亡' : `👥 ${state.config.teamCount} 組競賽`;
+    if ($('brief-pace-hint')) $('brief-pace-hint').textContent = `${pace.shortLabel}`;
   }
 
   // ---------- 戰報與快照 ----------
   function buildReport(reason = '進行中', ended = false) {
-    const goal = state.config.mode === 'solo' ? state.soloTotal : Math.max(state.config.totalRounds * 2, 6);
+    const goal = resolveEffectivePace(state.config).barnGoal;
     const rows = state.teams.map((t) => {
       const totalAns = t.correct + t.wrong + t.timeouts;
       const pct = Math.min(100, Math.round((t.score / goal) * 100));
@@ -557,7 +626,8 @@
     const container = $('lanesContainer');
     const oldLeft = Array.from(container.querySelectorAll('.racer-unit'), (el) => el.style.left);
     container.innerHTML = '';
-    const goal = state.config.mode === 'solo' ? state.soloTotal : Math.max(state.config.totalRounds * 2, 6, ...state.teams.map((t) => t.score));
+    const pace = resolveEffectivePace(state.config);
+    const goal = Math.max(pace.barnGoal, ...state.teams.map((t) => t.score));
     const trailingIds = state.phase === 'sudden_death'
       ? new Set(state.sdTeams)
       : new Set(getTrailingTeams(state.teams).map((t) => t.id));
@@ -643,10 +713,11 @@
 
   function updateTopStatus() {
     const strip = $('alertStrip');
+    const pace = resolveEffectivePace(state.config);
     strip.classList.remove('fever', 'sudden-death');
     if (state.config.mode === 'solo') {
       $('roundIndicator').textContent = `第 ${Math.min(state.soloTotal, state.soloIdx + 1)} / ${state.soloTotal} 題`;
-      $('alertText').textContent = `🛸 距離安全穀倉還差 ${Math.max(0, state.soloTotal - state.teams[0].score).toFixed(1).replace(/\.0$/, '')} 步！`;
+      $('alertText').textContent = `🛸 距離安全穀倉還差 ${Math.max(0, pace.barnGoal - state.teams[0].score).toFixed(1).replace(/\.0$/, '')} 步！`;
       return;
     }
     if (state.phase === 'sudden_death') {
@@ -660,7 +731,7 @@
       strip.classList.add('fever');
       $('alertText').textContent = '🔥 FEVER 雙倍衝刺！墊底組答對解鎖電磁干擾砲！';
     } else {
-      $('alertText').textContent = '🛸 外星飛碟巡航中 — 逃往右側安全紅穀倉！';
+      $('alertText').textContent = `🛸 ${pace.label} — 目標 ${pace.barnGoal} 步衝進安全紅穀倉！`;
     }
   }
 
@@ -708,12 +779,14 @@
         $('activeTeamDisplay').style.color = team.color;
       }
     } else {
-      const trailingIds = getTrailingTeams(state.teams).map((t) => t.id);
-      const isTargeted = state.config.mode !== 'solo' && trailingIds.includes(team.id) && state.currentRound >= 2;
+      const pace = resolveEffectivePace(state.config);
+      const isTargeted = isCatchUpEligible(team, state.teams, pace);
       $('turnTag').textContent = state.config.mode === 'solo' ? `逃亡進度 ${state.soloIdx + 1}/${state.soloTotal}` : `第 ${state.currentRound} 輪作答`;
       $('activeTeamDisplay').innerHTML = `<img src="${team.avatar || TEAM_PRESETS[team.id]?.avatar}" alt="" /><span>${escapeHtml(team.name)}</span>`;
       $('activeTeamDisplay').style.color = team.color;
-      $('boostPill').textContent = team.streak >= 1 ? '⚡ 再答對 +1 步＋補給' : (isFeverTime() ? '🔥 雙倍 +2 步' : (isTargeted ? '追趕 ×1.5' : '連對 2 題 +1'));
+      $('boostPill').textContent = team.streak >= pace.comboNeed - 1
+        ? `⚡ 再答對 +1 步＋補給 (${team.streak}/${pace.comboNeed})`
+        : (isFeverTime() ? '🔥 雙倍 +2 步' : (isTargeted ? '追趕 ×1.5' : `連對 ${team.streak}/${pace.comboNeed} +1`));
       if (isTargeted) turnCard.classList.add('targeted-glow');
     }
 
@@ -722,8 +795,9 @@
     updateTopStatus();
     updatePerkButtons(team);
 
-    if (state.config.lockTimer && !isBuzz && state.config.mode !== 'solo') {
-      startRadarLock();
+    const activePace = resolveEffectivePace(state.config);
+    if (activePace.lockSec > 0 && !isBuzz && state.config.mode !== 'solo') {
+      startRadarLock(activePace.lockSec);
     } else {
       unlockOptions(false);
     }
@@ -757,14 +831,15 @@
     });
   }
 
-  function startRadarLock() {
+  function startRadarLock(lockSec = 5) {
     clearInterval(state.lockInterval);
     state.isLocked = true;
     document.querySelectorAll('#optionsGrid .opt-btn').forEach((b) => { b.disabled = true; });
     $('unlockNowBtn').classList.remove('hidden');
-    let remain = 50;
-    $('radarLabel').textContent = '📡 小組討論鎖定中...';
-    $('radarTimer').textContent = '5.0s';
+    const totalTicks = Math.max(10, Math.round(lockSec * 10));
+    let remain = totalTicks;
+    $('radarLabel').textContent = `📡 小組討論鎖定中 (${lockSec}s)...`;
+    $('radarTimer').textContent = `${(remain / 10).toFixed(1)}s`;
     $('radarBarFill').style.width = '100%';
     updatePerkButtons(state.teams[state.phase === 'sudden_death' ? state.sdTeams[state.sdTurnPtr] : state.currentTeamIdx]);
 
@@ -772,7 +847,7 @@
       if (state.paused || toolsOpen()) return;
       remain--;
       $('radarTimer').textContent = `${(remain / 10).toFixed(1)}s`;
-      $('radarBarFill').style.width = `${(remain / 50) * 100}%`;
+      $('radarBarFill').style.width = `${(remain / totalTicks) * 100}%`;
       if (remain <= 0) unlockOptions(true);
     }, 100);
   }
@@ -886,20 +961,23 @@
       return;
     }
 
+    const pace = resolveEffectivePace(state.config);
     const trailingIds = getTrailingTeams(state.teams).map((t) => t.id);
     const wasTrailing = state.config.mode !== 'solo' && trailingIds.includes(team.id);
+    const getsCatchUp = isCatchUpEligible(team, state.teams, pace);
 
     if (isCorrect) {
       let step = isFeverTime() ? 2 : 1;
-      if (wasTrailing && state.currentRound >= 2 && !isFeverTime()) step = 1.5;
-      const hitCombo = team.streak >= 1;
-      team.streak = hitCombo ? 0 : 1;
+      if (getsCatchUp && state.currentRound >= 2 && !isFeverTime()) step = 1.5;
+      team.streak = (team.streak || 0) + 1;
+      const hitCombo = team.streak >= pace.comboNeed;
       if (hitCombo) {
+        team.streak = 0;
         step += 1;
-        // 連對兩題補給 1 張隨機戰術道具
+        // 達連對門檻補給 1 張隨機戰術道具
         const refillKey = Math.random() < 0.5 ? 'fifty' : 'shield';
         team.perks[refillKey] = Math.min(5, (team.perks[refillKey] || 0) + 1);
-        showToast(`⚡ ${team.name} 連對充能！額外 +1 步並獲得${refillKey === 'fifty' ? '刪去卡' : '反重力護盾'}！`, 2400);
+        showToast(`⚡ ${team.name} 達成 ${pace.comboNeed} 連對充能！額外 +1 步並獲得${refillKey === 'fifty' ? '刪去卡' : '反重力護盾'}！`, 2400);
       }
       team.score += step;
       state.shieldActive = false;
@@ -1155,6 +1233,7 @@
       teamCount: Number($('tset-team-count').value),
       soloQCount: Number($('tset-solo-qcount').value),
       totalRounds: Number($('tset-rounds').value),
+      paceMode: Number($('tset-pace').value),
       qTimeSec: Number($('tset-qtime').value),
       tieMode: $('tset-tie-mode').value,
       lockTimer: $('tset-lock-timer').checked,
@@ -1171,6 +1250,7 @@
     $('tset-team-count').value = String(cfg.teamCount);
     $('tset-solo-qcount').value = String(cfg.soloQCount);
     $('tset-rounds').value = String(cfg.totalRounds);
+    $('tset-pace').value = String(cfg.paceMode);
     $('tset-qtime').value = String(cfg.qTimeSec);
     $('tset-tie-mode').value = cfg.tieMode;
     $('tset-lock-timer').checked = cfg.lockTimer;
@@ -1185,6 +1265,16 @@
     $('tset-team-count-wrap').classList.toggle('hidden', isSolo);
     $('tset-solo-qcount-wrap').classList.toggle('hidden', !isSolo);
     renderTsetRoster();
+    renderPacePreview(cfg);
+  }
+
+  function renderPacePreview(cfg) {
+    const el = $('tset-pace-hint');
+    if (!el) return;
+    const pace = resolveEffectivePace(cfg);
+    const lockText = pace.lockSec > 0 ? `${pace.lockSec} 秒雷達鎖` : '免討論鎖';
+    const rubberText = Number.isFinite(pace.catchUpGap) ? `・落後 ≥${pace.catchUpGap} 步追趕 ×1.5` : '';
+    el.textContent = `${pace.shortLabel} ➜ 目標 ${pace.barnGoal} 步・${lockText}・${pace.comboNeed} 連對充能${rubberText}`;
   }
 
   function renderTsetRoster() {
@@ -1212,16 +1302,21 @@
     const sel = $('tset-unit-select');
     const unitText = sel.selectedOptions[0]?.textContent || state.bankName;
     const modeText = $('tset-mode').selectedOptions[0]?.textContent || cfg.mode;
+    const pace = resolveEffectivePace(cfg);
+    const lockText = pace.lockSec > 0 ? `${pace.lockSec}秒鎖` : '免鎖定';
     $('tset-dispatch-summary').innerHTML = `
-      <div><strong>模式：</strong>${escapeHtml(modeText)}｜${cfg.mode === 'solo' ? `${cfg.soloQCount} 題逃亡` : `${cfg.teamCount} 組 × ${cfg.totalRounds} 輪`}｜${cfg.lockTimer ? '5秒鎖定' : '免鎖定'}</div>
-      <div><strong>道具：</strong>✂️ ${cfg.items.fifty} / 🛡️ ${cfg.items.shield}｜<strong>單元：</strong>${escapeHtml(unitText)}</div>
+      <div><strong>模式：</strong>${escapeHtml(modeText)}｜${cfg.mode === 'solo' ? `${cfg.soloQCount} 題逃亡` : `${cfg.teamCount} 組 × ${cfg.totalRounds} 輪`}</div>
+      <div><strong>配速：</strong>${escapeHtml(pace.label)}（目標 ${pace.barnGoal} 步・${lockText}・${pace.comboNeed}連對充能）｜<strong>道具：</strong>✂️ ${cfg.items.fifty} / 🛡️ ${cfg.items.shield}</div>
+      <div><strong>單元：</strong>${escapeHtml(unitText)}</div>
     `;
   }
 
   function scheduleDispatchRefresh() {
     dispatchReady = false;
     $('btn-tset-copy-url').disabled = true;
-    renderDispatchSummary(readDraftConfig());
+    const draft = readDraftConfig();
+    renderPacePreview(draft);
+    renderDispatchSummary(draft);
     clearTimeout(dispatchTimer);
     dispatchTimer = setTimeout(() => {
       if (!$('teacher-settings-modal').classList.contains('hidden')) buildDispatchQR();
@@ -1610,7 +1705,7 @@
       renderTsetRoster();
       scheduleDispatchRefresh();
     }));
-    ['tset-solo-qcount', 'tset-rounds', 'tset-qtime', 'tset-tie-mode', 'tset-lock-timer', 'tset-events', 'tset-duty', 'tset-duty-text', 'tset-unit-select']
+    ['tset-solo-qcount', 'tset-rounds', 'tset-pace', 'tset-qtime', 'tset-tie-mode', 'tset-lock-timer', 'tset-events', 'tset-duty', 'tset-duty-text', 'tset-unit-select']
       .forEach((id) => $(id).addEventListener('change', scheduleDispatchRefresh));
     document.querySelectorAll('[data-tset-item]').forEach((btn) => {
       btn.addEventListener('click', () => {
