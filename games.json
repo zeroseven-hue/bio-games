@@ -253,5 +253,22 @@
     "btnText": "🚀 直接進入遊戲",
     "btnColor": "#4338ca",
     "url": "bio-ufo/index.html"
+  },
+  {
+    "id": "bio_gauntlet",
+    "title": "生物元素手套：五指覺醒",
+    "category": "shared",
+    "badgeText": "V2.0 奧術裝甲",
+    "badgeColor": "#d97706",
+    "icon": "🧤",
+    "description": "六大 3D 鍛造裝甲戰隊爭霸 × 個人覺醒特訓！答題點亮五指寶石解鎖元素主動技，中場合擊討伐蝕界巨眼，集滿五石上台掌心蓄力彈指爆閃大招！",
+    "tags": [
+      "🧤 3D 裝甲進化",
+      "👁️ 巨眼合擊討伐",
+      "⚡ 掌心蓄力必殺"
+    ],
+    "btnText": "🚀 直接進入遊戲",
+    "btnColor": "#d97706",
+    "url": "bio-gauntlet/index.html"
   }
 ]

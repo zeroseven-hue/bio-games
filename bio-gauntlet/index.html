@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>生物元素手套：五指覺醒 | Bio Gauntlet</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🧤</text></svg>" />
+  <link rel="stylesheet" href="style.css?v=gauntlet7" />
+  <script>
+    window.BGS_THEME = 'fantasy';
+    window.BGS_GAME_ICON = '🧤';
+    window.__DISABLE_BGS_AUTO_LOGIN__ = true;
+  </script>
+</head>
+<body class="bg-body">
+  <!-- 全螢幕能量邊框 / 爆閃特效層 -->
+  <div id="fx-overlay" class="fx-overlay" aria-hidden="true"></div>
+  <div id="projectile-layer" class="projectile-layer" aria-hidden="true"></div>
+
+  <!-- 非阻塞頂部 Toast 通知 -->
+  <div id="toast-banner" class="toast-banner" role="status" aria-live="polite"></div>
+
+  <!-- 課堂派卷守門員（裸網址無 preview=teacher 且無 unit/file 時阻擋） -->
+  <div id="dispatch-gate" class="modal-backdrop gate-layer hidden" role="dialog" aria-modal="true" aria-labelledby="gate-title">
+    <div class="modal-card gate-card">
+      <div class="gate-crest">🔒</div>
+      <h2 id="gate-title">課堂專屬測驗任務</h2>
+      <p>本遊戲僅限課堂測驗使用，請掃描老師白板上的 <strong>QR Code</strong> 進入作答。</p>
+      <p class="gate-sub">老師若要進行備課預覽或大螢幕投影主持，請從大廳一點選「🚀 直接進入遊戲」。</p>
+      <a href="../index.html" class="btn-gold gate-btn">← 返回大廳一</a>
+    </div>
+  </div>
+
+  <!-- 教師一鍵緊急暫停（空白鍵 Space） -->
+  <div id="teacher-pause-modal" class="modal-backdrop pause-layer hidden" role="dialog" aria-modal="true" aria-label="老師講解中">
+    <div class="modal-card pause-card">
+      <div class="pause-emoji">👨‍🏫</div>
+      <h2>老師講解中，請看黑板</h2>
+      <p>討論鎖定、計時器、音效與作答已全面凍結，準備好後再繼續覺醒挑戰！</p>
+      <button type="button" id="btn-resume-game" class="btn-gold btn-lg">▶ 繼續元素試煉</button>
+    </div>
+  </div>
+
+  <!-- 遊戲內確認對話框（取代原生 confirm） -->
+  <div id="confirm-modal" class="modal-backdrop confirm-layer hidden" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+    <div class="modal-card confirm-card">
+      <h3 id="confirm-title">確認操作</h3>
+      <p id="confirm-desc"></p>
+      <div class="confirm-actions">
+        <button type="button" id="confirm-cancel" class="btn-parchment">取消，返回遊戲</button>
+        <button type="button" id="confirm-ok" class="btn-gold">確認並繼續</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 教師管理 PIN 密碼鎖（遮罩輸入，絕不外洩密碼） -->
+  <div id="teacher-pin-modal" class="modal-backdrop confirm-layer hidden" role="dialog" aria-modal="true" aria-labelledby="teacher-pin-title">
+    <div class="modal-card pin-card">
+      <h3 id="teacher-pin-title">🔒 教師管理功能</h3>
+      <label class="pin-field">
+        <span>請輸入教師管理密碼</span>
+        <input type="password" id="teacher-pin-input" autocomplete="off" placeholder="請輸入密碼" maxlength="10" />
+      </label>
+      <p id="teacher-pin-error" class="pin-error" role="status"></p>
+      <div class="confirm-actions">
+        <button type="button" id="btn-pin-cancel" class="btn-parchment">取消</button>
+        <button type="button" id="btn-pin-unlock" class="btn-gold">🔓 解鎖進入設定</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ⚙️ 四分頁教師設定與 QR Code 派卷後台 -->
+  <div id="teacher-settings-modal" class="modal-backdrop tset-layer hidden" role="dialog" aria-modal="true" aria-labelledby="tset-title">
+    <div class="modal-card tset-dialog">
+      <button type="button" id="btn-tset-close-x" class="tset-close-x" aria-label="關閉設定">×</button>
+      <h2 id="tset-title">⚙️ 生物元素手套 教師設定與派卷後台</h2>
+      <p class="tset-subtitle">調整戰隊編制、充能門檻與魔王討伐規則，一鍵產生帶設定的學生派卷 QR Code。</p>
+
+      <div class="tset-tabs" role="tablist" aria-label="課堂設定分頁">
+        <button type="button" class="tset-tab" data-tset-tab="teams" role="tab" aria-selected="true">🧭 戰隊與模式</button>
+        <button type="button" class="tset-tab" data-tset-tab="rules" role="tab" aria-selected="false">⏱️ 充能與規則</button>
+        <button type="button" class="tset-tab" data-tset-tab="manage" role="tab" aria-selected="false">📜 戰局與快照</button>
+        <button type="button" class="tset-tab" data-tset-tab="dispatch" role="tab" aria-selected="false">📱 儲存與派卷</button>
+      </div>
+
+      <!-- 分頁 1：戰隊與模式 -->
+      <section class="tset-panel" data-tset-panel="teams">
+        <div class="tset-grid-2">
+          <label class="tset-field">
+            <span>遊玩模式</span>
+            <select id="tset-mode" class="styled-select">
+              <option value="group-tablet">👥 各組平板輪流／戰隊爭霸</option>
+              <option value="projector">🖥️ 全班大螢幕投影主持</option>
+              <option value="solo">🧑‍🚀 個人單機覺醒特訓</option>
+            </select>
+          </label>
+          <label class="tset-field" id="tset-team-count-wrap">
+            <span>參賽組數（2～6 組）</span>
+            <select id="tset-team-count" class="styled-select">
+              <option value="2">2 組雙雄對決</option>
+              <option value="3">3 組三足鼎立</option>
+              <option value="4" selected>4 組標準推薦</option>
+              <option value="5">5 組五方爭霸</option>
+              <option value="6">6 組六大裝甲全開</option>
+            </select>
+          </label>
+          <label class="tset-field hidden" id="tset-solo-qcount-wrap">
+            <span>個人特訓題數</span>
+            <select id="tset-solo-qcount" class="styled-select">
+              <option value="5">5 題（極速快閃）</option>
+              <option value="8">8 題（快閃覺醒）</option>
+              <option value="10" selected>10 題（標準試煉）</option>
+              <option value="12">12 題（進階特訓）</option>
+              <option value="15">15 題（菁英覺醒）</option>
+              <option value="20">20 題（大師挑戰）</option>
+              <option value="25">25 題（半卷挑戰）</option>
+              <option value="30">30 題（段考特訓）</option>
+              <option value="40">40 題（高強刷題）</option>
+              <option value="50">50 題（全單元滿貫）</option>
+              <option value="ALL">📚 題庫全刷（自動依單元總題數）</option>
+              <option value="CUSTOM">✏️ 自訂任意題數（1～100 題）…</option>
+            </select>
+            <input type="number" id="tset-solo-qcount-custom" class="styled-input hidden" min="1" max="100" value="18" placeholder="輸入 1～100 題" style="margin-top:6px;" />
+          </label>
+          <label class="tset-field hidden" id="tset-solo-armor-wrap">
+            <span>個人出戰裝甲外觀</span>
+            <select id="tset-solo-armor" class="styled-select">
+              <option value="1">🔥 熾焰代謝裝甲</option>
+              <option value="2">❄️ 極寒免疫裝甲</option>
+              <option value="3" selected>🌿 森靈再生裝甲</option>
+              <option value="4">⚡ 雷霆神經裝甲</option>
+              <option value="5">🌌 虛空生態裝甲</option>
+              <option value="6">✨ 聖光循環裝甲</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="tset-roster-head">
+          <h3>🧤 六大元素裝甲戰隊與自訂隊名</h3>
+          <div class="tset-roster-btns">
+            <button type="button" id="btn-tset-element-names" class="btn-mini">✨ 元素隊名</button>
+            <button type="button" id="btn-tset-default-names" class="btn-mini">⚡ 第 1 組～第 N 組</button>
+          </div>
+        </div>
+        <div id="tset-roster" class="tset-roster"></div>
+        <p class="tset-help">自訂隊名會一併壓縮打包進派卷 QR Code 帶給學生；未套用新局前，目前進行中的戰局不受影響。</p>
+      </section>
+
+      <!-- 分頁 2：充能與規則 -->
+      <section class="tset-panel hidden" data-tset-panel="rules">
+        <div class="tset-grid-2">
+          <label class="tset-field">
+            <span>總回合輪數（小組賽每組答題輪數）</span>
+            <select id="tset-rounds" class="styled-select">
+              <option value="2">2 輪（極速快閃）</option>
+              <option value="3">3 輪（快打節奏）</option>
+              <option value="4" selected>4 輪（標準推薦）</option>
+              <option value="5">5 輪（完整覺醒）</option>
+              <option value="6">6 輪（馬拉松爭霸）</option>
+              <option value="8">8 輪（整節課深刷）</option>
+              <option value="10">10 輪（段考大決戰）</option>
+              <option value="12">12 輪（超長線挑戰）</option>
+              <option value="999">♾️ 無限輪數（直到老師按結算）</option>
+            </select>
+          </label>
+          <label class="tset-field">
+            <span>寶石升階能量門檻</span>
+            <select id="tset-energy-step" class="styled-select">
+              <option value="0" selected>✨ 智慧自動配速（依題數／輪數最佳化）</option>
+              <option value="1">1 能量／階（超快點亮五石）</option>
+              <option value="2">2 能量／階（紮實刷題）</option>
+              <option value="3">3 能量／階（深度挑戰）</option>
+            </select>
+          </label>
+          <label class="tset-field">
+            <span>每題作答限時（0 = 不限時）</span>
+            <select id="tset-qtime" class="styled-select">
+              <option value="0" selected>♾️ 不限時（依老師節奏／特教友善）</option>
+              <option value="20">20 秒（極限搶答）</option>
+              <option value="30">30 秒（標準討論）</option>
+              <option value="45">45 秒（長題充裕）</option>
+            </select>
+          </label>
+          <label class="tset-field tset-check-row">
+            <span>5 秒小組討論雷達鎖（防秒猜）</span>
+            <input type="checkbox" id="tset-lock-timer" checked class="toggle-checkbox" />
+          </label>
+          <label class="tset-field tset-check-row">
+            <span>蝕界巨眼・全班討伐戰（中場 Boss）</span>
+            <input type="checkbox" id="tset-raid" checked class="toggle-checkbox" />
+          </label>
+          <label class="tset-field tset-check-row">
+            <span>隨機生物突發事件卡</span>
+            <input type="checkbox" id="tset-events" checked class="toggle-checkbox" />
+          </label>
+        </div>
+
+        <label class="tset-field" style="margin-top:12px;">
+          <span>終局趣味收尾任務提醒（留空可關閉）</span>
+          <input type="text" id="tset-duty-text" class="styled-input" maxlength="60" value="歸還平板插好充電線、檢查桌面與關燈" />
+        </label>
+        <div class="tset-notice">開啟教師設定、戰報、圖鑑、確認視窗或按下空白鍵暫停時，所有倒數都會自動凍結，絕不偷扣學生秒數。</div>
+      </section>
+
+      <!-- 分頁 3：戰局與快照管理 -->
+      <section class="tset-panel hidden" data-tset-panel="manage">
+        <div class="tset-actions-grid">
+          <button type="button" id="btn-tset-end-lesson" class="btn-danger-solid">🏁 結束本堂並保留所有組別戰報</button>
+          <button type="button" id="btn-tset-open-report" class="btn-jade-solid">📜 查看目前全組戰報</button>
+          <button type="button" id="btn-tset-restore-snap" class="btn-parchment">💾 恢復本機上一局快照</button>
+          <label for="json-upload-modal" class="btn-parchment tset-upload-btn">📂 匯入本機自訂 JSON 題庫</label>
+          <input type="file" id="json-upload-modal" accept=".json" multiple hidden />
+        </div>
+        <p class="tset-help">結束本堂或重開新局前，系統會自動保存目前所有組別戰績（含尚未作答組別），尚未作答不會被誤計為答錯。</p>
+      </section>
+
+      <!-- 分頁 4：儲存與派卷 -->
+      <section class="tset-panel hidden" data-tset-panel="dispatch">
+        <label class="tset-field">
+          <span>課堂共用題庫單元</span>
+          <select id="tset-unit-select" class="styled-select">
+            <option value="FAST_DEFAULT">🎯 內建七年級生物精選題庫（25 題）</option>
+          </select>
+        </label>
+
+        <div id="tset-dispatch-summary" class="tset-dispatch-summary" aria-label="本次派卷設定摘要"></div>
+
+        <figure class="tset-qr-card">
+          <div id="tset-qr-code" role="img" aria-label="學生派卷 QR Code"><p>QR Code 自動準備中…</p></div>
+          <figcaption id="tset-qr-hint" role="status">學生掃碼後，仍需完成班級、座號、真實姓名核對。</figcaption>
+        </figure>
+
+        <div class="tset-dispatch-link">
+          <label class="tset-field">
+            <span>學生派卷網址</span>
+            <input id="tset-dispatch-url" type="text" readonly placeholder="自動產生學生派卷網址" />
+          </label>
+          <button type="button" id="btn-tset-copy-url" class="btn-jade-solid" disabled>📋 複製派卷網址</button>
+        </div>
+
+        <div class="tset-actions-grid">
+          <button type="button" id="btn-tset-refresh-qr" class="btn-blue-solid">↻ 重新整理 QR Code</button>
+          <a id="tset-student-preview" class="btn-parchment tset-link-btn hidden" target="_blank" rel="noopener">🎓 開新分頁預覽學生端</a>
+          <button type="button" id="btn-tset-save-local" class="btn-parchment">💾 儲存設定到本機</button>
+        </div>
+      </section>
+
+      <p class="tset-notice" id="tset-notice" role="status">設定與派卷集中於此，免裝伺服器即可於 GitHub Pages 全班開戰。</p>
+
+      <div class="tset-footer">
+        <button type="button" id="btn-tset-cancel" class="tset-foot-btn tset-foot-cancel">取消關閉</button>
+        <button type="button" id="btn-tset-to-qr" class="tset-foot-btn tset-foot-qr">📱 查看派卷 QR Code</button>
+        <button type="button" id="btn-tset-apply" class="tset-foot-btn tset-foot-apply">✨ 套用並開新局</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ✦ 六隊 3D 鍛造裝甲圖鑑與必殺技試放室 -->
+  <div id="vault-modal" class="vault-overlay hidden" role="dialog" aria-modal="true" aria-label="六隊裝甲圖鑑">
+    <div class="vault-shell">
+      <div class="vault-top">
+        <div>
+          <span class="vault-tag">ARCANE BIO-FORGE ARCHIVE</span>
+          <h2>✦ 六隊鍛造裝甲圖鑑</h2>
+        </div>
+        <button type="button" id="btn-vault-close" class="btn-parchment">返回聖殿 ×</button>
+      </div>
+      <div id="vault-choices" class="vault-choices"></div>
+      <div class="vault-stage">
+        <div id="vault-focus-gear" class="vault-focus-gear"></div>
+        <div class="vault-info">
+          <div id="vault-squad-name" class="vault-squad-name"></div>
+          <p id="vault-squad-desc" class="vault-squad-desc"></p>
+          <div id="vault-tier-btns" class="vault-tier-btns"></div>
+          <div class="vault-actions">
+            <button type="button" id="btn-vault-awaken" class="btn-jade-solid">✨ 試放：五石覺醒</button>
+            <button type="button" id="btn-vault-strike" class="btn-gold">⚡ 試放必殺技</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 全螢幕五石覺醒 / 彈指必殺技 Canvas 動畫演出層 -->
+  <div id="cinema-overlay" class="cinema-overlay hidden" aria-hidden="true">
+    <canvas id="cinema-burst"></canvas>
+    <div id="cinema-squad" class="cinema-squad"></div>
+    <div id="cinema-relic" class="cinema-relic"></div>
+    <strong id="cinema-call" class="cinema-call"></strong>
+    <div id="cinema-reward" class="cinema-reward"></div>
+    <button type="button" id="btn-cinema-skip" class="cinema-skip">略過演出</button>
+  </div>
+
+  <!-- ⚡ 首領挑戰題 ＋ 掌心蓄力 QTE 彈指彈窗 -->
+  <div id="snap-modal" class="modal-backdrop snap-layer hidden" role="dialog" aria-modal="true" aria-labelledby="snap-title">
+    <div class="modal-card snap-card" id="snap-card">
+      <!-- 階段 A：首領魔王題 -->
+      <div id="snap-quiz-phase">
+        <div class="snap-header">
+          <span class="pill-gold">⚡ 五石覺醒・彈指首領題</span>
+          <h2 id="snap-title">第 1 組 派代表上台彈指！</h2>
+        </div>
+        <p id="snap-q-text" class="snap-q-text">題目載入中…</p>
+        <div id="snap-options" class="options-grid snap-options"></div>
+        <div id="snap-feedback" class="explain-inline hidden"></div>
+        <div class="snap-actions">
+          <button type="button" id="btn-snap-reroll" class="btn-parchment">↻ 換一題</button>
+          <button type="button" id="btn-snap-close" class="btn-parchment">暫時返回</button>
+        </div>
+      </div>
+
+      <!-- 階段 B：掌心反應爐精準蓄力條 QTE -->
+      <div id="snap-charge-phase" class="hidden">
+        <div class="snap-header">
+          <span class="pill-gold">🔥 掌心反應爐蓄力</span>
+          <h2 id="charge-team-title">按住掌心，在黃金區放開！</h2>
+        </div>
+        <div class="charge-hand-wrap">
+          <div id="charge-hand" class="charge-hand" role="button" tabindex="0" aria-label="按住手套掌心蓄力"></div>
+        </div>
+        <div class="charge-track-wrap">
+          <div class="charge-track">
+            <div class="charge-zone great"></div>
+            <div class="charge-zone perfect"></div>
+            <i id="charge-needle" class="charge-needle"></i>
+          </div>
+          <div class="charge-scale">
+            <span>GOOD <strong>+150</strong></span>
+            <span class="sc-great">GREAT <strong>+200</strong></span>
+            <span class="sc-perfect">PERFECT <strong>+250</strong></span>
+          </div>
+        </div>
+        <div class="charge-btn-wrap">
+          <button type="button" id="btn-charge-hold" class="btn-charge-hold">✋ 按住蓄力・瞄準金區放開！</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 🎲 隨機生物突發事件卡 -->
+  <div id="event-modal" class="modal-backdrop event-layer hidden" role="dialog" aria-modal="true" aria-labelledby="event-title">
+    <div class="modal-card event-card">
+      <div class="event-pill">✨ 聖殿生物脈衝事件</div>
+      <div id="event-icon" class="event-icon">🌿</div>
+      <h2 id="event-title">光合作用爆發！</h2>
+      <p id="event-desc" class="event-desc"></p>
+      <button type="button" id="btn-event-close" class="btn-gold btn-lg">接受脈衝並繼續 ➜</button>
+    </div>
+  </div>
+
+  <!-- 📜 全組／個人課堂錯題戰報 Modal -->
+  <div id="report-modal" class="modal-backdrop report-layer hidden" role="dialog" aria-modal="true" aria-labelledby="report-title">
+    <div class="modal-card report-dialog">
+      <div class="report-head">
+        <div>
+          <h2 id="report-title">📜 生物元素手套 課堂實況戰報</h2>
+          <p id="report-meta" class="report-meta"></p>
+        </div>
+        <button type="button" id="btn-close-report" class="tset-close-x" aria-label="關閉戰報">×</button>
+      </div>
+
+      <div class="report-toolbar">
+        <button type="button" id="btn-report-save" class="btn-mini">💾 保存本機快照</button>
+        <button type="button" id="btn-report-csv" class="btn-mini">📥 匯出 CSV</button>
+        <button type="button" id="btn-report-txt" class="btn-mini">📄 匯出 TXT</button>
+        <button type="button" id="btn-report-a4" class="btn-mini">🖨️ 列印 A4 錯題單</button>
+        <button type="button" id="btn-report-retry-mistakes" class="btn-mini accent">🔥 Top 3 錯題重答</button>
+        <button type="button" id="btn-report-show-history" class="btn-mini">🗂️ 歷史戰報</button>
+      </div>
+      <label id="report-history-label" class="report-history-label hidden">
+        選擇歷史戰報：<select id="report-history-select" class="styled-select"></select>
+      </label>
+
+      <div class="report-table-wrap">
+        <table class="report-table">
+          <thead>
+            <tr>
+              <th>名次／戰隊</th>
+              <th>寶石進度</th>
+              <th>總戰力</th>
+              <th>狀態</th>
+              <th>對／錯</th>
+              <th>正確率</th>
+              <th>討伐傷害</th>
+            </tr>
+          </thead>
+          <tbody id="report-tbody"></tbody>
+        </table>
+      </div>
+
+      <div class="report-mistakes-wrap">
+        <h3>🔍 本局高頻錯題 Top 3 與生物觀念解析</h3>
+        <div id="report-mistakes-list" class="report-mistakes-list"></div>
+      </div>
+
+      <div class="report-submit-bar" id="report-submit-bar">
+        <label class="report-submit-label">
+          <span>登記目標組別：</span>
+          <select id="report-score-team" class="styled-select"></select>
+        </label>
+        <button type="button" id="btn-report-submit-selected" class="btn-gold">📤 登記成績至試算表</button>
+      </div>
+
+      <div class="report-footer">
+        <button type="button" id="btn-report-close-bottom" class="btn-parchment">返回畫面</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 🛠️ Top 3 錯題立刻重答 Modal -->
+  <div id="retry-modal" class="modal-backdrop report-layer hidden" role="dialog" aria-modal="true" aria-labelledby="retry-title">
+    <div class="modal-card retry-card">
+      <div class="retry-progress" id="retry-progress">錯題重答 1 / 3</div>
+      <h2 id="retry-title" class="retry-title"></h2>
+      <div id="retry-options" class="options-grid"></div>
+      <div id="retry-feedback" class="explain-inline hidden"></div>
+      <div class="retry-actions">
+        <button type="button" id="btn-retry-next" class="btn-gold hidden">下一題 →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 🏆 終局榮耀結算頒獎台 Modal -->
+  <div id="finale-modal" class="modal-backdrop finale-layer hidden" role="dialog" aria-modal="true" aria-labelledby="finale-title">
+    <div class="modal-card finale-card">
+      <div class="finale-crest">🏆</div>
+      <h2 id="finale-title">元素聖殿・榮耀結算</h2>
+      <p id="finale-subtitle" class="finale-subtitle"></p>
+      <div id="finale-podium" class="finale-podium"></div>
+      <div id="finale-awards" class="finale-awards"></div>
+      <div id="finale-duty" class="finale-duty hidden"></div>
+      <div class="finale-actions">
+        <button type="button" id="btn-finale-submit" class="btn-gold btn-lg">📤 送出成績與檢核</button>
+        <button type="button" id="btn-finale-report" class="btn-jade-solid btn-lg">📜 查看錯題戰報</button>
+        <button type="button" id="btn-finale-again" class="btn-parchment btn-lg">🔄 再戰一局</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== 開局聖殿簡報畫面 ========== -->
+  <section id="gauntlet-setup-screen" class="setup-screen">
+    <div class="setup-top-bar">
+      <a href="../index.html" id="setup-back-lobby" class="top-chip">← 返回大廳一</a>
+      <div class="top-chips-right">
+        <span id="setup-unit-badge" class="top-chip chip-gold">📚 載入題庫中…</span>
+        <span id="setup-student-badge" class="top-chip chip-jade hidden"></span>
+        <button type="button" id="btn-setup-settings" class="top-chip chip-btn">⚙️ 設定 / 派卷</button>
+      </div>
+    </div>
+
+    <div class="setup-hero-card">
+      <div class="hero-left">
+        <div class="hero-badges">
+          <span class="badge-arcane">🏛️ 皇家奧術生物聖殿</span>
+          <span class="badge-v2">V2.0 雙模式免伺服器版</span>
+        </div>
+        <h1 class="hero-title">生物元素手套<br /><span>五指覺醒</span></h1>
+        <p class="hero-desc">
+          答對灌注能量、點亮五顆元素寶石，解鎖五大生物戰術主動技！
+          中場合擊討伐<strong>蝕界巨眼</strong>，集滿五石親手<strong>掌心蓄力彈指</strong>引爆逆轉！
+        </p>
+
+        <div class="hero-gems-strip">
+          <div class="gem-mini" style="--gc:#16a34a"><b></b><span><strong>代謝石</strong>雙倍充能</span></div>
+          <div class="gem-mini" style="--gc:#0284c7"><b></b><span><strong>免疫石</strong>護盾擋錯</span></div>
+          <div class="gem-mini" style="--gc:#d97706"><b></b><span><strong>神經石</strong>刪 2 錯項</span></div>
+          <div class="gem-mini" style="--gc:#7c3aed"><b></b><span><strong>生態石</strong>迷霧奪分</span></div>
+          <div class="gem-mini" style="--gc:#e11d48"><b></b><span><strong>循環石</strong>連擊倍率</span></div>
+        </div>
+
+        <div class="hero-actions">
+          <button type="button" id="btn-launch-team" class="btn-gold btn-xl">🏆 啟動全班戰隊爭霸</button>
+          <button type="button" id="btn-launch-solo" class="btn-jade-solid btn-xl">🧑‍🚀 個人單機覺醒特訓</button>
+        </div>
+
+        <div class="hero-sub-actions">
+          <button type="button" id="btn-open-vault" class="btn-text-link">✦ 六隊裝甲圖鑑 ／ 試放必殺技</button>
+          <span id="setup-mode-hint" class="setup-mode-hint">支援 2～6 組對決・蝕界巨眼討伐・掌心蓄力 QTE</span>
+        </div>
+
+        <!-- 個人模式快速挑裝甲列 -->
+        <div id="solo-armor-picker" class="solo-armor-picker">
+          <span class="picker-label">個人出戰裝甲：</span>
+          <div id="solo-armor-chips" class="solo-armor-chips"></div>
+        </div>
+      </div>
+
+      <div class="hero-right">
+        <div class="hero-crest-frame">
+          <img src="art/hero.webp" alt="生物元素手套五指覺醒主視覺" class="hero-art" width="1024" height="1024" />
+          <div class="hero-lineup" id="hero-lineup" aria-label="六大戰隊鍛造裝甲"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== 正式戰鬥主舞台 ========== -->
+  <section id="arena-screen" class="arena-screen hidden">
+    <!-- 頂部戰術控制列 -->
+    <header class="hud-bar">
+      <div class="hud-left">
+        <button type="button" id="btn-back-setup" class="hud-btn" title="返回簡報畫面">←</button>
+        <span id="hud-mode-badge" class="hud-badge">戰隊爭霸</span>
+        <span id="hud-round-badge" class="hud-badge hud-gold">第 1 / 4 輪</span>
+        <span id="hud-unit-label" class="hud-unit">精選生物題庫</span>
+      </div>
+      <div class="hud-right">
+        <button type="button" id="btn-buzzer-mode" class="hud-btn hud-buzzer" title="切換全班舉手搶答回合（雙倍能量＋可撿尾刀）">🚨 全班搶答</button>
+        <button type="button" id="btn-summon-boss" class="hud-btn hud-boss" title="召喚蝕界巨眼全班討伐">👁️ 召喚討伐</button>
+        <button type="button" id="btn-zoom-q" class="hud-btn" title="放大題目區供後排閱讀">🔍 放大</button>
+        <button type="button" id="btn-toggle-sfx" class="hud-btn" title="切換音效">🔊</button>
+        <button type="button" id="btn-pause" class="hud-btn" title="教師緊急暫停 (Space)">⏸️</button>
+        <button type="button" id="btn-open-report" class="hud-btn" title="查看全組錯題戰報">📜 戰報</button>
+        <button type="button" id="btn-open-settings" class="hud-btn" title="教師設定與派卷">⚙️</button>
+      </div>
+    </header>
+
+    <!-- 全班搶答回合橫幅（啟用時顯示） -->
+    <div id="buzzer-banner" class="buzzer-banner hidden" role="status" aria-live="polite">
+      <div class="buzzer-banner-left">
+        <strong>🚨 全班舉手搶答回合！</strong>
+        <span>答對獲 <b>雙倍寶石能量 ＋ 100 戰力</b>（答錯可由他組補刀撿尾刀）</span>
+      </div>
+      <div id="buzzer-team-pills" class="buzzer-team-pills"></div>
+    </div>
+
+    <!-- 上半部：裝甲戰況舞台（小組網格 / 巨眼討伐 / 個人對決） -->
+    <main class="battle-stage" id="battle-stage">
+      <!-- 蝕界巨眼 Boss 討伐面板（中場或個人模式出現） -->
+      <aside id="boss-panel" class="boss-panel hidden">
+        <div class="boss-top-row">
+          <span class="boss-tag" id="boss-tag">👁️ 全班合擊討伐戰</span>
+          <span class="boss-bonus" id="boss-bonus">擊破全員 +80</span>
+        </div>
+        <div class="boss-visual-wrap">
+          <img src="art/boss.webp" alt="蝕界巨眼細胞魔王" id="boss-img" class="boss-img" width="760" height="760" />
+          <div class="boss-hp-overlay">
+            <div class="boss-name">蝕界巨眼</div>
+            <div class="boss-hp-bar"><i id="boss-hp-fill"></i></div>
+            <div class="boss-hp-text" id="boss-hp-text">800 / 800</div>
+          </div>
+        </div>
+        <div id="boss-dmg-list" class="boss-dmg-list"></div>
+      </aside>
+
+      <!-- 戰隊 3D 鍛造裝甲卡網格（小組 2~6 組 / 個人 1 張大卡） -->
+      <div id="teams-grid" class="teams-grid" data-count="4"></div>
+    </main>
+
+    <!-- 下半部：明亮抗眩光奧術答題控制台 -->
+    <section class="control-deck" id="control-deck">
+      <!-- 左側：當前戰隊、五指充能選擇、主動技、雷達鎖 -->
+      <div class="turn-console" id="turn-console">
+        <div class="turn-head">
+          <span class="turn-label" id="turn-label">目前行動</span>
+          <span class="turn-streak" id="turn-streak">🔥 連擊 0</span>
+        </div>
+        <div class="turn-team-name" id="turn-team-name">熾焰代謝隊</div>
+
+        <!-- 五指寶石充能目標選擇 -->
+        <div class="target-gem-box">
+          <div class="target-gem-title">🎯 本題充能目標（點選切換）</div>
+          <div id="target-gem-row" class="target-gem-row"></div>
+        </div>
+
+        <!-- 五大生物元素主動技 -->
+        <div class="skills-box">
+          <div class="skills-title">⚡ 元素主動技（點亮即可施放）</div>
+          <div id="skills-row" class="skills-row"></div>
+        </div>
+
+        <!-- 5 秒討論雷達鎖 -->
+        <div class="radar-box" id="radar-box">
+          <div class="radar-top">
+            <span id="radar-label">📡 小組討論鎖定中…</span>
+            <span id="radar-timer">5.0s</span>
+          </div>
+          <div class="radar-bar-bg"><i id="radar-bar-fill"></i></div>
+          <button type="button" id="btn-unlock-now" class="btn-unlock">⚡ 提前解鎖作答</button>
+        </div>
+      </div>
+
+      <!-- 右側：高對比白底羊皮金邊題目卡 -->
+      <div class="question-console" id="question-console">
+        <div class="q-meta">
+          <div class="q-meta-left">
+            <span id="q-meta-tag" class="q-tag">生物元素試煉</span>
+            <span id="q-diff-tag" class="q-diff">基礎</span>
+            <span id="q-buff-tags" class="q-buff-tags"></span>
+          </div>
+          <span id="q-timer-tag" class="q-timer hidden">⏱️ 30s</span>
+        </div>
+
+        <h2 id="q-text" class="q-text">準備啟動五指覺醒試煉！</h2>
+        <div id="options-grid" class="options-grid"></div>
+
+        <!-- 答題解析覆蓋卡 -->
+        <div id="explain-overlay" class="explain-overlay hidden">
+          <div id="explain-badge" class="explain-badge">✅ 能量注入成功！</div>
+          <div id="explain-answer" class="explain-answer"></div>
+          <p id="explain-detail" class="explain-detail"></p>
+          <button type="button" id="btn-next-turn" class="btn-gold btn-lg">繼續下一組 (Enter) ➜</button>
+        </div>
+      </div>
+    </section>
+  </section>
+
+  <script src="../score-submit-modal.js?v=20270101_gauntlet7"></script>
+  <script src="../qrcode.min.js?v=1.0"></script>
+  <script src="renderer.js?v=gauntlet7"></script>
+  <script src="game.js?v=gauntlet7"></script>
+</body>
+</html>
