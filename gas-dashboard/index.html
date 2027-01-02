@@ -952,39 +952,60 @@
       : (localStorage.getItem(HALL_STORAGE_KEY) || defaultHallByPath); // 'hall1' (綠) | 'hall2' (紫)
     let currentColorMode = localStorage.getItem("bio_dash_color_mode") || "light"; // 'light' | 'dark'
 
-    // 大廳一 17 款共用題庫遊戲清單
-    const HALL1_GAMES = [
-      "🏰 皇家古堡：生物密室逃脫",
-      "🔬 微觀特攻隊：細胞世界大暴走",
-      "🐇 奇幻仙境：愛麗絲生物密室逃脫",
-      "🏫 現代校園：生物密室逃脫",
-      "🐑 羊羊農場：生物大逃脫",
-      "🫘 淘氣豆：生物敲敲研究所",
-      "🐝 生物小蜜蜂：星際防衛隊",
-      "🚀 生物星際大逃亡：逃離黑洞",
-      "👾 生物小精靈塔防：微觀免疫大作戰",
-      "🧬 生物大墜落：細胞深淵下樓梯",
-      "🎣 生物大釣手：黃金深海大捕撈",
-      "🌱 植物大戰殭屍：細胞防衛戰",
-      "🗡️ 樂透大冒險：生物勇者傳奇",
-      "🍄 超級馬力歐生物闖關",
-      "🐰 動物方城市生物大富翁",
-      "🧬 生物能量祖瑪：光合呼吸大冒險",
-      "💠 生物晶核破壁戰：無限分裂球海",
-      "⚔️ 細胞流光斬：微觀酵素狂熱",
-      "🐸 荷葉跳跳樂：厚唇蛙過河大冒險",
-      "🫀 血管極速衝刺：微觀奈米大作戰",
-      "🐳 合成大生物：微觀演化培養皿",
-      "🎹 基因節奏大師：雙股螺旋電音舞台",
-      "🧪 蜂巢實驗室：生化防爆門密室逃脫",
-      "🏎️ 極速生物超跑：生態環島大獎賽",
-      "🦫 卡皮巴拉 Go：生物戰力遠征隊",
-      "💣 全員拆彈大作戰：生化實驗室危機",
-      "🛸 UFO 綁架大逃亡：星際牧場保衛戰",
-      "🧤 生物元素手套：五指覺醒",
-      "🐡 貪吃河豚 99：深海九九心理戰",
-      "🦖 侏羅紀叢林逃生記"
+    // 大廳一 30 款共用題庫遊戲（依四大系列分組）
+    const HALL1_GAME_GROUPS = [
+      {
+        label: "🏰 密室解謎系列 (6款)",
+        games: [
+          "🧪 蜂巢實驗室：生化防爆門密室逃脫",
+          "🏰 皇家古堡：生物密室逃脫",
+          "🔬 微觀特攻隊：細胞世界大暴走",
+          "🐇 奇幻仙境：愛麗絲生物密室逃脫",
+          "🏫 現代校園：生物密室逃脫",
+          "🐑 羊羊農場：生物大逃脫"
+        ]
+      },
+      {
+        label: "🕹️ 經典街機系列 (15款)",
+        games: [
+          "🏎️ 極速生物超跑：生態環島大獎賽",
+          "🎹 基因節奏大師：雙股螺旋電音舞台",
+          "🐳 合成大生物：微觀演化培養皿",
+          "🫀 血管極速衝刺：微觀奈米大作戰",
+          "🐸 荷葉跳跳樂：厚唇蛙過河大冒險",
+          "⚔️ 細胞流光斬：微觀酵素狂熱",
+          "💠 生物晶核破壁戰：無限分裂球海",
+          "🫘 淘氣豆：生物敲敲研究所",
+          "🐝 生物小蜜蜂：星際防衛隊",
+          "🚀 生物星際大逃亡：逃離黑洞",
+          "👾 生物小精靈塔防：微觀免疫大作戰",
+          "🧬 生物大墜落：細胞深淵下樓梯",
+          "🎣 生物大釣手：黃金深海大捕撈",
+          "🌱 植物大戰殭屍：細胞防衛戰",
+          "🧬 生物能量祖瑪：光合呼吸大冒險"
+        ]
+      },
+      {
+        label: "🎲 角色桌遊系列 (3款)",
+        games: [
+          "🦫 卡皮巴拉 Go：生物戰力遠征隊",
+          "🗡️ 樂透大冒險：生物勇者傳奇",
+          "🍄 超級馬力歐生物闖關"
+        ]
+      },
+      {
+        label: "🏆 全班分組競賽 (6款)",
+        games: [
+          "🐰 動物方城市生物大富翁",
+          "🐡 貪吃河豚 99：深海九九心理戰",
+          "🦖 侏羅紀叢林逃生記",
+          "🛸 UFO 綁架大逃亡：星際牧場保衛戰",
+          "💣 全員拆彈大作戰：生化實驗室危機",
+          "🧤 生物元素手套：五指覺醒"
+        ]
+      }
     ];
+    const HALL1_GAMES = HALL1_GAME_GROUPS.flatMap(g => g.games);
 
     // 大廳二 3 款獨立單元遊戲清單
     const HALL2_GAMES = [
@@ -1059,18 +1080,29 @@
       const currentVal = unitSelect.value || "ALL";
       unitSelect.innerHTML = '<option value="ALL">🌐 全遊戲彙整總覽</option>';
 
-      const targetList = (currentHall === "hall2") ? HALL2_GAMES : HALL1_GAMES;
-      const groupLabel = (currentHall === "hall2") ? "🧩 大廳二：獨立遊戲 (3款)" : "🎮 大廳一：共用題庫遊戲 (17款)";
-
-      const optGroup = document.createElement("optgroup");
-      optGroup.label = "── " + groupLabel + " ──";
-      targetList.forEach(g => {
-        const opt = document.createElement("option");
-        opt.value = g;
-        opt.textContent = g;
-        optGroup.appendChild(opt);
-      });
-      unitSelect.appendChild(optGroup);
+      if (currentHall === "hall2") {
+        const optGroup = document.createElement("optgroup");
+        optGroup.label = "── 🧩 大廳二：獨立遊戲 (3款) ──";
+        HALL2_GAMES.forEach(g => {
+          const opt = document.createElement("option");
+          opt.value = g;
+          opt.textContent = g;
+          optGroup.appendChild(opt);
+        });
+        unitSelect.appendChild(optGroup);
+      } else {
+        HALL1_GAME_GROUPS.forEach(grp => {
+          const optGroup = document.createElement("optgroup");
+          optGroup.label = "── " + grp.label + " ──";
+          grp.games.forEach(g => {
+            const opt = document.createElement("option");
+            opt.value = g;
+            opt.textContent = g;
+            optGroup.appendChild(opt);
+          });
+          unitSelect.appendChild(optGroup);
+        });
+      }
 
       // 檢查試算表中是否有額外單元分頁
       const classRegex = /^(7\d{2}|[7七][甲乙丙]|\d+班|[一二三四五六七八九]班)/;

@@ -378,6 +378,30 @@ body {
   border-color: var(--accent-blue);
 }
 
+.styled-select optgroup {
+  font-weight: 800;
+  color: #15803d;
+  background: #f0fdf4;
+  font-style: normal;
+}
+
+.styled-select option {
+  font-weight: 500;
+  color: #0f172a;
+  background: #ffffff;
+  padding: 6px 10px;
+}
+
+[data-theme="dark"] .styled-select optgroup {
+  color: #4ade80;
+  background: #0f172a;
+}
+
+[data-theme="dark"] .styled-select option {
+  color: #f8fafc;
+  background: #1e293b;
+}
+
 .checkbox-group {
   justify-content: center;
 }
