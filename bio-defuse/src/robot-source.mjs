@@ -170,12 +170,24 @@ function boot(){
   const thumb=group(palm,-s*.232,.048,.09);box(thumb,rubber,0,.14,0,.21,.37,.23,.09);
   limbs.push({s,upper,elbow,palm,leg,jet,fingers,thumb});
  }
- const tool=group(limbs[0].palm,0,.6,.34),jaws=[];
+ // Crossed forged jaws share a pin. The hand closes around the insulated grips.
+ const tool=group(limbs[0].palm,0,.62,.24),jaws=[];
+ const cutPoint=new T.Vector3(-1.345,-.115,1.466);
+ const gripOffset=new T.Vector3(0,.93,.24).applyEuler(new T.Euler(.09,.23,0));
+ const gripTarget=cutPoint.clone().sub(gripOffset);
+ const profile=new T.Shape();
+ profile.moveTo(-.044,.03);profile.lineTo(.13,.12);
+ profile.bezierCurveTo(.183,.32,.134,.55,.016,.765);
+ profile.lineTo(-.033,.53);profile.lineTo(-.044,.03);
+ const forging=new T.ExtrudeGeometry(profile,{depth:.064,steps:1,bevelThickness:.019,bevelSize:.014,bevelSegments:2,curveSegments:12});
  for(const s of [-1,1]){
   const blade=group(tool);jaws.push(blade);
-  box(blade,orange,s*.075,-.42,0,.15,.82,.165,.07);
-  const wedge=tube(blade,steel,s*.033,.34,s*.048,.013,.74,.128);
-  wedge.scale.z=.43; wedge.rotation.z=s*.045;
+  const jaw=new T.Mesh(forging,steel);
+  jaw.position.z=s*.058-.032;jaw.scale.x=s; jaw.castShadow=jaw.receiveShadow=true;blade.add(jaw);
+  box(blade,dark,-s*.066,-.184,0,.134,.425,.131,.037).rotation.z=-s*.225;
+  box(blade,orange,-s*.105,-.53,0,.159,.618,.185,.073);
+  for(let i=0;i<4;i++)box(blade,rubber,-s*.105,-.46-i*.082,.084,.113,.025,.021,.009);
+  box(blade,black,-s*.105,-.814,0,.149,.069,.168,.033)
  }
  screw(tool,0,0,.256,.076);
  tube(tool,dark,0,0,.08,.17,.21).rotation.x=PI/2;
@@ -183,9 +195,11 @@ function boot(){
  const cable=group(scene,-.71,-.3,2.08),halves=[];
  for(const s of [-1,1]){
   const half=group(cable);
-  tube(half,gold,s*1.12,0,0,.087,2.24).rotation.z=PI/2;
+  tube(half,orange,s*.042,0,0,.049,.084).rotation.z=PI/2;
+  tube(half,gold,s*1.154,0,0,.087,2.172).rotation.z=PI/2;
   tube(half,steel,s*.185,0,0,.12,.17).rotation.z=PI/2;halves.push(half)
  }
+const flash=halo(cable,0,0,.33,0xffbf38,1.34,0);
  const sparks=Array.from({length:12},()=>box(cable,yellow,0,0,.3,.043,.22,.034));
 
  const down=new T.Vector3(0,-1,0),V=(...a)=>new T.Vector3(...a);
@@ -249,8 +263,10 @@ function boot(){
   const cycle=t%5.8;
   const salute=wave?ease((cycle-.08)/.44)-ease((cycle-2)/.5):0;
   const shock=bad?cue(.03,.31):0,slump=sad?cue(.08,.84):0;
-  const snap=cut?cue(.18,.58)-cue(.97,1.33):0;
-  const recoil=cut?cue(.58,.69)-cue(.69,1.07):0;
+  const snap=cut?cue(.12,.48)-cue(.92,1.36):0;
+  const squeeze=cut?cue(.456,.612)-cue(.97,1.31):0;
+  const brace=cut?cue(.04,.19)-cue(.19,.43):0;
+  const recoil=cut?cue(.615,.717)-cue(.717,1.08):0;
   const bob=sin(t*3);
   const victory=win?cheer:0;
   const hero=wave?ease((cycle-2.1)/.73)-ease((cycle-4.71)/1.03):0;
@@ -260,7 +276,7 @@ function boot(){
   root.rotation.y=wave?.19+.16*sin(t*2)+hero*.19:.07*bob;
   root.position.x=wave?.055*sin(t*2.1):0;
   chest.rotation.z=.04*bob-.09*salute+(good?.14*cheer:0)+victory*.075*sin(t*6);
-  head.rotation.set(.052*sin(t*3-.43)+.32*slump+.15*snap-.09*shock, -.29*snap-.18*hero+.12*sin(t*2.3)-.09*salute,-.15*salute-.18*hero+.1*energy+.09*slump+.08*shock*sin(t*19)*Math.exp(-1.7*t));
+  head.rotation.set(.052*sin(t*3-.43)+.32*slump+.15*snap-.09*shock, -.31*(cut?cue(.025,.26)-cue(.87,1.18):0)-.18*hero+.12*sin(t*2.3)-.09*salute,-.15*salute-.18*hero+.1*energy+.09*slump+.08*shock*sin(t*19)*Math.exp(-1.7*t));
   antenna.rotation.z=-.35-.11*sin(t*4)-.12*energy+.09*sin(t*12)*energy-.91*slump;
   expression(hero>.54?'focus':mode,t,energy);
   tool.visible=cut||wave||mode==='focus';
@@ -286,13 +302,27 @@ function boot(){
     tilt=-.52+salute*(.43+.53*sin(t*10-.52));curl=.6*(1-salute);
     goal.lerp(V(1.15,-.61,1.34),hero);tilt-=hero*.33;curl*=1-hero*.87;
    }else if(s===-1&&tool.visible){
-    goal.set(-1.66,-.61+.06*bob,.66).lerp(V(-1.40,-1.02,1.15),snap);
+    goal.set(-1.66,-.61+.06*bob,.66).lerp(gripTarget,snap);
     goal.lerp(V(-1.76,.115,.89),hero);
-    tilt=.21*(1-snap)+recoil*.24+hero*.1;curl=.94;
+    goal.y+=brace*.15-recoil*.09;
+    tilt=.21*(1-snap)+recoil*.19+hero*.1;curl=.94;
    }else if(cut){
     goal.lerp(V(.82,-.73,1.32),snap);curl=.81;tilt=-.45
    }
    reach(l,goal,bend,tilt,curl)
+   // Wrap each finger around the moving handle instead of closing a generic fist.
+   if(s<0&&tool.visible){
+    for(const {f,tip,i} of l.fingers){
+     f.position.set(-.27-.05*(1-squeeze),.32-i*.129,.105);
+     f.rotation.set(1.04+.12*squeeze,0,-1.44,'ZXY');
+     tip.rotation.set(.65+.33*squeeze,0,0);
+    }
+    l.thumb.position.set(.265,.02,.17);
+    l.thumb.rotation.set(.67,.18,.48+.4*squeeze);
+   }else{
+    for(const {f,i} of l.fingers){f.position.set((i-1.5)*.138,.24,0);f.rotation.set(1.38*curl,0,(1.5-i)*.14*(1-curl),'XYZ')}
+    l.thumb.position.set(-s*.232,.048,.09)
+   }
    if(wave&&s>0){
     for(const {f,i,tip} of l.fingers){
      f.rotation.x+=salute*(.21+.17*sin(10*t-.32*i));
@@ -300,17 +330,20 @@ function boot(){
     }
    }
   }
-  const close=cue(.49,.615)-cue(.91,1.19);
-  jaws.forEach((j,i)=>j.rotation.z=(i?1:-1)*(cut?.58-.56*close:.37));
-  cable.position.set(-1.325,-.12,1.52);
-  const release=cue(.6,1.22);
+  const spread=cut?.337-.332*squeeze:.24+.033*sin(t*2.8);
+  jaws.forEach((j,i)=>j.rotation.z=(i?-1:1)*spread);
+  // Inverse kinematics brings the jaw throat to a stationary cable.
+  cable.position.copy(cutPoint);
+  const release=cue(.61,1.22);
+  flash.material.opacity=cue(.582,.621)*(1-cue(.621,.786));
   halves.forEach((h,i)=>{
-   let s=i?1:-1;h.position.x=s*(release*1.94);h.position.y=-.98*release+.25*sin(release*PI);
-   h.rotation.z=s*release*.25;h.scale.y=cue(0,.19)*(1-release);
+   const s=i?1:-1;
+   h.position.x=s*(release*1.94);h.position.y=-.98*release+.25*sin(release*PI);
+   h.rotation.z=s*release*.25;h.scale.y=cue(.03,.18)*(1-release);
   });
   sparks.forEach((v,i)=>{
-   const q=cue(.59,.97),angle=i*2.4;
-   v.visible=q>0&&q<1;v.position.set(cos(angle)*q*1.18,sin(angle)*q*1.18,.36);
+   const q=cue(.607,1.04),angle=i*2.4;
+   v.visible=q>0&&q<1;v.position.set(cos(angle)*q*(.85+i*.055),sin(angle)*q*1.18-q*q*.42,.36);
    v.rotation.z=angle-PI/2;v.scale.setScalar(1-q)
   })
  }
@@ -369,6 +402,7 @@ function boot(){
  requestAnimationFrame(frame)
 }
 boot()
+
 
 
 

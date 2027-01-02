@@ -1550,8 +1550,10 @@
 
       team.solved++;
       team.seatTurn = (team.seatTurn % state.locksPerWire) + 1;
-      if (team.solved >= state.locksPerWire) {
-        team.cut = true;
+      const justCutWire = team.solved >= state.locksPerWire;
+      if (justCutWire) team.cut = true;
+      renderWires(state.currentTeamIdx);
+      if (justCutWire) {
         SoundFX.wireCut();
         if (!state.timerOff) { state.timeLeft += 12; updateTeamTimerUI(); }
         fb.className = 'feedback-box ok';
@@ -1564,10 +1566,9 @@
       }
       if (state.comboCharge >= 3) { state.comboCharge -= 3; grantOverchargeReward(false); }
       updateComboUI('team', state.comboCharge, state.streak);
-      renderWires(state.currentTeamIdx);
       saveSnapshot();
       persistReport('進行中', false);
-      state.nextTurnTimer = setTimeout(() => { advanceTeamTurn(); state.lockedInput = false; renderTeamQuestion(); }, 1450);
+      state.nextTurnTimer = setTimeout(() => { advanceTeamTurn(); state.lockedInput = false; renderTeamQuestion(); }, justCutWire ? 1750 : 1450);
     } else {
       clickedBtn.classList.add('wrong');
       if (btns[q.answer]) btns[q.answer].classList.add('correct');
