@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>貪吃河豚 99｜小組 iPad 控制器</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🐡</text></svg>" />
-  <link rel="stylesheet" href="style.css?v=puffer4" />
+  <link rel="stylesheet" href="style.css?v=puffer5" />
   <!-- Firebase Compat SDK（離線自動退回同機 Demo 模式） -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-  <script src="shared.js?v=puffer4"></script>
-  <script src="renderer.js?v=puffer4"></script>
+  <script src="shared.js?v=puffer5"></script>
+  <script src="renderer.js?v=puffer5"></script>
 </head>
 <body class="pad-body">
   <div id="toastFloat" class="toast-float" role="status" aria-live="polite"></div>
@@ -52,6 +52,9 @@
 
     <!-- 2. 遊戲主控制畫面 -->
     <div id="playScreen" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
+      <div id="hostOfflineBanner" class="host-offline-banner hidden">
+        📡 講台連線暫離，等待重連中…（本組暗牌已安全保留，請勿關閉分頁）
+      </div>
       <header class="pad-topbar">
         <span id="padTeamLabel">第 ? 組</span>
         <span id="padFeedPill" class="mode-pill">0 / 20</span>
@@ -78,6 +81,16 @@
         <div id="privateHandArea"></div>
       </section>
     </div>
+
+    <!-- 3. 房間已結束／自動離線提示畫面 -->
+    <section id="closedScreen" class="closed-card hidden">
+      <div style="font-size:52px;margin-bottom:8px;">🏁</div>
+      <h2 id="closedTitle" style="margin:0 0 8px;font-size:24px;">本堂遊戲已結束</h2>
+      <p id="closedDesc" style="margin:0 0 18px;font-weight:700;color:#4b6366;line-height:1.5;">
+        已自動釋放雲端連線名額，您可以直接關閉此分頁了！
+      </p>
+      <button type="button" id="btnRejoinNew" class="btn btn-gold" style="width:100%;font-size:18px;">🔄 重新加入／換房</button>
+    </section>
   </div>
 
   <script>
@@ -89,11 +102,15 @@
     const $ = (id) => document.getElementById(id);
 
     const BIND_KEY = 'bio_puffer99_pad_bind_v2';
+    const LEGACY_BIND_KEY = 'puffer99_pad_binding_v1';
     const BIND_TTL = 12 * 60 * 60 * 1000;
+    const IDLE_OFFLINE_MS = 20 * 60 * 1000;
 
     let roomCode = '';
     let teamId = '';
     let myToken = '';
+    let myBindEpoch = 0;
+    let hasJoinedOnce = false;
     let state = null;
     let myHand = { cards: [] };
     let isPeeking = false;
@@ -105,6 +122,8 @@
     let unsubState = null;
     let unsubHand = null;
     let clockTimer = null;
+    let idleCheckTimer = null;
+    let lastStateUpdateTs = Date.now();
 
     $('padHeroIcon').innerHTML = R.stageFace(1);
     $('padSyncPill').textContent = sync.modeName === 'firebase' ? '🟢 Firebase 跨機即時連線' : '🟡 同機多分頁 Demo 模式';
@@ -149,12 +168,55 @@
 
     function saveBinding() {
       try {
-        localStorage.setItem(BIND_KEY, JSON.stringify({ roomCode, teamId, myToken, savedAt: Date.now() }));
+        localStorage.setItem(BIND_KEY, JSON.stringify({ roomCode, teamId, myToken, myBindEpoch, savedAt: Date.now() }));
       } catch (_e) {}
     }
 
     function clearBinding() {
-      try { localStorage.removeItem(BIND_KEY); } catch (_e) {}
+      try {
+        localStorage.removeItem(BIND_KEY);
+        localStorage.removeItem(LEGACY_BIND_KEY);
+      } catch (_e) {}
+    }
+
+    function teardownListeners() {
+      if (unsubState) { unsubState(); unsubState = null; }
+      if (unsubHand) { unsubHand(); unsubHand = null; }
+      clearInterval(clockTimer); clockTimer = null;
+      clearInterval(idleCheckTimer); idleCheckTimer = null;
+      clearTimeout(autoHideTimer); autoHideTimer = null;
+    }
+
+    function handleRoomClosed(titleText, descText) {
+      teardownListeners();
+      clearBinding();
+      roomCode = '';
+      teamId = '';
+      myBindEpoch = 0;
+      hasJoinedOnce = false;
+      state = null;
+      myHand = { cards: [] };
+      sync.goOffline();
+      $('playScreen').classList.add('hidden');
+      $('joinScreen').classList.add('hidden');
+      $('hostOfflineBanner').classList.add('hidden');
+      $('closedTitle').textContent = titleText || '本堂遊戲已結束';
+      $('closedDesc').textContent = descText || '已自動釋放雲端連線名額，您可以直接關閉此分頁了！';
+      $('closedScreen').classList.remove('hidden');
+    }
+
+    function startIdleGuard() {
+      clearInterval(idleCheckTimer);
+      lastStateUpdateTs = Date.now();
+      idleCheckTimer = setInterval(() => {
+        if (!state || state.phase === 'CLOSED') return;
+        if (state.hostOnline === false && Date.now() - lastStateUpdateTs > IDLE_OFFLINE_MS) {
+          handleRoomClosed(
+            '連線已閒置休眠',
+            '講台已超過 20 分鐘離線且無更新，已自動釋放連線。若要繼續遊玩，請重新掃碼加入！'
+          );
+        }
+      }, 30000);
     }
 
     function sendAction(type, extra) {
@@ -214,16 +276,28 @@
         $('btnPadMute').textContent = m ? '🔇' : '🔊';
       };
 
+      $('btnRejoinNew').onclick = () => {
+        sync.goOnline();
+        $('closedScreen').classList.add('hidden');
+        $('joinScreen').classList.remove('hidden');
+        $('joinStatus').textContent = '';
+        $('teamPickWrap').classList.add('hidden');
+      };
+
       $('btnSwitchTeam').onclick = async () => {
         const ok = await padConfirm('離開目前房間？', '離開後需要重新掃碼或輸入房號選擇組別。');
         if (!ok) return;
+        teardownListeners();
         clearBinding();
-        if (unsubState) unsubState();
-        if (unsubHand) unsubHand();
+        sync.goOnline();
         roomCode = '';
         teamId = '';
+        myBindEpoch = 0;
+        hasJoinedOnce = false;
         state = null;
+        $('hostOfflineBanner').classList.add('hidden');
         $('playScreen').classList.add('hidden');
+        $('closedScreen').classList.add('hidden');
         $('joinScreen').classList.remove('hidden');
       };
 
@@ -239,12 +313,14 @@
         roomCode = saved.roomCode;
         teamId = saved.teamId;
         myToken = saved.myToken;
+        myBindEpoch = Number(saved.myBindEpoch) || 0;
         $('roomInput').value = roomCode;
         try {
+          sync.goOnline();
           const exists = await sync.roomExists(roomCode);
           if (exists) {
             toast('已自動重連回原組別！');
-            subscribeAndEnter();
+            subscribeAndEnter(false);
             return;
           }
         } catch (_e) {}
@@ -261,6 +337,7 @@
         $('joinStatus').textContent = '請輸入大螢幕上的 4 碼英數房號。';
         return;
       }
+      sync.goOnline();
       $('joinStatus').textContent = '連線搜尋房間中…';
       try {
         const exists = await sync.roomExists(code);
@@ -276,10 +353,14 @@
       $('joinStatus').textContent = '✅ 已連上講台！請點選你們這組：';
       if (unsubState) unsubState();
       unsubState = sync.subscribeState(roomCode, (newState) => {
+        if (newState === null || newState.phase === 'CLOSED') {
+          handleRoomClosed();
+          return;
+        }
         state = newState;
         if (!teamId) renderTeamPicker();
         else renderPlayUI();
-      });
+      }, { emitNull: true });
     }
 
     function renderTeamPicker() {
@@ -302,41 +383,65 @@
           if (!ok) return;
           teamId = picked.id;
           myToken = myToken || S.makeId();
+          myBindEpoch = Number(picked.bindEpoch) || 1;
+          hasJoinedOnce = false;
           saveBinding();
           sync.pushAction(roomCode, { reqId: S.makeId(), teamId, token: myToken, type: 'JOIN', ts: Date.now() });
-          subscribeAndEnter();
+          subscribeAndEnter(true);
         };
       });
     }
 
-    function subscribeAndEnter() {
+    function subscribeAndEnter(expectJoin) {
+      sync.goOnline();
+      $('closedScreen').classList.add('hidden');
       $('joinScreen').classList.add('hidden');
       $('playScreen').classList.remove('hidden');
       updatePeekBtn();
+      startIdleGuard();
 
       if (unsubState) unsubState();
       unsubState = sync.subscribeState(roomCode, (newState) => {
+        if (newState === null || newState.phase === 'CLOSED') {
+          handleRoomClosed();
+          return;
+        }
         state = newState;
+        lastStateUpdateTs = Date.now();
+        $('hostOfflineBanner').classList.toggle('hidden', state.hostOnline !== false);
+
         const me = state.teams.find((t) => t.id === teamId);
         if (!me) return;
-        if (me.boundToken && me.boundToken !== myToken) {
-          toast('此組別已被老師解綁或由另一台平板接手', 3000);
+
+        const curEpoch = Number(me.bindEpoch) || 1;
+        if (me.boundToken === myToken) {
+          hasJoinedOnce = true;
+          myBindEpoch = curEpoch;
+          saveBinding();
+        } else if (hasJoinedOnce || !expectJoin) {
+          // 嚴格防搶綁：老師解綁後（boundToken 變空 / bindEpoch 遞增 / 被其他平板接手），絕不自動重送 JOIN！
+          const msg = me.boundToken && me.boundToken !== myToken
+            ? '此組別已由另一台備用平板接手，請重新選組或關閉分頁。'
+            : '此組已被老師解綁，請重新選組或改用備用平板接手。';
+          teardownListeners();
           clearBinding();
           teamId = '';
+          myBindEpoch = 0;
+          hasJoinedOnce = false;
+          $('hostOfflineBanner').classList.add('hidden');
           $('playScreen').classList.add('hidden');
           $('joinScreen').classList.remove('hidden');
+          $('joinStatus').textContent = `🔄 ${msg}`;
           renderTeamPicker();
           return;
         }
-        if (!me.boundToken) {
-          sync.pushAction(roomCode, { reqId: S.makeId(), teamId, token: myToken, type: 'JOIN', ts: Date.now() });
-        }
+
         if (state.phase !== 'ACTION_CHOICE') {
           pendingCardUid = null;
           swapChoice = null;
         }
         renderPlayUI();
-      });
+      }, { emitNull: true });
 
       if (unsubHand) unsubHand();
       unsubHand = sync.subscribePrivateHand(roomCode, teamId, (handObj) => {

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>貪吃河豚 99：深海九九心理戰 | Bio-Puffer 99</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🐡</text></svg>" />
-  <link rel="stylesheet" href="style.css?v=puffer4" />
+  <link rel="stylesheet" href="style.css?v=puffer5" />
   <script>
     window.BGS_THEME = 'scifi';
     window.BGS_GAME_ICON = '🐡';
@@ -16,8 +16,8 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
   <!-- 本地優先 QR Code 產生器 -->
   <script src="../qrcode.min.js?v=1.0"></script>
-  <script src="shared.js?v=puffer4"></script>
-  <script src="renderer.js?v=puffer4"></script>
+  <script src="shared.js?v=puffer5"></script>
+  <script src="renderer.js?v=puffer5"></script>
 </head>
 <body>
   <div id="toastFloat" class="toast-float" role="status" aria-live="polite"></div>
@@ -103,6 +103,20 @@
       </div>
       <p style="margin:0 0 10px;font-size:14px;font-weight:700;color:#9b2226;">請其他組先別偷看！組長可直接於講台點選打出本組暗牌：</p>
       <div id="proxyHandList"></div>
+    </div>
+  </div>
+
+  <!-- 遊戲中途補掃 QR Code 彈窗（方便換備用平板） -->
+  <div id="midGameQrModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" style="z-index:6300;">
+    <div class="modal-card compact">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <h3 style="margin:0;font-size:22px;">📱 遊戲中補掃／換備用平板</h3>
+        <button type="button" id="btnCloseMidQr" class="btn btn-sm">關閉</button>
+      </div>
+      <div id="midQrContainer" style="display:flex;justify-content:center;align-items:center;background:#fff;border:3px solid #163839;border-radius:16px;padding:12px;margin:10px auto;width:fit-content;min-width:196px;min-height:196px;"></div>
+      <div id="midQrRoomCode" style="font-size:28px;font-weight:900;color:#e63946;letter-spacing:4px;margin-bottom:6px;">----</div>
+      <p style="font-size:14px;font-weight:700;color:#4b6366;margin:0 0 12px;">備用平板掃碼後直接選組，原組暗牌會完整保留！</p>
+      <button type="button" id="btnCopyMidQrUrl" class="btn btn-teal" style="width:100%;">🔗 複製入房連結</button>
     </div>
   </div>
 
@@ -242,7 +256,7 @@
   <div id="gameScreen" class="game-shell hidden">
     <header class="topbar">
       <div class="topbar-left">
-        <span id="roomCodeBadge" class="room-badge">房號 ----</span>
+        <button type="button" id="roomCodeBadge" class="room-badge" title="點擊隨時彈出 QR Code 供備用平板補掃">房號 ----</button>
         <span id="roundBadge" class="mode-pill">第 1 隻</span>
         <span id="turnBanner" class="turn-banner">等待小組加入</span>
         <span id="dirBadge" class="dir-pill">↻ 順時針</span>
@@ -257,7 +271,7 @@
         <button type="button" id="btnReroll" class="btn btn-sm btn-slate">🔀 換題</button>
         <button type="button" id="btnSkip" class="btn btn-sm btn-slate">⏭ 跳組</button>
         <button type="button" id="btnForceEnd" class="btn btn-sm btn-red">💥 結算</button>
-        <button type="button" id="btnBackSetup" class="btn btn-sm btn-slate">⚙ 新局</button>
+        <button type="button" id="btnBackSetup" class="btn btn-sm btn-red" style="background:linear-gradient(#7f1d1d,#991b1b);">🚪 結束並解散房間</button>
       </div>
     </header>
 
@@ -314,6 +328,7 @@
         <button type="button" id="btnExportTxt" class="btn btn-sm">📄 匯出 TXT</button>
         <button type="button" id="btnToggleWrong" class="btn btn-sm">📘 錯題回顧</button>
         <button type="button" id="btnCloseBoom" class="btn btn-sm">關閉視窗</button>
+        <button type="button" id="btnDissolveFromBoom" class="btn btn-sm btn-red" style="background:linear-gradient(#7f1d1d,#991b1b);">🚪 結束並解散房間</button>
       </div>
       <div id="wrongReviewBox" class="hidden" style="border-top:2px dashed #b8d3c6;padding-top:12px;"></div>
     </div>
@@ -359,7 +374,11 @@
     let soloPlayerProfile = null;
     let selectedClassMins = 12;
 
+    const HOST_SNAP_KEY = 'puffer99_host_snapshot_v1';
+    const HOST_SNAP_TTL = 12 * 60 * 60 * 1000;
     let unsubActions = null;
+    let stopHostPresence = null;
+    let isDissolvingRoom = false;
     let qIntervalId = null;
     let wrongTimerId = null;
     let wrongDeadline = 0;
@@ -455,6 +474,7 @@
         launchStudentSoloLogin();
       } else if (hasTeacherAuth()) {
         if (isTeacherPreview) $('previewRibbon').classList.remove('hidden');
+        await tryRestoreHostSnapshot();
       } else {
         $('setupScreen').classList.add('hidden');
         $('dispatchGate').classList.remove('hidden');
@@ -631,16 +651,19 @@
         saveUndoSnapshot();
         triggerBoom(state.teams[state.turnIndex].id, '老師手動結算收尾');
       };
-      $('btnBackSetup').onclick = async () => {
-        const ok = await showConfirm('返回開局設定？', '目前房間連線將會結束，如需留存戰報請先匯出。');
-        if (!ok) return;
-        clearAllTimers();
-        if (unsubActions) unsubActions();
-        if (roomCode && !soloModeActive) sync.deleteRoom(roomCode);
-        $('gameScreen').classList.add('hidden');
-        $('boomModal').classList.add('hidden');
-        if (soloModeActive) { location.reload(); return; }
-        $('setupScreen').classList.remove('hidden');
+      $('btnBackSetup').onclick = dissolveAndCloseRoom;
+      $('btnDissolveFromBoom').onclick = dissolveAndCloseRoom;
+      $('roomCodeBadge').onclick = openMidGameQrModal;
+      $('btnCloseMidQr').onclick = () => $('midGameQrModal').classList.add('hidden');
+      $('btnCopyMidQrUrl').onclick = async () => {
+        if (!roomCode) return;
+        const padUrl = new URL(`./pad.html?room=${encodeURIComponent(roomCode)}`, window.location.href).href;
+        try {
+          await navigator.clipboard.writeText(padUrl);
+          toast('🔗 已複製入房連結！', 1600);
+        } catch (_e) {
+          toast('無法自動複製，請直接讓備用機掃描 QR Code', 2000);
+        }
       };
 
       $('btnCloseProxyHand').onclick = () => $('proxyHandModal').classList.add('hidden');
@@ -740,7 +763,7 @@
           const customName = nameInputs[i]?.value.trim() || preset.name;
           teams.push({
             id, emoji: preset.emoji, name: customName, isAI: false, memberSeats: '',
-            boundToken: '', connected: false,
+            boundToken: '', connected: false, bindEpoch: 1,
             cardCount: 0, hasCard: false, streak: 0, slot2Unlocked: handLimitMode === '2',
             maxSlots: handLimitMode === '2' ? 2 : 1,
             energy: 0, usedPower: false, rescueUsed: false, saved: false, correct: 0, total: 0, hits: 0, attempts: 0
@@ -803,8 +826,13 @@
       };
 
       if (!isSolo) {
+        sync.goOnline();
+        await sync.clearOldRooms();
         await sync.setRoomMeta(roomCode, { className, mode, limit, createdAt: Date.now() });
+        state.hostOnline = true;
         await pushFullSync();
+        if (stopHostPresence) { stopHostPresence(); stopHostPresence = null; }
+        stopHostPresence = sync.bindHostPresence(roomCode);
         if (unsubActions) unsubActions();
         unsubActions = sync.subscribeActions(roomCode, handleIncomingAction);
       }
@@ -831,6 +859,147 @@
       clearTimeout(aiTimerId); aiTimerId = null;
     }
 
+    function saveHostSnapshot() {
+      if (soloModeActive || !roomCode || !state || state.phase === 'CLOSED') return;
+      try {
+        sessionStorage.setItem(HOST_SNAP_KEY, JSON.stringify({
+          roomCode,
+          state,
+          deck,
+          privateHands,
+          currentFullQ,
+          questionPool,
+          questionCursor,
+          wrongLog,
+          scoreSubmittedRound,
+          usedDemoBank,
+          unitLabel,
+          classRemainingSec,
+          savedAt: Date.now()
+        }));
+      } catch (_e) {}
+    }
+
+    function clearHostSnapshot() {
+      try { sessionStorage.removeItem(HOST_SNAP_KEY); } catch (_e) {}
+    }
+
+    async function tryRestoreHostSnapshot() {
+      let snap = null;
+      try {
+        const raw = sessionStorage.getItem(HOST_SNAP_KEY);
+        if (!raw) return false;
+        snap = JSON.parse(raw);
+      } catch (_e) { return false; }
+      if (!snap || !snap.roomCode || !snap.state || snap.state.phase === 'CLOSED') {
+        clearHostSnapshot();
+        return false;
+      }
+      if (!snap.savedAt || Date.now() - snap.savedAt > HOST_SNAP_TTL) {
+        clearHostSnapshot();
+        return false;
+      }
+      try {
+        sync.goOnline();
+        const exists = await sync.roomExists(snap.roomCode);
+        if (!exists) { clearHostSnapshot(); return false; }
+      } catch (_e) { return false; }
+
+      roomCode = snap.roomCode;
+      state = snap.state;
+      state.hostOnline = true;
+      deck = Array.isArray(snap.deck) ? snap.deck : [];
+      privateHands = snap.privateHands || {};
+      currentFullQ = snap.currentFullQ || null;
+      questionPool = Array.isArray(snap.questionPool) ? snap.questionPool : [];
+      questionCursor = Number(snap.questionCursor) || 0;
+      wrongLog = Array.isArray(snap.wrongLog) ? snap.wrongLog : [];
+      scoreSubmittedRound = Number(snap.scoreSubmittedRound) || 0;
+      usedDemoBank = Boolean(snap.usedDemoBank);
+      unitLabel = snap.unitLabel || '';
+      classRemainingSec = Number(snap.classRemainingSec) || 0;
+
+      if (stopHostPresence) { stopHostPresence(); stopHostPresence = null; }
+      stopHostPresence = sync.bindHostPresence(roomCode);
+      if (unsubActions) unsubActions();
+      unsubActions = sync.subscribeActions(roomCode, handleIncomingAction);
+
+      $('setupScreen').classList.add('hidden');
+      $('gameScreen').classList.remove('hidden');
+      $('bankSourceTag').textContent = usedDemoBank ? '🎯 精選生物20題' : `📚 ${unitLabel}`;
+      if (state.phase !== 'LOBBY' && state.phase !== 'BOOM' && classRemainingSec > 0) startClassClock();
+      if (state.phase === 'QUESTION' && !state.timerOff && state.phaseEndsAt > Date.now()) startQuestionTimer();
+      await pushFullSync();
+      toast(`✅ 已自動恢復剛剛的房間（房號 ${roomCode}）！`, 2600);
+      return true;
+    }
+
+    async function dissolveAndCloseRoom() {
+      if (isDissolvingRoom) return;
+      if (soloModeActive) {
+        const ok = await showConfirm('離開個人挑戰？', '確定要結束本局並返回嗎？');
+        if (!ok) return;
+        clearAllTimers();
+        location.reload();
+        return;
+      }
+      const ok = await showConfirm(
+        '🚪 結束並解散房間？',
+        '將通知所有組別 iPad 自動清空並釋放免費連線名額（約 2.5 秒後刪除本房間）。'
+      );
+      if (!ok) return;
+      isDissolvingRoom = true;
+      clearAllTimers();
+      clearInterval(classClockTimerId);
+      classClockTimerId = null;
+      $('btnBackSetup').disabled = true;
+      $('btnDissolveFromBoom').disabled = true;
+      $('boomModal').classList.add('hidden');
+      toast('📡 正在通知各組平板釋放連線（2.5 秒）…', 2600);
+
+      // 關鍵順序：先取消 onDisconnect，避免刪房後又被 onDisconnect 寫回 hostOnline:false 孤兒節點
+      if (stopHostPresence) { stopHostPresence(); stopHostPresence = null; }
+      if (unsubActions) { unsubActions(); unsubActions = null; }
+
+      try {
+        if (roomCode && state) {
+          state.phase = 'CLOSED';
+          state.hostOnline = false;
+          await sync.setRoomPhase(roomCode, 'CLOSED', false);
+          await new Promise((r) => setTimeout(r, 2500));
+          await sync.deleteRoom(roomCode);
+        }
+      } catch (_e) {}
+
+      clearHostSnapshot();
+      roomCode = '';
+      state = null;
+      isDissolvingRoom = false;
+      $('btnBackSetup').disabled = false;
+      $('btnDissolveFromBoom').disabled = false;
+      $('gameScreen').classList.add('hidden');
+      $('setupScreen').classList.remove('hidden');
+      toast('✅ 房間已安全解散並清理完畢！', 2200);
+    }
+
+    function openMidGameQrModal() {
+      if (soloModeActive || !roomCode) return;
+      const padUrl = new URL(`./pad.html?room=${encodeURIComponent(roomCode)}`, window.location.href).href;
+      const qrBox = $('midQrContainer');
+      qrBox.innerHTML = '';
+      $('midQrRoomCode').textContent = roomCode;
+      if (typeof QRCode !== 'undefined') {
+        try {
+          new QRCode(qrBox, { text: padUrl, width: 176, height: 176, colorDark: '#0f2933', colorLight: '#ffffff' });
+        } catch (_e) {
+          qrBox.innerHTML = `<div class="qr-fallback-code">${roomCode}</div>`;
+        }
+      } else {
+        qrBox.innerHTML = `<div class="qr-fallback-code">${roomCode}</div>`;
+      }
+      $('midGameQrModal').classList.remove('hidden');
+    }
+
     async function pushFullSync(handIds) {
       state.version = (state.version || 0) + 1;
       state.remainingDeckCount = deck.length;
@@ -846,6 +1015,7 @@
         for (const tid of ids) {
           await sync.setPrivateHand(roomCode, tid, privateHands[tid] || { cards: [] });
         }
+        saveHostSnapshot();
       }
       renderAll();
       updateHeartbeatLoop();
@@ -1671,7 +1841,7 @@
       $('btnUndo').disabled = undoStack.length === 0;
       $('btnForceEnd').disabled = state.phase === 'BOOM';
 
-      $('roomCodeBadge').textContent = soloModeActive ? '個人對戰 AI' : `房號 ${roomCode}`;
+      $('roomCodeBadge').textContent = soloModeActive ? '個人對戰 AI' : `📱 房號 ${roomCode}`;
       $('roundBadge').textContent = `第 ${state.roundNumber} 隻`;
       const curTeam = state.teams[state.turnIndex];
       $('turnBanner').textContent = state.phase === 'LOBBY' ? '等待小組入房' : state.phase === 'BOOM' ? '本局結束！' : `輪到：${curTeam.emoji || ''} ${curTeam.name}`;
@@ -1905,8 +2075,9 @@
           if (!t) return;
           t.boundToken = '';
           t.connected = false;
+          t.bindEpoch = (t.bindEpoch || 1) + 1;
           await pushFullSync([t.id]);
-          toast(`🔄 已解除「${t.name}」綁定，可立即重選入房！`, 1800);
+          toast(`🔄 已解除「${t.name}」綁定（舊機不會搶回，可由備用機接手）！`, 2200);
         };
       });
     }

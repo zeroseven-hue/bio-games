@@ -370,6 +370,26 @@ select, input[type="text"], input[type="number"], input[type="password"] {
   font-size: 18px;
   font-weight: 900;
   letter-spacing: 1.5px;
+  cursor: pointer;
+}
+.room-badge:hover { filter: brightness(1.06); }
+.host-offline-banner {
+  background: #fef3c7;
+  color: #78350f;
+  border: 2.5px solid #d97706;
+  border-radius: 14px;
+  padding: 9px 14px;
+  font-weight: 900;
+  font-size: 15px;
+  text-align: center;
+}
+.closed-card {
+  background: #fffdf5;
+  border: 3.5px solid var(--ink);
+  border-radius: 22px;
+  padding: 26px 20px;
+  text-align: center;
+  box-shadow: 0 8px 0 #052e35;
 }
 .turn-banner {
   background: var(--mint);

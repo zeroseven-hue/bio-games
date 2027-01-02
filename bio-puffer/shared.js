@@ -637,6 +637,48 @@
     return {
       modeName: 'firebase',
       async init() {},
+      goOnline() {
+        try { db.goOnline(); } catch (_err) {}
+      },
+      goOffline() {
+        try { db.goOffline(); } catch (_err) {}
+      },
+      async clearOldRooms() {
+        try {
+          const snap = await db.ref(root).once('value');
+          const all = snap.val();
+          if (!all) return;
+          const cutoff = Date.now() - CONFIG.ROOM_TTL_MS;
+          const removals = [];
+          Object.keys(all).forEach((code) => {
+            const createdAt = all[code] && all[code].meta && all[code].meta.createdAt;
+            if (createdAt && createdAt < cutoff) removals.push(db.ref(`${root}/${code}`).remove());
+          });
+          await Promise.all(removals);
+        } catch (_err) {
+          // Security Rules 禁止列舉根節點時靜默略過，不印出 console.error
+        }
+      },
+      bindHostPresence(roomCode) {
+        this.goOnline();
+        const connectedRef = db.ref('.info/connected');
+        const hostOnlineRef = db.ref(`${root}/${roomCode}/state/hostOnline`);
+        let active = true;
+        const onConnected = (snap) => {
+          if (!active || snap.val() !== true) return;
+          try {
+            hostOnlineRef.onDisconnect().set(false).then(() => {
+              if (active) hostOnlineRef.set(true).catch(() => {});
+            }).catch(() => {});
+          } catch (_err) {}
+        };
+        connectedRef.on('value', onConnected);
+        return () => {
+          active = false;
+          connectedRef.off('value', onConnected);
+          try { hostOnlineRef.onDisconnect().cancel().catch(() => {}); } catch (_err) {}
+        };
+      },
       async roomExists(roomCode) {
         const snap = await db.ref(`${root}/${roomCode}/meta`).once('value');
         return snap.exists();
@@ -646,6 +688,12 @@
       },
       async setState(roomCode, state) {
         await db.ref(`${root}/${roomCode}/state`).set(state);
+      },
+      async setRoomPhase(roomCode, phase, hostOnline) {
+        const updates = {};
+        updates[`${root}/${roomCode}/state/phase`] = phase;
+        if (typeof hostOnline === 'boolean') updates[`${root}/${roomCode}/state/hostOnline`] = hostOnline;
+        await db.ref().update(updates);
       },
       async setPrivateHand(roomCode, teamId, handObj) {
         await db.ref(`${root}/${roomCode}/privateHands/${teamId}`).set(handObj);
@@ -659,9 +707,19 @@
       async deleteRoom(roomCode) {
         try { await db.ref(`${root}/${roomCode}`).remove(); } catch (_err) {}
       },
-      subscribeState(roomCode, cb) {
+      subscribeState(roomCode, cb, opts) {
         const ref = db.ref(`${root}/${roomCode}/state`);
-        const handler = (snap) => { const v = snap.val(); if (v) cb(v); };
+        let seenInitial = false;
+        const emitNull = Boolean(opts && opts.emitNull);
+        const handler = (snap) => {
+          const v = snap.val();
+          if (v) {
+            seenInitial = true;
+            cb(v);
+          } else if (emitNull && seenInitial) {
+            cb(null);
+          }
+        };
         ref.on('value', handler);
         return () => ref.off('value', handler);
       },
@@ -694,11 +752,23 @@
     return {
       modeName: 'demo',
       async init() {},
+      goOnline() {},
+      goOffline() {},
+      async clearOldRooms() {},
+      bindHostPresence() { return () => {}; },
       async roomExists(code) { return Boolean(safeGet(kMeta(code)) || safeGet(kState(code))); },
       async setRoomMeta(code, meta) { safeSet(kMeta(code), meta); },
       async setState(code, state) {
         safeSet(kState(code), state);
         if (ch) ch.postMessage({ kind: 'state', code, state });
+      },
+      async setRoomPhase(code, phase, hostOnline) {
+        const cur = safeGet(kState(code));
+        if (!cur) return;
+        cur.phase = phase;
+        if (typeof hostOnline === 'boolean') cur.hostOnline = hostOnline;
+        safeSet(kState(code), cur);
+        if (ch) ch.postMessage({ kind: 'state', code, state: cur });
       },
       async setPrivateHand(code, tid, handObj) {
         safeSet(kHand(code, tid), handObj);
@@ -710,12 +780,26 @@
         if (ch) ch.postMessage({ kind: 'action', code, key: id, actionObj });
       },
       async removeAction(code, key) { try { localStorage.removeItem(kAct(code, key)); } catch (_e) {} },
-      async deleteRoom(code) { try { localStorage.removeItem(kMeta(code)); localStorage.removeItem(kState(code)); } catch (_e) {} },
-      subscribeState(code, cb) {
+      async deleteRoom(code) {
+        try { localStorage.removeItem(kMeta(code)); localStorage.removeItem(kState(code)); } catch (_e) {}
+        if (ch) ch.postMessage({ kind: 'state', code, state: null });
+      },
+      subscribeState(code, cb, opts) {
+        const emitNull = Boolean(opts && opts.emitNull);
+        let seenInitial = false;
         const init = safeGet(kState(code));
-        if (init) setTimeout(() => cb(init), 0);
-        const onMsg = (ev) => { const d = ev.data; if (d && d.kind === 'state' && d.code === code) cb(d.state); };
-        const onStore = (ev) => { if (ev.key === kState(code) && ev.newValue) { try { cb(JSON.parse(ev.newValue)); } catch (_e) {} } };
+        if (init) { seenInitial = true; setTimeout(() => cb(init), 0); }
+        const onMsg = (ev) => {
+          const d = ev.data;
+          if (!d || d.kind !== 'state' || d.code !== code) return;
+          if (d.state) { seenInitial = true; cb(d.state); }
+          else if (emitNull && seenInitial) cb(null);
+        };
+        const onStore = (ev) => {
+          if (ev.key !== kState(code)) return;
+          if (ev.newValue) { try { seenInitial = true; cb(JSON.parse(ev.newValue)); } catch (_e) {} }
+          else if (emitNull && seenInitial) cb(null);
+        };
         if (ch) ch.addEventListener('message', onMsg);
         global.addEventListener('storage', onStore);
         return () => { if (ch) ch.removeEventListener('message', onMsg); global.removeEventListener('storage', onStore); };
