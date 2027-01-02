@@ -2540,3 +2540,354 @@ html.defuse-fill-screen .screen {
   .tactic-card .item-emoji { width: 40px; height: 34px; }
   .item-hint { display: none; }
 }
+
+/* =========================================================
+   V5 火箭隊式炸飛變星星劇場 ＋ 簡報快速題數設定 ＋ 多題數電纜
+   ========================================================= */
+
+.brief-quick-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+.bq-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(15, 23, 42, 0.52);
+  border: 1.5px solid rgba(94, 234, 212, 0.45);
+  border-radius: 12px;
+  padding: 5px 10px;
+  color: #ccfbf1;
+  font-size: 0.88rem;
+  font-weight: 800;
+}
+.bq-item select {
+  background: #ffffff;
+  color: #0f172a;
+  border: none;
+  border-radius: 8px;
+  padding: 4px 8px;
+  font-size: 0.9rem;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.tset-locks-combo {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.tset-locks-combo > select { flex: 1; }
+.tset-num-input {
+  width: 96px !important;
+  text-align: center;
+  font-weight: 900 !important;
+}
+.tset-calc-hint {
+  font-size: 0.84rem;
+  color: #0f766e;
+  font-weight: 800;
+}
+
+/* 多題數高壓電纜緊湊模式（每組 7～25 題不擠破版） */
+.wire-locks.is-dense {
+  gap: 3px;
+  padding: 0 4px;
+}
+.wire-locks.is-dense .lock-node {
+  height: 16px;
+  min-width: 0;
+  border-radius: 4px;
+  font-size: 0;
+  border-width: 1px;
+  box-shadow: none;
+}
+.wire-locks.is-dense .lock-node::before {
+  content: none !important;
+}
+
+/* ==================== 💥 火箭隊式炸飛變星星劇場 ==================== */
+.blastoff-scene {
+  position: fixed;
+  inset: 0;
+  z-index: 1500;
+  background: radial-gradient(circle at 25% 75%, #451a03 0%, #1e1b4b 45%, #020617 100%);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.blastoff-scene.is-playing {
+  animation: blastShake 0.65s ease-out;
+}
+@keyframes blastShake {
+  0%, 100% { transform: translate(0, 0); }
+  12% { transform: translate(-14px, 10px) rotate(-1deg); }
+  25% { transform: translate(16px, -12px) rotate(1.2deg); }
+  38% { transform: translate(-12px, -8px) rotate(-0.8deg); }
+  52% { transform: translate(10px, 9px) rotate(0.6deg); }
+  70% { transform: translate(-5px, 4px); }
+}
+
+.blast-stars-bg {
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(2px 2px at 14% 22%, #fff, transparent),
+    radial-gradient(2.5px 2.5px at 32% 14%, #fef08a, transparent),
+    radial-gradient(1.8px 1.8px at 56% 36%, #fff, transparent),
+    radial-gradient(2.2px 2.2px at 78% 18%, #e0f2fe, transparent),
+    radial-gradient(2px 2px at 88% 44%, #fff, transparent),
+    radial-gradient(2px 2px at 22% 68%, #fef08a, transparent),
+    radial-gradient(1.8px 1.8px at 68% 72%, #fff, transparent),
+    radial-gradient(2.5px 2.5px at 44% 82%, #e0f2fe, transparent);
+  opacity: 0;
+}
+.blastoff-scene.is-playing .blast-stars-bg {
+  animation: fadeInBg 0.55s 0.45s forwards;
+}
+@keyframes fadeInBg { to { opacity: 1; } }
+
+.blast-speedlines {
+  position: absolute;
+  inset: -40%;
+  background: repeating-conic-gradient(from 0deg, rgba(255,255,255,0.14) 0 4deg, transparent 4deg 14deg);
+  mask-image: radial-gradient(circle, transparent 22%, black 60%);
+  opacity: 0;
+}
+.blastoff-scene.is-playing .blast-speedlines {
+  animation: speedPulse 2.4s 0.55s ease-out forwards;
+}
+@keyframes speedPulse {
+  0% { opacity: 0; transform: scale(0.75) rotate(0deg); }
+  25% { opacity: 0.9; }
+  85% { opacity: 0.5; transform: scale(1.25) rotate(22deg); }
+  100% { opacity: 0; transform: scale(1.35) rotate(28deg); }
+}
+
+.btn-skip-blast {
+  position: absolute;
+  bottom: 20px;
+  right: 20px;
+  z-index: 10;
+  background: rgba(15, 23, 42, 0.78);
+  color: #f8fafc;
+  border: 2px solid rgba(255, 255, 255, 0.45);
+  border-radius: 999px;
+  padding: 10px 18px;
+  font-size: 0.95rem;
+  font-weight: 900;
+  cursor: pointer;
+}
+.btn-skip-blast:hover { background: rgba(255, 255, 255, 0.22); }
+
+/* 第 1 幕：漫畫爆炸雲 */
+.blast-boom-layer {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  opacity: 0;
+}
+.blastoff-scene.is-playing .blast-boom-layer {
+  animation: boomPop 1.05s cubic-bezier(0.18, 0.9, 0.25, 1.35) forwards;
+}
+.blast-cloud-svg {
+  width: min(82vw, 560px);
+  height: min(82vw, 560px);
+  filter: drop-shadow(0 0 36px rgba(249, 115, 22, 0.9));
+}
+.blast-boom-text {
+  position: absolute;
+  font-size: clamp(3.6rem, 11vw, 7.5rem);
+  font-weight: 900;
+  color: #dc2626;
+  -webkit-text-stroke: 4px #fef08a;
+  text-shadow: 0 8px 0 #450a0a;
+  letter-spacing: 0.06em;
+  transform: rotate(-8deg);
+}
+@keyframes boomPop {
+  0% { opacity: 0; transform: scale(0.2); }
+  28% { opacity: 1; transform: scale(1.18); }
+  62% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.55); }
+}
+
+.blast-debris span {
+  position: absolute;
+  font-size: clamp(1.8rem, 4vw, 3rem);
+  left: 50%;
+  top: 50%;
+}
+.blastoff-scene.is-playing .blast-debris span:nth-child(1) { animation: debris1 1.1s ease-out forwards; }
+.blastoff-scene.is-playing .blast-debris span:nth-child(2) { animation: debris2 1.15s ease-out forwards; }
+.blastoff-scene.is-playing .blast-debris span:nth-child(3) { animation: debris3 1.05s ease-out forwards; }
+.blastoff-scene.is-playing .blast-debris span:nth-child(4) { animation: debris4 1.15s ease-out forwards; }
+.blastoff-scene.is-playing .blast-debris span:nth-child(5) { animation: debris5 1.1s ease-out forwards; }
+.blastoff-scene.is-playing .blast-debris span:nth-child(6) { animation: debris6 1.2s ease-out forwards; }
+@keyframes debris1 { to { transform: translate(-38vw, -28vh) rotate(540deg); opacity: 0; } }
+@keyframes debris2 { to { transform: translate(36vw, -30vh) rotate(-480deg); opacity: 0; } }
+@keyframes debris3 { to { transform: translate(-42vw, 22vh) rotate(360deg); opacity: 0; } }
+@keyframes debris4 { to { transform: translate(40vw, 18vh) rotate(-600deg); opacity: 0; } }
+@keyframes debris5 { to { transform: translate(-18vw, -40vh) rotate(420deg); opacity: 0; } }
+@keyframes debris6 { to { transform: translate(22vw, 34vh) rotate(-320deg); opacity: 0; } }
+
+/* 第 2 幕：機器人＋小隊旋轉拋物線飛向右上天際 */
+.blast-flyer-wrap {
+  position: absolute;
+  left: 14%;
+  bottom: 12%;
+  pointer-events: none;
+  opacity: 0;
+}
+.blast-flyer {
+  position: relative;
+  width: clamp(180px, 24vw, 290px);
+  height: clamp(180px, 24vw, 290px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.blast-bot-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 0 22px rgba(254, 240, 138, 0.85));
+}
+.blast-team-orbit {
+  position: absolute;
+  inset: -14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.blast-team-orbit span {
+  position: absolute;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #0f172a;
+  font-size: 0.92rem;
+  font-weight: 900;
+  border: 3px solid var(--c, #ef4444);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+  white-space: nowrap;
+}
+.blast-team-orbit span:nth-child(1) { top: -8px; left: -10px; }
+.blast-team-orbit span:nth-child(2) { top: -12px; right: -16px; }
+.blast-team-orbit span:nth-child(3) { bottom: 6px; left: -24px; }
+.blast-team-orbit span:nth-child(4) { bottom: 2px; right: -22px; }
+.blast-team-orbit span:nth-child(5) { top: 44%; left: -46px; }
+.blast-team-orbit span:nth-child(6) { top: 42%; right: -46px; }
+
+.blastoff-scene.is-playing .blast-flyer-wrap {
+  animation: rocketTeamFly 2.55s 0.65s cubic-bezier(0.28, 0.08, 0.52, 0.92) forwards;
+}
+@keyframes rocketTeamFly {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) scale(1.25) rotate(0deg);
+  }
+  28% {
+    opacity: 1;
+    transform: translate(20vw, -16vh) scale(1) rotate(320deg);
+  }
+  65% {
+    opacity: 1;
+    transform: translate(50vw, -40vh) scale(0.55) rotate(760deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(74vw, -64vh) scale(0.06) rotate(1200deg);
+  }
+}
+
+/* 經典漫畫台詞氣泡 */
+.blast-quote-box {
+  position: absolute;
+  left: 50%;
+  bottom: 13%;
+  transform: translateX(-50%) scale(0);
+  background: #fef08a;
+  color: #0f172a;
+  border: 5px solid #dc2626;
+  border-radius: 26px;
+  padding: 18px 34px;
+  text-align: center;
+  max-width: min(94vw, 780px);
+  box-shadow: 0 12px 0 #7f1d1d, 0 24px 48px rgba(0, 0, 0, 0.55);
+  z-index: 6;
+}
+.blast-quote-main {
+  font-size: clamp(1.45rem, 3.6vw, 2.7rem);
+  font-weight: 900;
+  color: #b91c1c;
+  letter-spacing: 0.04em;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+.blast-quote-sub {
+  margin-top: 8px;
+  font-size: clamp(1rem, 1.8vw, 1.32rem);
+  font-weight: 900;
+  color: #1e293b;
+}
+.blastoff-scene.is-playing .blast-quote-box {
+  animation: quoteBurst 2.4s 0.78s cubic-bezier(0.22, 1.4, 0.36, 1) forwards;
+}
+@keyframes quoteBurst {
+  0% { opacity: 0; transform: translateX(-50%) scale(0.25) rotate(-5deg); }
+  18% { opacity: 1; transform: translateX(-50%) scale(1.06) rotate(-2deg); }
+  32% { opacity: 1; transform: translateX(-50%) scale(1) rotate(-1deg); }
+  84% { opacity: 1; transform: translateX(-50%) scale(1) rotate(-1deg); }
+  100% { opacity: 0; transform: translateX(-50%) scale(0.85) translateY(-16px); }
+}
+
+/* 第 3 幕：右上角天邊十字閃星「叮～✨」 */
+.blast-star-pop {
+  position: absolute;
+  top: 12%;
+  right: 12%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  opacity: 0;
+  transform: scale(0);
+  pointer-events: none;
+}
+.blast-star-svg {
+  width: clamp(92px, 12vw, 148px);
+  height: clamp(92px, 12vw, 148px);
+  filter: drop-shadow(0 0 28px #fef08a) drop-shadow(0 0 54px #f59e0b);
+}
+.blast-ding-label {
+  font-size: clamp(1.3rem, 2.5vw, 2rem);
+  font-weight: 900;
+  color: #fef08a;
+  text-shadow: 0 3px 10px rgba(0, 0, 0, 0.8);
+}
+.blastoff-scene.is-playing .blast-star-pop {
+  animation: twinkleStar 1.25s 3.05s cubic-bezier(0.22, 1.45, 0.36, 1) forwards;
+}
+@keyframes twinkleStar {
+  0% { opacity: 0; transform: scale(0) rotate(-35deg); }
+  35% { opacity: 1; transform: scale(1.32) rotate(0deg); }
+  65% { opacity: 1; transform: scale(0.95) rotate(8deg); }
+  100% { opacity: 0; transform: scale(0.2) rotate(25deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .blastoff-scene.is-playing .blast-boom-layer,
+  .blastoff-scene.is-playing .blast-flyer-wrap,
+  .blastoff-scene.is-playing .blast-quote-box,
+  .blastoff-scene.is-playing .blast-star-pop {
+    animation-duration: 0.01s !important;
+    animation-delay: 0s !important;
+  }
+}

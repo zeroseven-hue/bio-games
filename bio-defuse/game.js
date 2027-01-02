@@ -98,7 +98,7 @@
       mode,
       teamCount: num(raw.teamCount ?? raw.c, 4, 2, 6),
       totalTime: num(raw.totalTime ?? raw.t, 300, 0, 1200),
-      locksPerWire: num(raw.locksPerWire ?? raw.l, 4, 2, 5),
+      locksPerWire: num(raw.locksPerWire ?? raw.l, 4, 1, 25),
       penaltySec: num(raw.penaltySec ?? raw.p, 15, 0, 60),
       eventsEnabled: raw.eventsEnabled !== undefined ? Boolean(raw.eventsEnabled) : (raw.e !== undefined ? Boolean(raw.e) : true),
       soloQCount: num(raw.soloQCount ?? raw.q, 10, 3, 50),
@@ -194,7 +194,35 @@
       freeze() { tone(1046, 0.15, 'sine', 0.15, 0); tone(1318, 0.18, 'sine', 0.15, 0.09); tone(1568, 0.3, 'sine', 0.15, 0.18); },
       alert() { tone(880, 0.12, 'sawtooth', 0.16, 0); tone(660, 0.12, 'sawtooth', 0.16, 0.14); },
       win() { [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.22, 'triangle', 0.2, i * 0.11)); },
-      boom() { tone(95, 0.55, 'sawtooth', 0.28, 0); tone(58, 0.85, 'square', 0.22, 0.1); }
+      boom() { tone(95, 0.55, 'sawtooth', 0.28, 0); tone(58, 0.85, 'square', 0.22, 0.1); },
+      blastOffBoom() {
+        tone(110, 0.45, 'sawtooth', 0.3, 0);
+        tone(68, 0.72, 'square', 0.24, 0.06);
+        tone(48, 0.9, 'sawtooth', 0.22, 0.14);
+      },
+      blastOffWhoosh() {
+        if (mode === 'mute') return;
+        unlock();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(240, now);
+        osc.frequency.exponentialRampToValueAtTime(1480, now + 2.1);
+        gain.gain.setValueAtTime(0.01, now);
+        gain.gain.linearRampToValueAtTime(0.14, now + 0.35);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 2.2);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 2.25);
+      },
+      starTwinkle() {
+        tone(2093, 0.55, 'sine', 0.2, 0);
+        tone(4186, 0.45, 'sine', 0.1, 0.02);
+        tone(3136, 0.4, 'triangle', 0.09, 0.05);
+      }
     };
   })();
 
@@ -505,7 +533,17 @@
     $('brief-time-label').textContent = state.config.totalTime === 0 ? '♾️ 不限時友善模式' : `⏱️ ${formatTime(state.config.totalTime)}`;
     $('brief-mode-hint').textContent = state.config.mode === 'solo'
       ? `🧑‍🚀 個人 ${state.config.soloQCount} 題闖關`
-      : `👥 ${state.config.teamCount} 組 × ${state.config.locksPerWire} 道鎖`;
+      : `👥 ${state.config.teamCount} 組 × 每組 ${state.config.locksPerWire} 題`;
+    const qt = $('quick-team-count');
+    const ql = $('quick-locks');
+    const qtm = $('quick-time');
+    if (qt) qt.value = String(state.config.teamCount);
+    if (ql && Array.from(ql.options).some((o) => Number(o.value) === state.config.locksPerWire)) {
+      ql.value = String(state.config.locksPerWire);
+    }
+    if (qtm && Array.from(qtm.options).some((o) => Number(o.value) === state.config.totalTime)) {
+      qtm.value = String(state.config.totalTime);
+    }
   }
 
   // ---------- 戰報建構、快照、歷史紀錄、匯出 ----------
@@ -780,13 +818,36 @@
     if (tab === 'dispatch') buildDispatchQR();
   }
 
+  function getTsetLocksValue() {
+    const sel = $('tset-locks');
+    const inp = $('tset-locks-custom');
+    if (sel.value === 'custom') {
+      const v = Math.round(Number(inp.value) || 4);
+      return Math.min(25, Math.max(1, v));
+    }
+    return Math.min(25, Math.max(1, Number(sel.value) || 4));
+  }
+
+  function updateTotalQPreview() {
+    const el = $('tset-total-q-preview');
+    if (!el) return;
+    const mode = $('tset-mode').value;
+    if (mode === 'solo') {
+      el.textContent = `個人模式合計：${$('tset-solo-qcount').value} 題`;
+    } else {
+      const tc = Number($('tset-team-count').value || 4);
+      const l = getTsetLocksValue();
+      el.textContent = `全班合計：${tc} 組 × ${l} 題 ＋ 1 題終極主線 ＝ 共 ${tc * l + 1} 題`;
+    }
+  }
+
   function readDraftConfig() {
     return normalizeConfig({
       mode: $('tset-mode').value,
       teamCount: Number($('tset-team-count').value),
       soloQCount: Number($('tset-solo-qcount').value),
       totalTime: Number($('tset-time').value),
-      locksPerWire: Number($('tset-locks').value),
+      locksPerWire: getTsetLocksValue(),
       penaltySec: Number($('tset-penalty').value),
       eventsEnabled: $('tset-events').checked,
       items: { ...state.draftItems },
@@ -799,7 +860,13 @@
     $('tset-team-count').value = String(cfg.teamCount);
     $('tset-solo-qcount').value = String(cfg.soloQCount);
     $('tset-time').value = String(cfg.totalTime);
-    $('tset-locks').value = String(cfg.locksPerWire);
+    const lockSel = $('tset-locks');
+    const lockInp = $('tset-locks-custom');
+    const isPreset = Array.from(lockSel.options).some((o) => o.value === String(cfg.locksPerWire));
+    lockSel.value = isPreset ? String(cfg.locksPerWire) : 'custom';
+    lockInp.value = String(cfg.locksPerWire);
+    lockInp.classList.toggle('hidden', isPreset);
+    updateTotalQPreview();
     $('tset-penalty').value = String(cfg.penaltySec);
     $('tset-events').checked = cfg.eventsEnabled;
     state.draftItems = { ...cfg.items };
@@ -1410,7 +1477,7 @@
           <span class="wire-name-group"><span class="wire-dot"></span><span>${escapeHtml(team.name)}</span>${isCurrent && !team.cut ? '<span class="turn-pill-mini">作答中</span>' : ''}</span>
           <span class="wire-actions-mini"><span class="wire-status-badge">${team.cut ? '專家 ✓' : `${team.solved}/${state.locksPerWire}`}</span><button type="button" class="wire-admin-btn" data-jump="${idx}" title="切換至該組">▶</button></span>
         </div>
-        <div class="wire-locks">${locksHTML}${team.cut ? '<span class="cut-badge-float">✂️ 拆彈專家</span>' : ''}</div>
+        <div class="wire-locks${state.locksPerWire > 6 ? ' is-dense' : ''}">${locksHTML}${team.cut ? '<span class="cut-badge-float">✂️ 拆彈專家</span>' : ''}</div>
       `;
       card.querySelector('[data-jump]').addEventListener('click', () => {
         if (state.masterPhase || state.lockedInput || team.cut) return;
@@ -1678,16 +1745,61 @@
     state.currentTeamIdx = next;
   }
 
+  // ---------- 💥 火箭隊式炸飛變星星劇場 ----------
+  const BLAST_QUIPS = [
+    '下次一定要先把生物課本看熟啦～～！',
+    '我的斜口鉗還沒拿穩就飛上平流層啦～～！',
+    '連粒線體發電廠都救不了這顆炸彈啦～～！',
+    '我們下次一定會順利剪斷終極主線的～～！'
+  ];
+  let blastTimers = [];
+  let blastCallback = null;
+
+  function stopBlastOff() {
+    blastTimers.forEach(clearTimeout);
+    blastTimers = [];
+    const scene = $('blastoff-scene');
+    if (scene) {
+      scene.classList.remove('is-playing');
+      scene.classList.add('hidden');
+    }
+    const cb = blastCallback;
+    blastCallback = null;
+    if (typeof cb === 'function') cb();
+  }
+
+  function playBlastOffScene(onDone) {
+    const scene = $('blastoff-scene');
+    if (!scene) { if (onDone) onDone(); return; }
+    blastTimers.forEach(clearTimeout);
+    blastTimers = [];
+    blastCallback = onDone || null;
+
+    const orbit = $('blast-team-orbit');
+    if (orbit) {
+      const flyers = state.teams.length > 0
+        ? state.teams.filter((t) => !t.cut).slice(0, 6)
+        : [{ name: '挑戰者', color: '#38bdf8' }];
+      orbit.innerHTML = flyers.map((t) => `<span style="--c:${t.color}">${escapeHtml(t.name)}</span>`).join('');
+    }
+    const sub = $('blast-quote-sub');
+    if (sub) sub.textContent = BLAST_QUIPS[Math.floor(Math.random() * BLAST_QUIPS.length)];
+
+    scene.classList.remove('hidden', 'is-playing');
+    void scene.offsetWidth;
+    scene.classList.add('is-playing');
+
+    SoundFX.blastOffBoom();
+    blastTimers.push(setTimeout(() => SoundFX.blastOffWhoosh(), 650));
+    blastTimers.push(setTimeout(() => SoundFX.starTwinkle(), 3150));
+    blastTimers.push(setTimeout(() => stopBlastOff(), 4350));
+  }
+
   // ---------- 結算與錯題重拆 ----------
-  function finishGame(won, reason = '') {
-    clearAllTimers();
-    state.started = false;
-    state.ended = true;
-    state.endReason = reason || (won ? '拆彈成功' : '提前結束');
-    state.paused = false;
-    state.lastWon = won;
+  function showResultScreen(won, reason = '') {
     $('fx-overlay').className = 'fx-overlay';
     $('screen-result').classList.toggle('victory', won);
+    $('btn-replay-blast')?.classList.toggle('hidden', won);
 
     if (won) {
       SoundFX.win();
@@ -1697,9 +1809,10 @@
         ? `獲得頭銜：${getSoloRank(state.maxStreak)}，所有芯線順利拆除！`
         : '所有隊伍線路解除並切斷終極主線，實驗室恢復安全！';
     } else {
-      SoundFX.boom();
-      $('result-title').textContent = reason === '老師結束本堂' ? '本堂任務已結束並保存戰報' : '時間到，拆彈未完成';
-      $('result-subtitle').textContent = '全組戰報已保留於本機，可匯出 CSV / TXT 或列印 A4 錯題覆盤單！';
+      $('result-title').textContent = reason === '老師結束本堂' ? '本堂任務已結束並保存戰報' : '好討厭的感覺啊～！拆彈未完成！';
+      $('result-subtitle').textContent = reason === '老師結束本堂'
+        ? '全組戰報已保留於本機，可匯出 CSV / TXT 或列印 A4 錯題覆盤單！'
+        : '炸彈引爆大家都飛上天變星星了✨！快看 Top 3 錯題解析再戰一場！';
     }
 
     const report = persistReport(state.endReason, true);
@@ -1713,6 +1826,21 @@
     renderTeamTableInto($('result-team-table'), report);
     renderMistakesInto($('result-mistakes-preview'), state.mistakes, 3);
     showScreen('screen-result');
+  }
+
+  function finishGame(won, reason = '') {
+    clearAllTimers();
+    state.started = false;
+    state.ended = true;
+    state.endReason = reason || (won ? '拆彈成功' : '提前結束');
+    state.paused = false;
+    state.lastWon = won;
+    if (!won && reason === '時間歸零') {
+      playBlastOffScene(() => showResultScreen(false, reason));
+    } else {
+      if (!won) SoundFX.boom();
+      showResultScreen(won, reason);
+    }
   }
 
   function startRetryMistakes() {
@@ -1864,9 +1992,42 @@
       $('tset-team-count-wrap').classList.toggle('hidden', isSolo);
       $('tset-solo-qcount-wrap').classList.toggle('hidden', !isSolo);
       renderTsetRoster();
+      updateTotalQPreview();
       scheduleDispatchRefresh();
     }));
-    ['tset-solo-qcount', 'tset-time', 'tset-locks', 'tset-penalty', 'tset-events', 'tset-unit-select'].forEach((id) => $(id).addEventListener('change', scheduleDispatchRefresh));
+    $('tset-locks').addEventListener('change', () => {
+      const isCustom = $('tset-locks').value === 'custom';
+      $('tset-locks-custom').classList.toggle('hidden', !isCustom);
+      if (isCustom) $('tset-locks-custom').focus();
+      updateTotalQPreview();
+      scheduleDispatchRefresh();
+    });
+    $('tset-locks-custom').addEventListener('input', () => {
+      updateTotalQPreview();
+      scheduleDispatchRefresh();
+    });
+    ['tset-solo-qcount', 'tset-time', 'tset-penalty', 'tset-events', 'tset-unit-select'].forEach((id) => $(id).addEventListener('change', () => {
+      updateTotalQPreview();
+      scheduleDispatchRefresh();
+    }));
+
+    // 簡報首頁快速設定連動
+    $('quick-team-count')?.addEventListener('change', (e) => {
+      state.config.teamCount = Number(e.target.value) || 4;
+      syncBriefBadges();
+    });
+    $('quick-locks')?.addEventListener('change', (e) => {
+      state.config.locksPerWire = Math.min(25, Math.max(1, Number(e.target.value) || 4));
+      syncBriefBadges();
+    });
+    $('quick-time')?.addEventListener('change', (e) => {
+      state.config.totalTime = Number(e.target.value);
+      syncBriefBadges();
+    });
+
+    // 炸飛變星星動畫：略過與重播
+    $('btn-skip-blast')?.addEventListener('click', stopBlastOff);
+    $('btn-replay-blast')?.addEventListener('click', () => playBlastOffScene(null));
     document.querySelectorAll('[data-tset-item]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const key = btn.dataset.tsetItem;

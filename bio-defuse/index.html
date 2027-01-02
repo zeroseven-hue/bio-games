@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>全員拆彈大作戰：生化實驗室危機 | Bio Defuse</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>💣</text></svg>" />
-  <link rel="stylesheet" href="style.css?v=defuse4" />
+  <link rel="stylesheet" href="style.css?v=defuse5" />
   <script>
     window.BGS_THEME = 'scifi';
     window.BGS_GAME_ICON = '💣';
@@ -27,6 +27,49 @@
 
   <!-- 非阻塞頂部提示 Toast -->
   <div id="toast-banner" class="toast-banner" aria-live="polite"></div>
+
+  <!-- 💥 火箭隊式爆笑炸飛變星星劇場（時間歸零引爆／結算頁可重播） -->
+  <div id="blastoff-scene" class="blastoff-scene hidden" aria-live="assertive" aria-label="炸彈引爆飛天動畫">
+    <div class="blast-stars-bg" aria-hidden="true"></div>
+    <div class="blast-speedlines" aria-hidden="true"></div>
+    <button type="button" id="btn-skip-blast" class="btn-skip-blast">略過動畫 ⏭</button>
+
+    <!-- 第 1 幕：漫畫風過載大爆炸 -->
+    <div class="blast-boom-layer" aria-hidden="true">
+      <svg class="blast-cloud-svg" viewBox="0 0 400 400">
+        <polygon points="200,15 245,95 335,60 300,145 385,180 315,235 355,320 265,300 225,385 180,305 90,345 120,255 30,220 100,165 65,80 155,105" fill="#f97316" stroke="#7c2d12" stroke-width="8" />
+        <polygon points="200,55 232,118 302,92 276,158 342,185 288,225 316,288 248,272 216,335 184,274 116,302 140,236 72,210 124,168 98,108 164,126" fill="#fde047" />
+        <circle cx="200" cy="200" r="64" fill="#ffffff" />
+      </svg>
+      <div class="blast-boom-text">BOOM!!</div>
+      <div class="blast-debris" aria-hidden="true">
+        <span>⚙️</span><span>🔩</span><span>💥</span><span>⚡</span><span>🔧</span><span>💨</span>
+      </div>
+    </div>
+
+    <!-- 第 2 幕：機器人＋小隊旋轉拋物線飛向右上天際 -->
+    <div class="blast-flyer-wrap" aria-hidden="true">
+      <div class="blast-flyer">
+        <img src="art/shock.webp" alt="" class="blast-bot-img" />
+        <div class="blast-team-orbit" id="blast-team-orbit"></div>
+      </div>
+    </div>
+
+    <!-- 經典鋸齒漫畫台詞氣泡 -->
+    <div class="blast-quote-box" id="blast-quote-box">
+      <div class="blast-quote-main">好討厭的感覺啊～～～！！</div>
+      <div class="blast-quote-sub" id="blast-quote-sub">下次一定要先把生物課本看熟啦～～！</div>
+    </div>
+
+    <!-- 第 3 幕：天邊化為一顆閃亮十字芒星「叮～✨」 -->
+    <div class="blast-star-pop" aria-hidden="true">
+      <svg viewBox="0 0 120 120" class="blast-star-svg">
+        <path d="M60 4 L71 49 L116 60 L71 71 L60 116 L49 71 L4 60 L49 49 Z" fill="#fef08a" stroke="#f59e0b" stroke-width="3" />
+        <circle cx="60" cy="60" r="10" fill="#ffffff" />
+      </svg>
+      <span class="blast-ding-label">✨ 叮～！</span>
+    </div>
+  </div>
 
   <!-- 課堂派卷守門員（裸網址無 preview=teacher 且無 unit 時阻擋） -->
   <div id="dispatch-gate" class="gate-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="gate-title">
@@ -149,13 +192,24 @@
             </select>
           </label>
           <label class="tset-field">
-            <span>每條線路鎖扣數</span>
-            <select id="tset-locks" class="styled-select">
-              <option value="2">2 道鎖（快速熱身）</option>
-              <option value="3">3 道鎖</option>
-              <option value="4" selected>4 道鎖（標準）</option>
-              <option value="5">5 道鎖（挑戰）</option>
-            </select>
+            <span>每組答題題數（解鎖幾題剪斷線路）</span>
+            <div class="tset-locks-combo">
+              <select id="tset-locks" class="styled-select">
+                <option value="1">1 題（閃電體驗）</option>
+                <option value="2">2 題（快速熱身）</option>
+                <option value="3">3 題</option>
+                <option value="4" selected>4 題（標準預設）</option>
+                <option value="5">5 題</option>
+                <option value="6">6 題</option>
+                <option value="8">8 題</option>
+                <option value="10">10 題（完整對決）</option>
+                <option value="12">12 題</option>
+                <option value="15">15 題（長題挑戰）</option>
+                <option value="custom">自訂…</option>
+              </select>
+              <input id="tset-locks-custom" class="styled-select tset-num-input hidden" type="number" min="1" max="25" value="4" aria-label="自訂每組答題題數" />
+            </div>
+            <small id="tset-total-q-preview" class="tset-calc-hint">全班合計：4 組 × 4 題 ＋ 1 題終極主線 ＝ 共 17 題</small>
           </label>
           <label class="tset-field">
             <span>答錯扣時懲罰</span>
@@ -354,6 +408,46 @@
           <span class="brief-pill" id="brief-unit-label">📚 精選快問快答（25 題）</span>
           <span class="brief-pill" id="brief-time-label">⏱️ 05:00</span>
           <span class="brief-pill" id="brief-mode-hint">👥 預設 4 組 × 4 道鎖</span>
+        </div>
+
+        <!-- 簡報首頁快速調整：免進後台即可直接改組數、每組題數與倒數時間 -->
+        <div class="brief-quick-bar" id="brief-quick-bar">
+          <label class="bq-item">
+            <span>組數</span>
+            <select id="quick-team-count">
+              <option value="2">2 組</option>
+              <option value="3">3 組</option>
+              <option value="4" selected>4 組</option>
+              <option value="5">5 組</option>
+              <option value="6">6 組</option>
+            </select>
+          </label>
+          <label class="bq-item">
+            <span>每組答題</span>
+            <select id="quick-locks">
+              <option value="1">1 題</option>
+              <option value="2">2 題</option>
+              <option value="3">3 題</option>
+              <option value="4" selected>4 題</option>
+              <option value="5">5 題</option>
+              <option value="6">6 題</option>
+              <option value="8">8 題</option>
+              <option value="10">10 題</option>
+              <option value="12">12 題</option>
+              <option value="15">15 題</option>
+            </select>
+          </label>
+          <label class="bq-item">
+            <span>時間</span>
+            <select id="quick-time">
+              <option value="180">3 分鐘</option>
+              <option value="240">4 分鐘</option>
+              <option value="300" selected>5 分鐘</option>
+              <option value="360">6 分鐘</option>
+              <option value="480">8 分鐘</option>
+              <option value="0">♾️ 不限時</option>
+            </select>
+          </label>
         </div>
 
         <div class="launch">
@@ -622,6 +716,7 @@
       <div class="result-mistakes-preview" id="result-mistakes-preview"></div>
 
       <div class="result-actions">
+        <button type="button" id="btn-replay-blast" class="btn-danger-solid btn-lg">🎬 重播炸飛變星星動畫</button>
         <button type="button" id="btn-result-report" class="btn-blue-solid btn-lg">📜 全組戰報與匯出 (CSV/TXT)</button>
         <button type="button" id="btn-result-a4" class="btn-accent btn-lg">📄 列印 A4 錯題單</button>
         <button type="button" id="btn-result-submit" class="btn-primary btn-lg">🚀 成績登錄 / 交回平板</button>
@@ -633,7 +728,7 @@
 
   <script src="../score-submit-modal.js?v=20261231_defuse2"></script>
   <script src="../qrcode.min.js?v=1.0"></script>
-  <script src="game.js?v=defuse4"></script>
-  <script src="renderer.js?v=defuse4"></script>
+  <script src="game.js?v=defuse5"></script>
+  <script src="renderer.js?v=defuse5"></script>
 </body>
 </html>
