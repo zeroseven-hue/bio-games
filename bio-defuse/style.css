@@ -2018,3 +2018,525 @@ html.defuse-fill-screen .screen {
     grid-template-columns: 1fr;
   }
 }
+
+/* =========================================================
+   V4 街機生化反應爐、通電高壓電纜、3D機器人指揮艙升級
+   ========================================================= */
+
+/* 橫向雙欄黃金比例強化（所有筆電 / iPad 橫向 / 投影機穩穩並排） */
+@media (min-width: 781px) {
+  .team-layout,
+  .solo-layout {
+    grid-template-columns: clamp(340px, 34vw, 430px) minmax(0, 1fr) !important;
+    align-items: stretch;
+  }
+  .quiz-stage { order: 2 !important; }
+  .bomb-stage { order: 1 !important; }
+  .wires-container { display: flex !important; flex-direction: column; }
+}
+@media (max-width: 780px) {
+  .team-layout,
+  .solo-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* 1. 實體立體生化炸彈反應爐艙 */
+.bomb-rig {
+  position: relative;
+  background:
+    radial-gradient(circle at 50% 0%, rgba(45, 212, 191, 0.16), transparent 62%),
+    linear-gradient(165deg, #214e52 0%, #102d31 55%, #091d22 100%);
+  border: 2.5px solid color-mix(in srgb, var(--signal, #2dd4bf) 65%, #3d6d70);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.18),
+    inset 0 -4px 12px rgba(0, 0, 0, 0.45),
+    0 14px 30px rgba(3, 25, 28, 0.4);
+  overflow: hidden;
+}
+.bomb-rig.is-frozen {
+  border-color: #7dd3fc !important;
+  box-shadow:
+    inset 0 0 28px rgba(125, 211, 252, 0.45),
+    0 0 24px rgba(56, 189, 248, 0.45);
+}
+.rig-bolts span {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 30%, #e2e8f0, #64748b 65%, #1e293b);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.5);
+  z-index: 2;
+}
+.rig-bolts span:nth-child(1) { top: 8px; left: 8px; }
+.rig-bolts span:nth-child(2) { top: 8px; right: 8px; }
+.rig-bolts span:nth-child(3) { bottom: 8px; left: 8px; }
+.rig-bolts span:nth-child(4) { bottom: 8px; right: 8px; }
+
+.rig-beacons {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 14px 6px;
+}
+.rig-serial {
+  font-family: Consolas, monospace;
+  font-size: 0.72rem;
+  font-weight: 900;
+  letter-spacing: 0.2em;
+  color: #99f6e4;
+  opacity: 0.9;
+}
+.beacon {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  display: inline-block;
+  animation: beaconBlink var(--beat, 2.2s) ease-in-out infinite;
+}
+.beacon-red { background: #ef4444; box-shadow: 0 0 10px #ef4444; }
+.beacon-cyan { background: #22d3ee; box-shadow: 0 0 10px #22d3ee; animation-delay: 0.45s; }
+.beacon-amber { background: #fbbf24; box-shadow: 0 0 10px #fbbf24; animation-delay: 0.45s; }
+
+@keyframes beaconBlink {
+  0%, 100% { opacity: 0.45; transform: scale(0.9); }
+  50% { opacity: 1; transform: scale(1.18); }
+}
+
+.reactor-core-row {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) 22px;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.bio-vial {
+  position: relative;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(2, 16, 20, 0.9), rgba(20, 58, 62, 0.6), rgba(2, 16, 20, 0.9));
+  border: 2px solid #4d8084;
+  overflow: hidden;
+  box-shadow: inset 0 0 8px rgba(0, 0, 0, 0.7);
+}
+.bio-vial::after {
+  content: "";
+  position: absolute;
+  inset: 2px 3px 2px auto;
+  width: 4px;
+  border-radius: 999px;
+  background: linear-gradient(rgba(255,255,255,0.5), rgba(255,255,255,0.08));
+}
+.bio-liquid {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--remaining, 100%);
+  background: linear-gradient(180deg, #99f6e4 0%, var(--signal, #2dd4bf) 24%, color-mix(in srgb, var(--signal, #0d9488) 65%, #042f2e) 100%);
+  box-shadow: 0 0 14px var(--signal, #2dd4bf);
+  transition: height 0.6s ease, background 0.3s ease;
+}
+.vial-bubbles {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 45% 82%, rgba(255,255,255,0.7) 0 2px, transparent 2.5px),
+    radial-gradient(circle at 65% 58%, rgba(255,255,255,0.6) 0 1.6px, transparent 2.2px),
+    radial-gradient(circle at 38% 34%, rgba(255,255,255,0.55) 0 1.8px, transparent 2.4px);
+  animation: bubbleRise 3.2s linear infinite;
+}
+@keyframes bubbleRise {
+  from { transform: translateY(18px); opacity: 0.4; }
+  50% { opacity: 0.9; }
+  to { transform: translateY(-28px); opacity: 0.2; }
+}
+
+.ecg-wave {
+  width: 100%;
+  height: 22px;
+  display: block;
+  margin: 2px auto 0;
+  overflow: visible;
+}
+.ecg-wave path {
+  fill: none;
+  stroke: var(--signal, #2dd4bf);
+  stroke-width: 2.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 260;
+  stroke-dashoffset: 260;
+  filter: drop-shadow(0 0 4px var(--signal, #2dd4bf));
+  animation: ecgTrace var(--beat, 2.4s) linear infinite;
+}
+@keyframes ecgTrace {
+  0% { stroke-dashoffset: 260; opacity: 0.35; }
+  55% { opacity: 1; }
+  100% { stroke-dashoffset: -260; opacity: 0.45; }
+}
+
+/* 2. 全班超頻連擊：街機三格雷電能量膠囊 */
+.arcade-combo {
+  background: linear-gradient(135deg, #f8fafc, #ecfeff);
+  border: 2px solid #99f6e4;
+}
+.energy-capsules {
+  gap: 8px;
+}
+.energy-capsules span {
+  height: 24px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  border: 1.5px solid #cbd5e1;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  transition: all 0.22s cubic-bezier(0.22, 1.3, 0.36, 1);
+}
+.energy-capsules span::after {
+  content: attr(data-step);
+  font-size: 0.72rem;
+  font-weight: 900;
+  color: #64748b;
+  letter-spacing: 0.04em;
+}
+.energy-capsules span.lit:nth-child(1) {
+  background: linear-gradient(90deg, #38bdf8, #0284c7);
+  border-color: #7dd3fc;
+  box-shadow: 0 0 12px rgba(14, 165, 233, 0.5);
+  transform: scale(1.03);
+}
+.energy-capsules span.lit:nth-child(2) {
+  background: linear-gradient(90deg, #fb923c, #ea580c);
+  border-color: #fdba74;
+  box-shadow: 0 0 14px rgba(249, 115, 22, 0.6);
+  animation: capsulePulse 0.9s ease-in-out infinite alternate;
+}
+.energy-capsules span.lit:nth-child(3) {
+  background: linear-gradient(90deg, #fde047, #f59e0b);
+  border-color: #fef08a;
+  box-shadow: 0 0 18px rgba(245, 158, 11, 0.8);
+}
+.energy-capsules span.lit::after { color: #ffffff; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35); }
+@keyframes capsulePulse {
+  from { transform: scale(1); }
+  to { transform: scale(1.06); }
+}
+
+/* 3. 會通電流動的 3D 膠管高壓電纜 ＋ 金屬鎖頭 ＋ 物理斷線 */
+.wire-card {
+  position: relative;
+  padding: 9px 12px 11px;
+  border-radius: 15px;
+  background: linear-gradient(110deg, color-mix(in srgb, var(--lead) 22%, #0e262b), #0b2025 70%);
+  border: 1.5px solid color-mix(in srgb, var(--lead) 50%, #2f5558);
+  border-left: 7px solid var(--lead);
+  overflow: hidden;
+}
+.wire-card.active-turn:not(.cut) {
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--lead) 65%, transparent),
+    0 0 18px color-mix(in srgb, var(--lead) 38%, transparent);
+}
+.wire-locks {
+  position: relative;
+  height: 36px;
+  gap: 10px;
+  padding: 0 6px;
+  background: none !important;
+  align-items: center;
+}
+.wire-locks::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  height: 12px;
+  border-radius: 999px;
+  background:
+    linear-gradient(180deg, rgba(255,255,255,0.65) 0%, var(--lead) 30%, color-mix(in srgb, var(--lead) 72%, #000) 78%, rgba(0,0,0,0.65) 100%);
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.45), 0 0 10px color-mix(in srgb, var(--lead) 45%, transparent);
+}
+.wire-locks::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  height: 4px;
+  background: repeating-linear-gradient(90deg, transparent 0 22px, rgba(255,255,255,0.92) 22px 34px, transparent 34px 60px);
+  background-size: 60px 100%;
+  animation: cableFlow 1.2s linear infinite;
+  pointer-events: none;
+  border-radius: 999px;
+}
+@keyframes cableFlow {
+  from { background-position: 0 0; }
+  to { background-position: 60px 0; }
+}
+
+.lock-node {
+  position: relative;
+  z-index: 2;
+  height: 30px;
+  border-radius: 9px;
+  background: linear-gradient(180deg, #334155, #0f172a);
+  border: 2px solid #94a3b8;
+  color: #f8fafc;
+  box-shadow: 0 3px 0 #020617, inset 0 1px 0 rgba(255,255,255,0.28);
+  font-size: 0.84rem;
+  gap: 3px;
+}
+.lock-node:not(.unlocked)::before {
+  content: "🔒";
+  font-size: 0.78rem;
+}
+.lock-node.unlocked {
+  background: linear-gradient(180deg, #6ee7b7, #10b981) !important;
+  border-color: #d1fae5 !important;
+  color: #052e16 !important;
+  box-shadow: 0 0 12px rgba(52, 211, 153, 0.75);
+}
+.lock-node.spark {
+  animation: lockPop 0.55s cubic-bezier(0.22, 1.5, 0.36, 1);
+}
+@keyframes lockPop {
+  0% { transform: scale(0.8); filter: brightness(1.9); }
+  50% { transform: scale(1.18) translateY(-4px); }
+  100% { transform: scale(1); }
+}
+
+/* 剪斷電纜：物理斷裂向左右彈開露出銅芯火花 */
+.wire-card.cut .wire-locks {
+  opacity: 1 !important;
+  clip-path: none !important;
+}
+.wire-card.cut .wire-locks::before {
+  background:
+    linear-gradient(180deg, rgba(255,255,255,0.5), var(--lead) 35%, rgba(0,0,0,0.6)),
+    linear-gradient(180deg, rgba(255,255,255,0.5), var(--lead) 35%, rgba(0,0,0,0.6));
+  background-repeat: no-repeat;
+  background-size: 40% 100%, 40% 100%;
+  background-position: left center, right center;
+  box-shadow: none;
+  opacity: 0.78;
+}
+.wire-card.cut .wire-locks::after {
+  animation: none;
+  opacity: 0;
+}
+.wire-card.cut .wire-locks .lock-node {
+  opacity: 0.18;
+  transform: scale(0.82);
+}
+.cut-badge-float {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: fit-content;
+  height: 26px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #fde047, #f59e0b);
+  color: #422006;
+  font-size: 0.78rem;
+  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  box-shadow: 0 0 16px rgba(251, 191, 36, 0.7);
+  z-index: 4;
+}
+
+/* 4. 放大 3D 拆彈機器人「專屬指揮艙舞台」＋ 戰術對話氣泡 */
+.bot-stage-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  min-height: clamp(118px, 16vh, 148px);
+  padding: 10px 18px;
+  background:
+    radial-gradient(circle at 12% 50%, rgba(45, 212, 191, 0.25), transparent 55%),
+    linear-gradient(125deg, #0b3236 0%, #114b4a 65%, #0c3d46 100%);
+  border: 2px solid #2dd4bf;
+  border-radius: 18px;
+  box-shadow: 0 8px 20px rgba(11, 50, 54, 0.2);
+}
+.final-round .bot-stage-header {
+  background:
+    radial-gradient(circle at 12% 50%, rgba(253, 224, 71, 0.35), transparent 55%),
+    linear-gradient(125deg, #78350f 0%, #b45309 65%, #92400e 100%);
+  border-color: #fcd34d;
+}
+.bot-stage-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  order: 2;
+}
+.stage-meta-pill {
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  color: #f0fdfa;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 0.88rem;
+  font-weight: 900;
+}
+.bot-speech {
+  background: #ffffff;
+  color: #0f172a;
+  padding: 10px 16px;
+  border-radius: 14px;
+  font-size: clamp(0.95rem, 1.35vw, 1.12rem);
+  font-weight: 800;
+  line-height: 1.4;
+  position: relative;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+  max-width: 100%;
+}
+.bot-speech::before {
+  content: "";
+  position: absolute;
+  left: -8px;
+  top: 50%;
+  transform: translateY(-50%);
+  border-width: 7px 9px 7px 0;
+  border-style: solid;
+  border-color: transparent #ffffff transparent transparent;
+}
+.q-meta .robot3d {
+  order: 1 !important;
+  width: clamp(114px, 14vh, 142px) !important;
+  height: clamp(114px, 14vh, 142px) !important;
+  margin: -12px 0 -10px -6px !important;
+  filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.38));
+}
+.quiz-card .feedback-box .robot3d {
+  width: clamp(128px, 15vh, 156px) !important;
+  height: clamp(128px, 15vh, 156px) !important;
+}
+.quiz-card .feedback-box .robot3d.cut {
+  width: clamp(142px, 16vh, 172px) !important;
+  height: clamp(142px, 16vh, 172px) !important;
+}
+.q-meta.bot-stage-header::after {
+  width: 112px;
+  height: 104px;
+  order: 1;
+}
+
+/* 5. 立體斜角戰術道具卡 ＋ 快捷鍵角標 ＋ 護盾光罩 ＋ 雷射剪除錯項 */
+.tactic-card {
+  border-radius: 16px;
+  background:
+    linear-gradient(180deg, rgba(255,255,255,0.12), transparent 40%),
+    linear-gradient(180deg, #1b4f57 0%, #0b262c 100%);
+  border: 2px solid #529498;
+  box-shadow: 0 5px 0 #05181c, 0 8px 16px rgba(3, 25, 28, 0.28);
+  padding: 8px 4px 7px;
+  min-height: 92px;
+}
+.tactic-card:hover:not(:disabled) {
+  transform: translateY(-3px);
+  border-color: #5eead4;
+  box-shadow: 0 8px 0 #05181c, 0 12px 22px rgba(45, 212, 191, 0.28);
+}
+.tactic-card:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 #05181c;
+}
+.tactic-card.reward-flash {
+  animation: rewardPop 0.75s cubic-bezier(0.22, 1.5, 0.36, 1);
+  border-color: #fde047 !important;
+  box-shadow: 0 0 24px rgba(251, 191, 36, 0.85) !important;
+}
+@keyframes rewardPop {
+  0%, 100% { transform: scale(1); }
+  45% { transform: scale(1.12) translateY(-6px); }
+}
+.item-hotkey {
+  position: absolute;
+  top: 5px;
+  left: 6px;
+  background: rgba(15, 23, 42, 0.78);
+  color: #99f6e4;
+  border: 1px solid rgba(94, 234, 212, 0.45);
+  border-radius: 6px;
+  font-family: Consolas, monospace;
+  font-size: 0.72rem;
+  font-weight: 900;
+  padding: 1px 5px;
+}
+.item-hint {
+  font-size: 0.72rem;
+  color: #99f6e4;
+  font-weight: 700;
+  opacity: 0.9;
+}
+.tactic-card .item-emoji {
+  width: 50px;
+  height: 44px;
+}
+
+.quiz-card.has-shield {
+  border-color: #0284c7 !important;
+  box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.32), 0 0 26px rgba(14, 165, 233, 0.25) !important;
+}
+
+.option-btn.eliminated {
+  position: relative;
+  opacity: 0.32 !important;
+  background: #f1f5f9 !important;
+}
+.option-btn.eliminated::after {
+  content: "";
+  position: absolute;
+  left: 6%;
+  right: 6%;
+  top: 50%;
+  height: 3.5px;
+  background: #ef4444;
+  border-radius: 999px;
+  transform: rotate(-4deg);
+  box-shadow: 0 0 8px rgba(239, 68, 68, 0.75);
+}
+
+@media (max-width: 600px) {
+  .bot-stage-header { min-height: 92px; padding: 8px 12px; gap: 10px; }
+  .q-meta .robot3d { width: 82px !important; height: 82px !important; }
+  .bot-speech { font-size: 0.88rem; padding: 7px 10px; }
+  .reactor-core-row { grid-template-columns: 16px minmax(0, 1fr) 16px; }
+}
+
+/* 1280x800 與 iPad 橫向一屏零捲動緊湊化微調 */
+@media (min-width: 781px) and (max-height: 860px) {
+  .screen { padding: 8px 14px 10px; gap: 8px; }
+  .bomb-stage { gap: 6px; }
+  .bomb-rig { padding: 8px 10px; }
+  .rig-beacons { padding: 0 12px 3px; }
+  .timer-bezel { padding: 6px 10px; }
+  .timer-display { font-size: clamp(2.2rem, 4.2vw, 3.1rem); }
+  .ecg-wave { height: 16px; }
+  .master-wire-box { margin-top: 5px; padding: 5px 8px; }
+  .arcade-combo { padding: 6px 10px; }
+  .energy-capsules span { height: 20px; }
+  .wires-container { gap: 5px; }
+  .wire-card { padding: 5px 10px 6px; }
+  .wire-header { margin-bottom: 3px; font-size: 0.86rem; }
+  .wire-locks { height: 30px; }
+  .lock-node { height: 25px; }
+  .tactic-card { min-height: 76px; padding: 5px 4px; }
+  .tactic-card .item-emoji { width: 40px; height: 34px; }
+  .item-hint { display: none; }
+}

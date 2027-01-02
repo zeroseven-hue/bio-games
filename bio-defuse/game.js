@@ -1063,17 +1063,35 @@
     }, duration);
   }
 
+  function setBotSpeech(prefix, text) {
+    const el = $(`${prefix}-bot-speech`);
+    if (el) el.textContent = text;
+  }
+
+  function flashItemCard(btnId) {
+    const el = $(btnId);
+    if (!el) return;
+    el.classList.remove('reward-flash');
+    void el.offsetWidth;
+    el.classList.add('reward-flash');
+    setTimeout(() => el.classList.remove('reward-flash'), 800);
+  }
+
   function grantOverchargeReward(isSolo) {
     const reward = REWARD_POOL[Math.floor(Math.random() * REWARD_POOL.length)];
     if (isSolo) {
       state.soloItems[reward.key] = Math.min(9, state.soloItems[reward.key] + 1);
       updateSoloItemButtons();
+      flashItemCard(`solo-use-${reward.key}`);
+      setBotSpeech('solo', `⚡ 超頻滿格！補給 ${reward.icon} ${reward.name}！`);
       showToast(`⚡ 3 連擊超頻！獲得補給：${reward.icon} ${reward.name}`, 2800);
     } else {
       state.items[reward.key] = Math.min(9, state.items[reward.key] + 1);
       if (!state.timerOff) state.timeLeft += 10;
       updateTeamItemButtons();
       updateTeamTimerUI();
+      flashItemCard(`use-${reward.key}`);
+      setBotSpeech('team', `⚡ 全班 3 連對！補給 ${reward.icon} ${reward.name}${state.timerOff ? '' : ' ＋10秒！'}`);
       addLog(`⚡ 3 連擊超頻補給：獲得 ${reward.name}${state.timerOff ? '' : '，倒數 +10 秒'}`);
       showEventBanner({
         cls: 'is-bonus', icon: reward.icon, title: '⚡ 超頻連擊補給！',
@@ -1188,6 +1206,10 @@
     state.soloCurrentQ = q;
     state.soloLocked = false;
     $('solo-q-meta-text').textContent = `${state.isBonusRound ? '🔥 菁英加碼' : '雷管芯線'} 第 ${state.soloIndex + 1} / ${state.soloTargetQ} 題 · ${q.difficulty}`;
+    $('solo-quiz-card')?.classList.toggle('has-shield', state.soloShield);
+    setBotSpeech('solo', state.comboCharge === 2
+      ? '🔥 再答對 1 題就觸發超頻補給裝備！'
+      : `🔧 第 ${state.soloIndex + 1} 條芯線，看準生物關鍵字再下鉗！`);
     $('solo-q-text').textContent = q.question;
     $('solo-feedback').className = 'feedback-box hidden';
     $('btn-solo-next').classList.add('hidden');
@@ -1349,6 +1371,8 @@
     const status = $('timer-status');
     const fx = $('fx-overlay');
     const screen = $('screen-team');
+    const bombDev = $('bomb-device');
+    if (bombDev) bombDev.classList.toggle('is-frozen', Date.now() < state.frozenUntil);
     if (state.timerOff) {
       el.textContent = '∞'; el.className = 'timer-display'; status.textContent = '🧩 特教友善：不限時安心合作';
       screen.style.setProperty('--remaining', '100%'); screen.dataset.tempo = 'normal'; fx.className = 'fx-overlay';
@@ -1386,7 +1410,7 @@
           <span class="wire-name-group"><span class="wire-dot"></span><span>${escapeHtml(team.name)}</span>${isCurrent && !team.cut ? '<span class="turn-pill-mini">作答中</span>' : ''}</span>
           <span class="wire-actions-mini"><span class="wire-status-badge">${team.cut ? '專家 ✓' : `${team.solved}/${state.locksPerWire}`}</span><button type="button" class="wire-admin-btn" data-jump="${idx}" title="切換至該組">▶</button></span>
         </div>
-        <div class="wire-locks">${locksHTML}</div>
+        <div class="wire-locks">${locksHTML}${team.cut ? '<span class="cut-badge-float">✂️ 拆彈專家</span>' : ''}</div>
       `;
       card.querySelector('[data-jump]').addEventListener('click', () => {
         if (state.masterPhase || state.lockedInput || team.cut) return;
@@ -1452,6 +1476,7 @@
       indicator.textContent = '🚨 終極主線決戰！全班一起作答！';
       indicator.style.borderColor = '#fbbf24';
       $('team-q-meta-text').textContent = `終極壓軸題（${q.difficulty}）· 答對立即拆除主線`;
+      setBotSpeech('team', '🚨 終極主線解鎖！全班一起討論，剪斷最後一道鎖！');
     } else {
       let seat = team.seatTurn;
       if (ev?.type === 'swap' && state.locksPerWire > 1) {
@@ -1462,7 +1487,16 @@
       indicator.textContent = `輪到 ${team.emoji} ${team.name} — 請第 ${seat} 棒作答！`;
       indicator.style.borderColor = team.color;
       $('team-q-meta-text').textContent = `${team.name} 第 ${team.solved + 1} / ${state.locksPerWire} 道電子鎖 · ${q.difficulty}`;
+      const speech = ev?.type === 'overheat'
+        ? `⚡ 線路過熱！${team.name} 12 秒內拆解成功就多送 +8 秒！`
+        : ev?.type === 'swap'
+          ? `🔄 王牌換手！${team.name} 第 ${seat} 棒上場，答對雙倍充能！`
+          : state.comboCharge === 2
+            ? `🔥 全班已 2 連對！${team.name} 再對 1 題就領超頻裝備！`
+            : `${team.emoji} ${team.name} 第 ${seat} 棒，看準關鍵字再剪線！`;
+      setBotSpeech('team', speech);
     }
+    $('team-quiz-card')?.classList.toggle('has-shield', state.shieldActive);
 
     $('team-q-text').textContent = q.question;
     $('team-feedback').className = 'feedback-box hidden';
@@ -1527,6 +1561,7 @@
       clickedBtn.classList.add('correct');
       state.shieldActive = false;
       $('shield-active-tag').classList.add('hidden');
+      $('team-quiz-card')?.classList.remove('has-shield');
 
       if (state.activeEvent?.type === 'overheat' && !state.timerOff) {
         state.timeLeft += 8;
@@ -1599,6 +1634,7 @@
     if (state.shieldActive) {
       state.shieldActive = false;
       $('shield-active-tag').classList.add('hidden');
+      $('team-quiz-card')?.classList.remove('has-shield');
       fb.className = 'feedback-box err';
       fb.textContent = `🛡️ 絕緣護盾抵擋懲罰（不扣時、不斷連擊）！${msg}`;
     } else {
@@ -1919,11 +1955,15 @@
     $('use-freeze').addEventListener('click', () => {
       if (state.items.freeze <= 0 || state.lockedInput || state.timerOff) return;
       state.items.freeze--; state.frozenUntil = Date.now() + 15000; SoundFX.freeze(); updateTeamItemButtons();
+      $('bomb-device')?.classList.add('is-frozen');
+      setBotSpeech('team', '❄️ 液態氮注入！倒數冷凍 15 秒，大家冷靜思考！');
       addLog('❄️ 使用冷凍液：倒數暫停 15 秒'); showToast('❄️ 液態氮冷凍啟動！倒數暫停 15 秒！');
     });
     $('use-shield').addEventListener('click', () => {
       if (state.items.shield <= 0 || state.lockedInput || state.shieldActive) return;
       state.items.shield--; state.shieldActive = true; $('shield-active-tag').classList.remove('hidden'); SoundFX.correct(1); updateTeamItemButtons();
+      $('team-quiz-card')?.classList.add('has-shield');
+      setBotSpeech('team', '🛡️ 絕緣護盾展開！這題安心討論不怕扣時！');
       addLog('🛡️ 使用絕緣護盾'); showToast('🛡️ 絕緣護盾已啟用！本題答錯不扣時！');
     });
     $('use-fifty').addEventListener('click', () => {
@@ -1931,6 +1971,7 @@
       const wrongBtns = Array.from(document.querySelectorAll('#team-options .option-btn')).filter((b) => Number(b.dataset.idx) !== state.currentQ.answer && !b.classList.contains('eliminated'));
       if (wrongBtns.length < 2) return;
       state.items.fifty--; shuffle(wrongBtns).slice(0, 2).forEach((b) => b.classList.add('eliminated')); SoundFX.wireCut(); updateTeamItemButtons();
+      setBotSpeech('team', '✂️ 咔嚓！已幫你們剪除 2 個干擾選項，二選一衝啊！');
       addLog('✂️ 使用刪去卡：消去 2 個錯誤選項');
     });
 
@@ -1938,16 +1979,20 @@
     $('solo-use-freeze').addEventListener('click', () => {
       if (state.soloItems.freeze <= 0 || state.soloLocked || state.soloTimerOff) return;
       state.soloItems.freeze--; state.soloFrozenUntil = Date.now() + 15000; SoundFX.freeze(); updateSoloItemButtons();
+      setBotSpeech('solo', '❄️ 倒數冷凍 15 秒，仔細讀題！');
     });
     $('solo-use-shield').addEventListener('click', () => {
       if (state.soloItems.shield <= 0 || state.soloLocked || state.soloShield) return;
       state.soloItems.shield--; state.soloShield = true; $('solo-shield-tag').classList.remove('hidden'); SoundFX.correct(1); updateSoloItemButtons();
+      $('solo-quiz-card')?.classList.add('has-shield');
+      setBotSpeech('solo', '🛡️ 護盾展開！本題不斷連擊！');
     });
     $('solo-use-fifty').addEventListener('click', () => {
       if (state.soloItems.fifty <= 0 || state.soloLocked || !state.soloCurrentQ) return;
       const wrongBtns = Array.from(document.querySelectorAll('#solo-options .option-btn')).filter((b) => Number(b.dataset.idx) !== state.soloCurrentQ.answer && !b.classList.contains('eliminated'));
       if (wrongBtns.length < 2) return;
       state.soloItems.fifty--; shuffle(wrongBtns).slice(0, 2).forEach((b) => b.classList.add('eliminated')); SoundFX.wireCut(); updateSoloItemButtons();
+      setBotSpeech('solo', '✂️ 已剪除 2 個錯項，鎖定正解！');
     });
 
     $('btn-result-submit').addEventListener('click', () => {
@@ -1975,9 +2020,12 @@
       if (e.code === 'Space' && state.started && !toolsOpen()) { e.preventDefault(); togglePause(); return; }
       if (state.paused || toolsOpen()) return;
       const key = e.key.toUpperCase();
+      const activeId = document.querySelector('.screen.active')?.id;
+      if (key === 'Z') { $(activeId === 'screen-solo' ? 'solo-use-freeze' : 'use-freeze')?.click(); return; }
+      if (key === 'X') { $(activeId === 'screen-solo' ? 'solo-use-shield' : 'use-shield')?.click(); return; }
+      if (key === 'C') { $(activeId === 'screen-solo' ? 'solo-use-fifty' : 'use-fifty')?.click(); return; }
       if (/^[A-D1-4]$/.test(key)) {
         const idx = 'ABCD'.includes(key) ? 'ABCD'.indexOf(key) : Number(key) - 1;
-        const activeId = document.querySelector('.screen.active')?.id;
         if (activeId === 'screen-team') document.querySelectorAll('#team-options .option-btn')[idx]?.click();
         else if (activeId === 'screen-solo') document.querySelectorAll('#solo-options .option-btn')[idx]?.click();
       }

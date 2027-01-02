@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>全員拆彈大作戰：生化實驗室危機 | Bio Defuse</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>💣</text></svg>" />
-  <link rel="stylesheet" href="style.css?v=defuse3" />
+  <link rel="stylesheet" href="style.css?v=defuse4" />
   <script>
     window.BGS_THEME = 'scifi';
     window.BGS_GAME_ICON = '💣';
@@ -407,40 +407,53 @@
 
     <div class="solo-layout">
       <aside class="bomb-stage solo-stage">
-        <div class="bomb-device">
-          <div class="timer-bezel">
-            <div class="timer-label">MISSION CORE</div>
-            <div id="solo-core-timer" class="timer-display">04:10</div>
-            <div class="meter" id="solo-meter"></div>
-            <div id="solo-core-status" class="timer-status">剪斷所有芯線即可通關</div>
+        <div class="bomb-device bomb-rig">
+          <div class="rig-bolts" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+          <div class="rig-beacons" aria-hidden="true"><i class="beacon beacon-cyan"></i><span class="rig-serial">BIO-SOLO CORE</span><i class="beacon beacon-amber"></i></div>
+          <div class="reactor-core-row">
+            <div class="bio-vial" aria-hidden="true"><div class="bio-liquid"></div><span class="vial-bubbles"></span></div>
+            <div class="timer-bezel">
+              <div class="timer-label">MISSION CORE</div>
+              <div id="solo-core-timer" class="timer-display">04:10</div>
+              <svg class="ecg-wave" viewBox="0 0 180 26" preserveAspectRatio="none" aria-hidden="true"><path d="M0 13 H42 L52 4 L62 22 L72 13 H105 L114 7 L122 19 L130 13 H180" /></svg>
+              <div class="meter" id="solo-meter"></div>
+              <div id="solo-core-status" class="timer-status">剪斷所有芯線即可通關</div>
+            </div>
+            <div class="bio-vial" aria-hidden="true"><div class="bio-liquid"></div><span class="vial-bubbles"></span></div>
           </div>
           <div class="solo-wires-track" id="solo-wires-track"></div>
         </div>
 
-        <div class="combo-panel">
+        <div class="combo-panel arcade-combo">
           <div class="combo-head">
             <span>⚡ 連擊超頻槽（滿 3 連對補給裝備）</span>
             <strong id="solo-combo-count">0 / 3</strong>
           </div>
-          <div class="combo-dots" id="solo-combo-dots">
-            <span></span><span></span><span></span>
+          <div class="combo-dots energy-capsules" id="solo-combo-dots">
+            <span data-step="⚡1"></span><span data-step="⚡2"></span><span data-step="🎁MAX"></span>
           </div>
         </div>
 
         <div class="items-bar">
-          <button type="button" id="solo-use-freeze" class="item-btn">
+          <button type="button" id="solo-use-freeze" class="item-btn tactic-card">
+            <span class="item-hotkey">Z</span>
             <span class="item-emoji item-ice"></span>
             <span class="item-name">冷凍液</span>
+            <span class="item-hint">暫停 15s</span>
             <span id="solo-count-freeze" class="item-count">1</span>
           </button>
-          <button type="button" id="solo-use-shield" class="item-btn">
+          <button type="button" id="solo-use-shield" class="item-btn tactic-card">
+            <span class="item-hotkey">X</span>
             <span class="item-emoji item-guard"></span>
             <span class="item-name">絕緣護盾</span>
+            <span class="item-hint">不斷連擊</span>
             <span id="solo-count-shield" class="item-count">1</span>
           </button>
-          <button type="button" id="solo-use-fifty" class="item-btn">
+          <button type="button" id="solo-use-fifty" class="item-btn tactic-card">
+            <span class="item-hotkey">C</span>
             <span class="item-emoji item-snip"></span>
             <span class="item-name">刪去卡</span>
+            <span class="item-hint">剪 2 錯項</span>
             <span id="solo-count-fifty" class="item-count">1</span>
           </button>
         </div>
@@ -450,9 +463,12 @@
         <div id="solo-shield-tag" class="shield-active-tag hidden">
           🛡️ 絕緣護盾啟動中：本題答錯不扣分、不斷連擊！
         </div>
-        <div class="quiz-card">
-          <div id="solo-q-meta" class="q-meta">
-            <span id="solo-q-meta-text">第 1 題</span>
+        <div class="quiz-card" id="solo-quiz-card">
+          <div id="solo-q-meta" class="q-meta bot-stage-header">
+            <div class="bot-stage-copy">
+              <span id="solo-q-meta-text" class="stage-meta-pill">第 1 題</span>
+              <p id="solo-bot-speech" class="bot-speech">🔧 準備好囉，看準生物關鍵字再下鉗！</p>
+            </div>
           </div>
           <div id="solo-q-text" class="q-text">題目載入中…</div>
           <div id="solo-options" class="options-grid"></div>
@@ -484,12 +500,19 @@
 
     <div class="team-layout">
       <aside class="bomb-stage">
-        <div class="bomb-device" id="bomb-device">
-          <div class="timer-bezel">
-            <div class="timer-label">REACTOR COUNTDOWN</div>
-            <div id="timer-display" class="timer-display">05:00</div>
-            <div class="meter" id="team-meter"></div>
-            <div id="timer-status" class="timer-status">倒數運作中</div>
+        <div class="bomb-device bomb-rig" id="bomb-device">
+          <div class="rig-bolts" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+          <div class="rig-beacons" aria-hidden="true"><i class="beacon beacon-red"></i><span class="rig-serial">BIO-HAZARD MK-IV</span><i class="beacon beacon-cyan"></i></div>
+          <div class="reactor-core-row">
+            <div class="bio-vial" aria-hidden="true"><div class="bio-liquid"></div><span class="vial-bubbles"></span></div>
+            <div class="timer-bezel">
+              <div class="timer-label">REACTOR COUNTDOWN</div>
+              <div id="timer-display" class="timer-display">05:00</div>
+              <svg class="ecg-wave" viewBox="0 0 180 26" preserveAspectRatio="none" aria-hidden="true"><path d="M0 13 H42 L52 4 L62 22 L72 13 H105 L114 7 L122 19 L130 13 H180" /></svg>
+              <div class="meter" id="team-meter"></div>
+              <div id="timer-status" class="timer-status">倒數運作中</div>
+            </div>
+            <div class="bio-vial" aria-hidden="true"><div class="bio-liquid"></div><span class="vial-bubbles"></span></div>
           </div>
           <div id="master-wire-box" class="master-wire-box locked">
             <span class="master-wire-label">⚡ 終極主線（全組剪斷後解鎖）</span>
@@ -497,13 +520,13 @@
           </div>
         </div>
 
-        <div class="combo-panel">
+        <div class="combo-panel arcade-combo">
           <div class="combo-head">
             <span>⚡ 全班超頻連擊 <em id="team-streak-num">0</em></span>
             <strong id="team-combo-count">0 / 3</strong>
           </div>
-          <div class="combo-dots" id="team-combo-dots">
-            <span></span><span></span><span></span>
+          <div class="combo-dots energy-capsules" id="team-combo-dots">
+            <span data-step="⚡1"></span><span data-step="⚡2"></span><span data-step="🎁MAX"></span>
           </div>
         </div>
 
@@ -515,19 +538,25 @@
         </div>
 
         <div class="items-bar">
-          <button type="button" id="use-freeze" class="item-btn">
+          <button type="button" id="use-freeze" class="item-btn tactic-card">
+            <span class="item-hotkey">Z</span>
             <span class="item-emoji item-ice"></span>
             <span class="item-name">冷凍液</span>
+            <span class="item-hint">暫停 15s</span>
             <span id="team-count-freeze" class="item-count">1</span>
           </button>
-          <button type="button" id="use-shield" class="item-btn">
+          <button type="button" id="use-shield" class="item-btn tactic-card">
+            <span class="item-hotkey">X</span>
             <span class="item-emoji item-guard"></span>
             <span class="item-name">絕緣護盾</span>
+            <span class="item-hint">免扣時護盾</span>
             <span id="team-count-shield" class="item-count">1</span>
           </button>
-          <button type="button" id="use-fifty" class="item-btn">
+          <button type="button" id="use-fifty" class="item-btn tactic-card">
+            <span class="item-hotkey">C</span>
             <span class="item-emoji item-snip"></span>
             <span class="item-name">刪去卡</span>
+            <span class="item-hint">剪 2 錯項</span>
             <span id="team-count-fifty" class="item-count">1</span>
           </button>
         </div>
@@ -544,18 +573,18 @@
         </div>
 
         <div id="team-quiz-card" class="quiz-card">
-          <div id="team-q-meta" class="q-meta">
-            <span id="team-q-meta-text">第 1 題</span>
+          <div id="team-q-meta" class="q-meta bot-stage-header">
+            <div class="bot-stage-copy">
+              <span id="team-q-meta-text" class="stage-meta-pill">第 1 題</span>
+              <p id="team-bot-speech" class="bot-speech">🤖 各組就位！看準關鍵字，一起剪斷高壓電纜！</p>
+            </div>
           </div>
           <div id="team-q-text" class="q-text">題目載入中…</div>
           <div id="team-options" class="options-grid"></div>
 
-          <div class="circuit" aria-label="全班拆彈進度">
-            <img src="art/core.svg" alt="" class="circuit-core" />
-            <div class="circuit-meta">
-              <strong id="progress-title">已剪斷 0 / 4 條線路</strong>
-              <div id="tracks"></div>
-            </div>
+          <div class="circuit hidden" aria-hidden="true">
+            <strong id="progress-title">已剪斷 0 / 4 條線路</strong>
+            <div id="tracks"></div>
           </div>
 
           <div id="team-feedback" class="feedback-box hidden"></div>
@@ -604,7 +633,7 @@
 
   <script src="../score-submit-modal.js?v=20261231_defuse2"></script>
   <script src="../qrcode.min.js?v=1.0"></script>
-  <script src="game.js?v=defuse3"></script>
-  <script src="renderer.js?v=defuse3"></script>
+  <script src="game.js?v=defuse4"></script>
+  <script src="renderer.js?v=defuse4"></script>
 </body>
 </html>
