@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>全員拆彈大作戰：生化實驗室危機 | Bio Defuse</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>💣</text></svg>" />
-  <link rel="stylesheet" href="style.css?v=defuse5" />
+  <link rel="stylesheet" href="style.css?v=defuse6" />
   <script>
     window.BGS_THEME = 'scifi';
     window.BGS_GAME_ICON = '💣';
@@ -183,13 +183,27 @@
           <label class="tset-field">
             <span>整場倒數時間（0 = 不限時）</span>
             <select id="tset-time" class="styled-select">
+              <option value="30">30 秒（爆炸動畫測試）</option>
+              <option value="60">1 分鐘（極限閃電）</option>
+              <option value="120">2 分鐘</option>
               <option value="180">3 分鐘（極限緊張）</option>
               <option value="240">4 分鐘（緊湊刺激）</option>
               <option value="300" selected>5 分鐘（標準推薦）</option>
               <option value="360">6 分鐘（充裕討論）</option>
               <option value="480">8 分鐘（長題複習）</option>
+              <option value="600">10 分鐘</option>
+              <option value="720">12 分鐘</option>
+              <option value="900">15 分鐘</option>
+              <option value="1200">20 分鐘</option>
               <option value="0">♾️ 不限時（特教友善）</option>
+              <option value="custom">✏️ 自訂時間（分／秒）…</option>
             </select>
+            <div id="tset-time-custom-wrap" class="tset-time-custom hidden">
+              <input id="tset-time-min" class="styled-select tset-num-input" type="number" min="0" max="60" value="5" aria-label="自訂分鐘" />
+              <span>分</span>
+              <input id="tset-time-sec" class="styled-select tset-num-input" type="number" min="0" max="59" value="0" aria-label="自訂秒數" />
+              <span>秒</span>
+            </div>
           </label>
           <label class="tset-field">
             <span>每組答題題數（解鎖幾題剪斷線路）</span>
@@ -440,13 +454,25 @@
           <label class="bq-item">
             <span>時間</span>
             <select id="quick-time">
+              <option value="30">30 秒</option>
+              <option value="60">1 分鐘</option>
+              <option value="120">2 分鐘</option>
               <option value="180">3 分鐘</option>
               <option value="240">4 分鐘</option>
               <option value="300" selected>5 分鐘</option>
               <option value="360">6 分鐘</option>
               <option value="480">8 分鐘</option>
+              <option value="600">10 分鐘</option>
+              <option value="720">12 分鐘</option>
+              <option value="900">15 分鐘</option>
+              <option value="1200">20 分鐘</option>
               <option value="0">♾️ 不限時</option>
+              <option value="custom">✏️ 自訂…</option>
             </select>
+            <span id="quick-time-custom-wrap" class="bq-custom-time hidden">
+              <input id="quick-time-min" type="number" min="0" max="60" value="5" aria-label="自訂分鐘" />分
+              <input id="quick-time-sec" type="number" min="0" max="59" value="0" aria-label="自訂秒數" />秒
+            </span>
           </label>
         </div>
 
@@ -728,7 +754,7 @@
 
   <script src="../score-submit-modal.js?v=20261231_defuse2"></script>
   <script src="../qrcode.min.js?v=1.0"></script>
-  <script src="game.js?v=defuse5"></script>
-  <script src="renderer.js?v=defuse5"></script>
+  <script src="game.js?v=defuse6"></script>
+  <script src="renderer.js?v=defuse6"></script>
 </body>
 </html>

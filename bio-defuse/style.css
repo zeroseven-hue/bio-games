@@ -2891,3 +2891,29 @@ html.defuse-fill-screen .screen {
     animation-delay: 0s !important;
   }
 }
+
+/* 自訂整場倒數時間（分／秒） */
+.tset-time-custom {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: #1f4d3b;
+}
+.bq-custom-time {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.85rem;
+}
+.bq-custom-time input {
+  width: 48px;
+  padding: 3px 5px;
+  border: none;
+  border-radius: 6px;
+  text-align: center;
+  font-weight: 900;
+  font-size: 0.88rem;
+  color: #0f172a;
+}

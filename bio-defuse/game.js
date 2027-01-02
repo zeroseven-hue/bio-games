@@ -97,7 +97,7 @@
     return {
       mode,
       teamCount: num(raw.teamCount ?? raw.c, 4, 2, 6),
-      totalTime: num(raw.totalTime ?? raw.t, 300, 0, 1200),
+      totalTime: num(raw.totalTime ?? raw.t, 300, 0, 3600),
       locksPerWire: num(raw.locksPerWire ?? raw.l, 4, 1, 25),
       penaltySec: num(raw.penaltySec ?? raw.p, 15, 0, 60),
       eventsEnabled: raw.eventsEnabled !== undefined ? Boolean(raw.eventsEnabled) : (raw.e !== undefined ? Boolean(raw.e) : true),
@@ -541,8 +541,13 @@
     if (ql && Array.from(ql.options).some((o) => Number(o.value) === state.config.locksPerWire)) {
       ql.value = String(state.config.locksPerWire);
     }
-    if (qtm && Array.from(qtm.options).some((o) => Number(o.value) === state.config.totalTime)) {
-      qtm.value = String(state.config.totalTime);
+    if (qtm) {
+      const hasOpt = Array.from(qtm.options).some((o) => o.value === String(state.config.totalTime));
+      qtm.value = hasOpt ? String(state.config.totalTime) : 'custom';
+      const wrap = $('quick-time-custom-wrap');
+      if (wrap) wrap.classList.toggle('hidden', hasOpt);
+      if ($('quick-time-min')) $('quick-time-min').value = String(Math.floor(state.config.totalTime / 60));
+      if ($('quick-time-sec')) $('quick-time-sec').value = String(state.config.totalTime % 60);
     }
   }
 
@@ -841,12 +846,22 @@
     }
   }
 
+  function getTsetTimeValue() {
+    const sel = $('tset-time');
+    if (sel.value === 'custom') {
+      const m = Math.min(60, Math.max(0, Math.floor(Number($('tset-time-min')?.value) || 0)));
+      const s = Math.min(59, Math.max(0, Math.floor(Number($('tset-time-sec')?.value) || 0)));
+      return Math.min(3600, m * 60 + s);
+    }
+    return Math.min(3600, Math.max(0, Math.floor(Number(sel.value) || 0)));
+  }
+
   function readDraftConfig() {
     return normalizeConfig({
       mode: $('tset-mode').value,
       teamCount: Number($('tset-team-count').value),
       soloQCount: Number($('tset-solo-qcount').value),
-      totalTime: Number($('tset-time').value),
+      totalTime: getTsetTimeValue(),
       locksPerWire: getTsetLocksValue(),
       penaltySec: Number($('tset-penalty').value),
       eventsEnabled: $('tset-events').checked,
@@ -859,7 +874,12 @@
     $('tset-mode').value = cfg.mode;
     $('tset-team-count').value = String(cfg.teamCount);
     $('tset-solo-qcount').value = String(cfg.soloQCount);
-    $('tset-time').value = String(cfg.totalTime);
+    const timeSel = $('tset-time');
+    const isTimePreset = Array.from(timeSel.options).some((o) => o.value === String(cfg.totalTime));
+    timeSel.value = isTimePreset ? String(cfg.totalTime) : 'custom';
+    $('tset-time-custom-wrap')?.classList.toggle('hidden', isTimePreset);
+    if ($('tset-time-min')) $('tset-time-min').value = String(Math.floor(cfg.totalTime / 60));
+    if ($('tset-time-sec')) $('tset-time-sec').value = String(cfg.totalTime % 60);
     const lockSel = $('tset-locks');
     const lockInp = $('tset-locks-custom');
     const isPreset = Array.from(lockSel.options).some((o) => o.value === String(cfg.locksPerWire));
@@ -2006,7 +2026,14 @@
       updateTotalQPreview();
       scheduleDispatchRefresh();
     });
-    ['tset-solo-qcount', 'tset-time', 'tset-penalty', 'tset-events', 'tset-unit-select'].forEach((id) => $(id).addEventListener('change', () => {
+    $('tset-time').addEventListener('change', () => {
+      const isCustom = $('tset-time').value === 'custom';
+      $('tset-time-custom-wrap')?.classList.toggle('hidden', !isCustom);
+      if (isCustom) $('tset-time-min')?.focus();
+      scheduleDispatchRefresh();
+    });
+    ['tset-time-min', 'tset-time-sec'].forEach((id) => $(id)?.addEventListener('input', scheduleDispatchRefresh));
+    ['tset-solo-qcount', 'tset-penalty', 'tset-events', 'tset-unit-select'].forEach((id) => $(id).addEventListener('change', () => {
       updateTotalQPreview();
       scheduleDispatchRefresh();
     }));
@@ -2020,10 +2047,24 @@
       state.config.locksPerWire = Math.min(25, Math.max(1, Number(e.target.value) || 4));
       syncBriefBadges();
     });
+    const applyQuickCustomTime = () => {
+      const m = Math.min(60, Math.max(0, Math.floor(Number($('quick-time-min')?.value) || 0)));
+      const s = Math.min(59, Math.max(0, Math.floor(Number($('quick-time-sec')?.value) || 0)));
+      state.config.totalTime = Math.min(3600, m * 60 + s);
+      $('brief-time-label').textContent = state.config.totalTime === 0 ? '♾️ 不限時友善模式' : `⏱️ ${formatTime(state.config.totalTime)}`;
+    };
     $('quick-time')?.addEventListener('change', (e) => {
-      state.config.totalTime = Number(e.target.value);
-      syncBriefBadges();
+      const isCustom = e.target.value === 'custom';
+      $('quick-time-custom-wrap')?.classList.toggle('hidden', !isCustom);
+      if (isCustom) {
+        applyQuickCustomTime();
+        $('quick-time-min')?.focus();
+      } else {
+        state.config.totalTime = Math.min(3600, Math.max(0, Number(e.target.value) || 0));
+        syncBriefBadges();
+      }
     });
+    ['quick-time-min', 'quick-time-sec'].forEach((id) => $(id)?.addEventListener('input', applyQuickCustomTime));
 
     // 炸飛變星星動畫：略過與重播
     $('btn-skip-blast')?.addEventListener('click', stopBlastOff);
