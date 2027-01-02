@@ -12,14 +12,14 @@
 
   // 本地關節座標 (120 × 100 畫布): [後臀, 前肩, 腹底, 毛色, 陰影, 蹄色]
   const rigs = [
-    [33, 63, 71, '#f5e2db', '#996e64', '#362234'], // 0 乳牛
-    [29, 65, 71, '#fff0cd', '#be886f', '#4e3039'], // 1 綿羊
-    [30, 65, 71, '#ffb3ad', '#b74862', '#762e40'], // 2 小豬
-    [32, 62, 74, '#ffe4ac', '#b27746', '#553121'], // 3 羊駝
-    [34, 66, 72, '#fff4dc', '#ce894d', '#382537'], // 4 牧羊犬
-    [31, 64, 72, '#d98a4e', '#8c4f27', '#2f1c14'], // 5 小馬
-    [32, 64, 72, '#fff7fb', '#cbb8c6', '#f4a3b8'], // 6 小兔
-    [32, 65, 72, '#ffb35c', '#c76b24', '#fff1db']  // 7 橘貓
+    [32, 66, 80, '#f5e2db', '#996e64', '#362234'], // 0 乳牛
+    [30, 67, 80, '#fff0cd', '#be886f', '#4e3039'], // 1 綿羊
+    [31, 67, 80, '#ffb3ad', '#b74862', '#762e40'], // 2 小豬
+    [32, 64, 81, '#ffe4ac', '#b27746', '#553121'], // 3 羊駝
+    [33, 68, 80, '#fff4dc', '#ce894d', '#382537'], // 4 牧羊犬
+    [31, 66, 80, '#d98a4e', '#8c4f27', '#2f1c14'], // 5 小馬
+    [33, 66, 80, '#ffffff', '#dfd4de', '#f4a3b8'], // 6 小兔
+    [33, 67, 80, '#ffb35c', '#c76b24', '#fff3e0']  // 7 橘貓
   ].map((parts, i) => {
     const image = new Image();
     const fallback = new Image();
@@ -101,20 +101,20 @@
     tint.addColorStop(0, fur);
     tint.addColorStop(0.5, fur);
     tint.addColorStop(1, shade);
-    c.lineWidth = 12;
+    c.lineWidth = 8.6;
     c.strokeStyle = '#452334';
     c.stroke();
-    c.lineWidth = 10;
+    c.lineWidth = 6.8;
     c.strokeStyle = far ? shade : tint;
     c.stroke();
     c.translate(ax, ay);
     c.rotate(Math.atan2(ay - ky, ax - kx) - Math.PI / 2);
     c.fillStyle = hoof;
     c.beginPath();
-    c.ellipse(0, 1, 6.1, 5.7, 0, 0, TAU);
+    c.ellipse(0, 0.8, 4.4, 3.9, 0, 0, TAU);
     c.fill();
     c.fillStyle = 'rgba(255,255,255,0.35)';
-    c.fillRect(0, -2, 4, 1.6);
+    c.fillRect(-1, -1.5, 2.8, 1.2);
     c.restore();
   }
 
@@ -135,31 +135,33 @@
 
     const t = reduced.matches ? 0.34 : time / (struggle ? 320 : 560) + id * 0.17;
     const wave = t * TAU;
-    const bob = struggle ? 2 * Math.sin(wave) : 2.8 * Math.cos(2 * wave);
+    const bob = struggle ? 1.8 * Math.sin(wave) : 2.2 * Math.cos(2 * wave);
     c.save();
     c.translate(60, 48 + bob);
     c.rotate((struggle ? 0.16 : 0.033) * Math.sin(wave));
     c.translate(-60, -48);
 
     function leg(fore, far) {
-      const x = (fore ? front : back) + (far ? 5 : 0);
-      const y = bottom - 9;
+      const x = (fore ? front : back) + (far ? 4 : 0);
+      const y = bottom - 8;
       const a = wave + (far ? Math.PI : 0) + (fore ? Math.PI * 0.84 : 0);
       const swing = Math.cos(a);
       const fold = Math.max(0, -Math.sin(a));
-      const ax = x + (struggle ? 23 : 18) * swing + (fore ? 4 : -3);
-      const ay = struggle ? y + 13 + 11 * Math.sin(a * 1.5) : 90 - bob - 14 * fold - 5 * swing * swing;
-      const bend = (fore ? 1 : -1) * (4 + fold * 7);
-      drawLimb(c, x, y, [(x + ax) / 2 + bend, (ay + y) / 2 - 2], [ax, ay], fur, shade, hoof, far);
+      const stride = struggle ? 13 : 11.5;
+      const ax = x + stride * swing + (fore ? 2.5 : -2);
+      const ay = struggle ? y + 11 + 6.5 * Math.sin(a * 1.5) : 92 - bob - 8.5 * fold - 3 * swing * swing;
+      const bend = (fore ? 1 : -1) * (2.2 + fold * 4.2);
+      drawLimb(c, x, y, [(x + ax) / 2 + bend, (ay + y) / 2 - 1.5], [ax, ay], fur, shade, hoof, far);
     }
 
     leg(false, true);
     leg(true, true);
     leg(false, false);
     leg(true, false);
-    const h = id === 3 ? 69 : 65;
-    const w = (h * image.naturalWidth) / image.naturalHeight;
-    c.drawImage(image, 54 - w / 2, bottom - h, w, h);
+    const h = id === 3 ? 81 : 77;
+    const w = Math.min(112, (h * image.naturalWidth) / image.naturalHeight);
+    const drawH = (w * image.naturalHeight) / image.naturalWidth;
+    c.drawImage(image, 56 - w / 2, bottom - drawH, w, drawH);
     c.restore();
   }
 
