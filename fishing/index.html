@@ -5,6 +5,35 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>生物大釣手：黃金深海大捕撈 - Bio-Fishing</title>
   <link rel="stylesheet" href="style.css?v=rig10">
+  <style id="bgsZeroFlashShield">
+    html.bgs-prelogin-locked, html.bgs-prelogin-locked body {
+      background: #f0f9ff !important;
+      overflow: hidden !important;
+    }
+    html.bgs-prelogin-locked body > *:not(#bgsLoginOverlay):not(#bgsConfirmOverlay):not(#identityVerifyModal):not(#bgsPromptIdOverlay):not(#resultModal):not(#dispatch-gate):not(#dispatchGate):not(#pinModal):not(#teacher-pin-modal) {
+      visibility: hidden !important;
+      opacity: 0 !important;
+      pointer-events: none !important;
+    }
+  </style>
+  <script>
+    (function bgsPreLockZeroFlash() {
+      try {
+        var p = new URLSearchParams(location.search);
+        var isPreview = p.get('preview') === 'teacher' && p.get('student') !== '1';
+        if (!isPreview) {
+          document.documentElement.classList.add('bgs-prelogin-locked');
+          window.addEventListener('load', function () {
+            setTimeout(function () {
+              if (!document.querySelector('#bgsLoginOverlay, #bgsConfirmOverlay, #identityVerifyModal, #dispatch-gate:not(.hidden), #dispatchGate:not(.hidden)')) {
+                document.documentElement.classList.remove('bgs-prelogin-locked');
+              }
+            }, 3500);
+          }, { once: true });
+        }
+      } catch (e) {}
+    })();
+  </script>
 </head>
 <body>
   <div class="fishing-app">
@@ -220,7 +249,7 @@
   <p>連對 2 題加快收爪，4 題加快出爪。每連對 2 題補充緩速（上限 3 次），每連對 3 題獲得破盾電池（上限 2 顆）。進入海溝後，點破盾再答對可擊破兩層。剩 3 層時魚群加速。</p><div id="routeMap"></div><div id="bookGrid"></div>
   <p>本局限定的原創魚種。加碼可繼續收集，重新開局或重新整理會清空。</p>
 </dialog>
-  <script src="../score-submit-modal.js?v=20261220_v2"></script>
+  <script src="../score-submit-modal.js?v=20270102_zf1"></script>
   <script src="game.js?v=rig10"></script>
 </body>
 </html>

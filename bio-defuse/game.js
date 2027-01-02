@@ -2244,7 +2244,7 @@
 
   window.addEventListener('DOMContentLoaded', async () => {
     bindEvents();
-    await loadManifest();
+    const manifestPromise = loadManifest();
 
     if (isTeacherPreview) {
       if (window.BioGameSuite && typeof window.BioGameSuite.showLogin === 'function') {
@@ -2253,12 +2253,14 @@
           onStart: () => { document.body.classList.add('has-preview-banner'); syncBriefBadges(); }
         });
       }
+      await manifestPromise;
       syncBriefBadges();
       return;
     }
 
     if (!hasDispatchUnit) {
       $('dispatch-gate').classList.remove('hidden');
+      await manifestPromise;
       return;
     }
 
@@ -2266,7 +2268,8 @@
     if (window.BioGameSuite && typeof window.BioGameSuite.showLogin === 'function') {
       window.BioGameSuite.showLogin({
         theme: 'scifi', gameIcon: '💣', gameTitle: GAME_TITLE, hideUnit: false,
-        onStart: (student) => {
+        onStart: async (student) => {
+          await manifestPromise;
           const clsDisp = String(student.class || '').replace(/^七([甲乙丙])$/, '7$1');
           const badge = $('setup-student-badge');
           badge.textContent = `🎒 ${clsDisp} · ${student.seat} ${student.name}`;
@@ -2275,5 +2278,6 @@
         }
       });
     }
+    await manifestPromise;
   });
 })();

@@ -5,6 +5,35 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>生物能量祖瑪：光合呼吸大冒險 - Bio-Zuma Quest</title>
     <link rel="stylesheet" href="style.css?v=quest4">
+  <style id="bgsZeroFlashShield">
+    html.bgs-prelogin-locked, html.bgs-prelogin-locked body {
+      background: #f0f9ff !important;
+      overflow: hidden !important;
+    }
+    html.bgs-prelogin-locked body > *:not(#bgsLoginOverlay):not(#bgsConfirmOverlay):not(#identityVerifyModal):not(#bgsPromptIdOverlay):not(#resultModal):not(#dispatch-gate):not(#dispatchGate):not(#pinModal):not(#teacher-pin-modal) {
+      visibility: hidden !important;
+      opacity: 0 !important;
+      pointer-events: none !important;
+    }
+  </style>
+  <script>
+    (function bgsPreLockZeroFlash() {
+      try {
+        var p = new URLSearchParams(location.search);
+        var isPreview = p.get('preview') === 'teacher' && p.get('student') !== '1';
+        if (!isPreview) {
+          document.documentElement.classList.add('bgs-prelogin-locked');
+          window.addEventListener('load', function () {
+            setTimeout(function () {
+              if (!document.querySelector('#bgsLoginOverlay, #bgsConfirmOverlay, #identityVerifyModal, #dispatch-gate:not(.hidden), #dispatchGate:not(.hidden)')) {
+                document.documentElement.classList.remove('bgs-prelogin-locked');
+              }
+            }, 3500);
+          }, { once: true });
+        }
+      } catch (e) {}
+    })();
+  </script>
 </head>
 <body class="zuma-body">
     <div id="game-container">
@@ -172,7 +201,7 @@
     </div>
 
     <!-- 引用大廳一標準身分驗證與成績回傳外殼 -->
-    <script src="../score-submit-modal.js?v=20261220_v2"></script>
+    <script src="../score-submit-modal.js?v=20270102_zf1"></script>
     <!-- 祖瑪遊戲核心引擎 -->
     <script src="game.js?v=quest4"></script>
 </body>

@@ -18,6 +18,35 @@
   <script src="../qrcode.min.js?v=1.0"></script>
   <script src="shared.js?v=puffer5"></script>
   <script src="renderer.js?v=puffer5"></script>
+  <style id="bgsZeroFlashShield">
+    html.bgs-prelogin-locked, html.bgs-prelogin-locked body {
+      background: #f0f9ff !important;
+      overflow: hidden !important;
+    }
+    html.bgs-prelogin-locked body > *:not(#bgsLoginOverlay):not(#bgsConfirmOverlay):not(#identityVerifyModal):not(#bgsPromptIdOverlay):not(#resultModal):not(#dispatch-gate):not(#dispatchGate):not(#pinModal):not(#teacher-pin-modal) {
+      visibility: hidden !important;
+      opacity: 0 !important;
+      pointer-events: none !important;
+    }
+  </style>
+  <script>
+    (function bgsPreLockZeroFlash() {
+      try {
+        var p = new URLSearchParams(location.search);
+        var isPreview = p.get('preview') === 'teacher' && p.get('student') !== '1';
+        if (!isPreview) {
+          document.documentElement.classList.add('bgs-prelogin-locked');
+          window.addEventListener('load', function () {
+            setTimeout(function () {
+              if (!document.querySelector('#bgsLoginOverlay, #bgsConfirmOverlay, #identityVerifyModal, #dispatch-gate:not(.hidden), #dispatchGate:not(.hidden)')) {
+                document.documentElement.classList.remove('bgs-prelogin-locked');
+              }
+            }, 3500);
+          }, { once: true });
+        }
+      } catch (e) {}
+    })();
+  </script>
 </head>
 <body>
   <div id="toastFloat" class="toast-float" role="status" aria-live="polite"></div>
@@ -335,7 +364,7 @@
   </div>
 
   <!-- 載入大廳一標準跑班平板車與成績結算外殼 -->
-  <script src="../score-submit-modal.js?v=20270102_puffer1"></script>
+  <script src="../score-submit-modal.js?v=20270102_zf1"></script>
   <script>
   (function () {
     'use strict';
@@ -429,6 +458,7 @@
       const val = $('pinInput').value.trim();
       if (val === expected) {
         sessionStorage.setItem('bio_teacher_auth_passed', 'true');
+        document.documentElement.classList.remove('bgs-prelogin-locked');
         $('pinModal').classList.add('hidden');
         if (pendingPinAction) { const fn = pendingPinAction; pendingPinAction = null; fn(); }
       } else {
@@ -465,20 +495,23 @@
       bindSetupEvents();
       bindGameEvents();
       renderTeamInputs(false);
-      await initUnitsDropdown();
+      const unitsPromise = initUnitsDropdown();
       refreshScriptBox();
 
-      // 路由判斷
+      // 路由判斷（立即執行，不等網路題庫載入）
       if (isStudentSolo) {
         $('setupScreen').classList.add('hidden');
         launchStudentSoloLogin();
       } else if (hasTeacherAuth()) {
+        document.documentElement.classList.remove('bgs-prelogin-locked');
         if (isTeacherPreview) $('previewRibbon').classList.remove('hidden');
+        await unitsPromise;
         await tryRestoreHostSnapshot();
       } else {
         $('setupScreen').classList.add('hidden');
         $('dispatchGate').classList.remove('hidden');
       }
+      await unitsPromise;
     }
 
     async function initUnitsDropdown() {

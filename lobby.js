@@ -168,7 +168,22 @@ function renderPublisherCards(publishers, container) {
   });
 }
 
+const TEAM_SERIES_GAMES = new Set([
+  "monopoly/index.html",
+  "bio-puffer/index.html",
+  "jurassic/index.html",
+  "bio-ufo/index.html",
+  "bio-defuse/index.html",
+  "bio-gauntlet/index.html"
+]);
+
+function getRecommendedModeForGame(gamePath) {
+  return TEAM_SERIES_GAMES.has(gamePath) ? "group-tablet" : "solo";
+}
+
 function initDispatchEvents() {
+  const selectGame = document.getElementById("selectGame");
+  const selectMode = document.getElementById("selectMode");
   const btnGenerateQR = document.getElementById("btnGenerateQR");
   const btnCopyUrl = document.getElementById("btnCopyUrl");
   const selectQCount = document.getElementById("selectQCount");
@@ -178,6 +193,12 @@ function initDispatchEvents() {
   const btnClosePreview = document.getElementById("btnClosePreview");
   const previewQuestionsArea = document.getElementById("previewQuestionsArea");
   const selectUnit = document.getElementById("selectUnit");
+
+  if (selectGame && selectMode) {
+    selectGame.addEventListener("change", () => {
+      selectMode.value = getRecommendedModeForGame(selectGame.value);
+    });
+  }
 
   if (selectQCount && inputCustomQCount) {
     selectQCount.addEventListener("change", () => {
@@ -532,7 +553,9 @@ function openQuickDispatchModal(gamePath, gameTitle) {
 
   const qdSelectMode = document.getElementById("qdSelectMode");
   const mainMode = document.getElementById("selectMode");
-  if (qdSelectMode && mainMode) qdSelectMode.value = mainMode.value;
+  const recommendedMode = getRecommendedModeForGame(gamePath);
+  if (qdSelectMode) qdSelectMode.value = recommendedMode;
+  if (mainMode) mainMode.value = recommendedMode;
 
   const qdSelectQCount = document.getElementById("qdSelectQCount");
   const mainQCount = document.getElementById("selectQCount");

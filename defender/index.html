@@ -8,6 +8,35 @@
   <meta http-equiv="Expires" content="0" />
   <title>生物小蜜蜂：星際防衛隊 V7.0 (Bio Defender)</title>
   <link rel="stylesheet" href="style.css?v=20261225_arcade" />
+  <style id="bgsZeroFlashShield">
+    html.bgs-prelogin-locked, html.bgs-prelogin-locked body {
+      background: #f0f9ff !important;
+      overflow: hidden !important;
+    }
+    html.bgs-prelogin-locked body > *:not(#bgsLoginOverlay):not(#bgsConfirmOverlay):not(#identityVerifyModal):not(#bgsPromptIdOverlay):not(#resultModal):not(#dispatch-gate):not(#dispatchGate):not(#pinModal):not(#teacher-pin-modal) {
+      visibility: hidden !important;
+      opacity: 0 !important;
+      pointer-events: none !important;
+    }
+  </style>
+  <script>
+    (function bgsPreLockZeroFlash() {
+      try {
+        var p = new URLSearchParams(location.search);
+        var isPreview = p.get('preview') === 'teacher' && p.get('student') !== '1';
+        if (!isPreview) {
+          document.documentElement.classList.add('bgs-prelogin-locked');
+          window.addEventListener('load', function () {
+            setTimeout(function () {
+              if (!document.querySelector('#bgsLoginOverlay, #bgsConfirmOverlay, #identityVerifyModal, #dispatch-gate:not(.hidden), #dispatchGate:not(.hidden)')) {
+                document.documentElement.classList.remove('bgs-prelogin-locked');
+              }
+            }, 3500);
+          }, { once: true });
+        }
+      } catch (e) {}
+    })();
+  </script>
 </head>
 <body>
 
@@ -120,7 +149,7 @@
       <span class="guide-touch">攔截生物孢子額外 +5 分 ⚡</span>
     </footer>
 
-    <!-- 彈窗 1：降級身分備查（主要由通用 score-submit-modal.js 接管，保留完整 DOM 備援） -->
+    <!-- 彈窗 1：降級身分備查（主要由通用 score-submit-modal.js?v=20270102_zf1 接管，保留完整 DOM 備援） -->
     <div class="modal-overlay" id="start-modal" style="display: none;">
       <div class="modal-card">
         <div class="launch-art">
@@ -232,7 +261,7 @@
   </div>
 
   <!-- 引入通用成績上傳模組與遊戲邏輯 -->
-  <script src="../score-submit-modal.js?v=20261220_v3"></script>
+  <script src="../score-submit-modal.js?v=20270102_zf1"></script>
   <script src="patrol.js?v=20261225_arcade"></script>
   <script src="game.js?v=20261225_arcade"></script>
 </body>

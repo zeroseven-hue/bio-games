@@ -9,6 +9,35 @@
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
   <!-- Local-first QRCode.js for teacher dispatch -->
   <script defer src="../qrcode.min.js?v=1.0"></script>
+  <style id="bgsZeroFlashShield">
+    html.bgs-prelogin-locked, html.bgs-prelogin-locked body {
+      background: #f0f9ff !important;
+      overflow: hidden !important;
+    }
+    html.bgs-prelogin-locked body > *:not(#bgsLoginOverlay):not(#bgsConfirmOverlay):not(#identityVerifyModal):not(#bgsPromptIdOverlay):not(#resultModal):not(#dispatch-gate):not(#dispatchGate):not(#pinModal):not(#teacher-pin-modal) {
+      visibility: hidden !important;
+      opacity: 0 !important;
+      pointer-events: none !important;
+    }
+  </style>
+  <script>
+    (function bgsPreLockZeroFlash() {
+      try {
+        var p = new URLSearchParams(location.search);
+        var isPreview = p.get('preview') === 'teacher' && p.get('student') !== '1';
+        if (!isPreview) {
+          document.documentElement.classList.add('bgs-prelogin-locked');
+          window.addEventListener('load', function () {
+            setTimeout(function () {
+              if (!document.querySelector('#bgsLoginOverlay, #bgsConfirmOverlay, #identityVerifyModal, #dispatch-gate:not(.hidden), #dispatchGate:not(.hidden)')) {
+                document.documentElement.classList.remove('bgs-prelogin-locked');
+              }
+            }, 3500);
+          }, { once: true });
+        }
+      } catch (e) {}
+    })();
+  </script>
 </head>
 <body>
 
@@ -435,7 +464,7 @@
     </div>
   </div>
 
-  <script src="../score-submit-modal.js?v=20261220_v2"></script>
+  <script src="../score-submit-modal.js?v=20270102_zf1"></script>
   <script src="game.js?v=20261220_v7"></script>
 </body>
 </html>

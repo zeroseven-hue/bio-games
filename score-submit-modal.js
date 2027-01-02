@@ -89,12 +89,26 @@
     return /^[\u4e00-\u9fa5]{2,5}$/.test(value) && !/(.)\1{2,}/.test(value);
   }
 
+  function unlockPreloginShield() {
+    document.documentElement.classList.remove('bgs-prelogin-locked');
+  }
+
+  function updateLoginUnitTitle(title) {
+    if (!title) return;
+    const cleaned = cleanUnitTitle(title);
+    const badgeText = document.querySelector('#bgsLoginOverlay .bgs-unit-badge span:last-child');
+    if (badgeText) {
+      badgeText.textContent = cleaned + (dispatchParams.get('unit') || dispatchParams.get('file') ? ' (派卷鎖定)' : '');
+    }
+    if (currentStudent) currentStudent.unitTitle = cleaned;
+  }
+
   function clearTablet() {
     clearTimeout(expiryTimer);
     submissionController?.abort();
     const localKeys = [
       TABLET_KEY, 'bio_student_profile', 'bgs_active_session', 'bgs_authed_student',
-      'bgs_last_class', 'bean_student_profile', 'mario_snapshot_v3.5',
+      'bgs_last_class', 'bgs_last_group', 'bean_student_profile', 'mario_snapshot_v3.5',
       'jurassic_snapshot', 'monopoly_snapshot_v3.9'
     ];
     localKeys.forEach(key => localStorage.removeItem(key));
@@ -188,7 +202,8 @@
       </div>`;
     dialog.querySelector('h2').textContent = title;
     dialog.querySelector('[data-identity]').textContent =
-      `班級：${displayClass(student.class)}　座號：${student.seat}　姓名：${student.name}`;
+      (student.group ? `組別：${student.group}　` : '') +
+      `班級：${displayClass(student.class)}　${student.group ? '組長座號' : '座號'}：${student.seat}　姓名：${student.name}`;
     for (const [label, action] of actions) {
       const button = document.createElement('button');
       button.type = 'button';
@@ -680,11 +695,16 @@
          🎨 1. NATURE 主題 (清新明亮森林白) 🌿
          ========================================================================== */
       
-      .bgs-overlay-nature { background: rgba(236, 253, 245, 0.88) !important; }
-      .bgs-overlay-pixel { background: rgba(254, 243, 199, 0.88) !important; }
-      .bgs-overlay-warm { background: rgba(255, 247, 237, 0.88) !important; }
-      .bgs-overlay-fantasy { background: rgba(254, 252, 232, 0.88) !important; }
-      .bgs-overlay-scifi { background: rgba(15, 23, 42, 0.92) !important; }
+      .bgs-overlay-nature { background: rgba(236, 253, 245, 0.92) !important; }
+      .bgs-overlay-pixel { background: rgba(254, 243, 199, 0.92) !important; }
+      .bgs-overlay-warm { background: rgba(255, 247, 237, 0.92) !important; }
+      .bgs-overlay-fantasy { background: rgba(254, 252, 232, 0.92) !important; }
+      .bgs-overlay-scifi { background: rgba(15, 23, 42, 0.88) !important; }
+      #bgsLoginOverlay.bgs-overlay-nature, #bgsConfirmOverlay.bgs-overlay-nature { background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%) !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+      #bgsLoginOverlay.bgs-overlay-pixel, #bgsConfirmOverlay.bgs-overlay-pixel { background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%) !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+      #bgsLoginOverlay.bgs-overlay-warm, #bgsConfirmOverlay.bgs-overlay-warm { background: linear-gradient(135deg, #fff7ed 0%, #ffedd5 100%) !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+      #bgsLoginOverlay.bgs-overlay-fantasy, #bgsConfirmOverlay.bgs-overlay-fantasy { background: linear-gradient(135deg, #fefce8 0%, #fef3c7 100%) !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+      #bgsLoginOverlay.bgs-overlay-scifi, #bgsConfirmOverlay.bgs-overlay-scifi { background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%) !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
       .bgs-overlay:has(.bgs-theme-nature) {
         background: rgba(236, 253, 245, 0.85);
       }
@@ -1367,6 +1387,7 @@
 
   function launchTeacherPreview(options) {
     options = options || {};
+    unlockPreloginShield();
     injectSuiteStyles();
     renderTeacherPreviewBanner();
 
@@ -1587,9 +1608,17 @@
     overlay.className = 'bgs-overlay bgs-overlay-' + theme.id;
     overlay.id = 'bgsLoginOverlay';
 
+    const isGroupTabletMode = (options.groupMode !== undefined ? Boolean(options.groupMode) : dispatchParams.get('mode') === 'group-tablet');
     const savedClass = storageClass(localStorage.getItem('bgs_last_class')) || '701';
     const classOpts = DEFAULT_CLASSES.map(c => {
       return `<option value="${c}" ${c === savedClass ? 'selected' : ''}>${displayClass(c)}</option>`;
+    }).join('');
+
+    const savedGroup = currentStudent.group || localStorage.getItem('bgs_last_group') || '第1組';
+    const groupOpts = Array.from({ length: 8 }, (_, i) => {
+      const gVal = `第${i + 1}組`;
+      const gLabel = `第 ${i + 1} 組`;
+      return `<option value="${gVal}" ${gVal === savedGroup ? 'selected' : ''}>${gLabel}</option>`;
     }).join('');
 
     const seatOpts = Array.from({ length: 35 }, (_, i) => {
@@ -1605,8 +1634,24 @@
           </span>
         </div>
         <h2 class="bgs-title">${theme.icon} ${options.gameTitle || '課堂生物挑戰'}</h2>
-        <p class="bgs-subtitle">${theme.subtitle}</p>
+        <p class="bgs-subtitle">${isGroupTabletMode ? '👥 小組共用平板 · 請選組別並由保管組長實名登錄' : theme.subtitle}</p>
 
+        ${isGroupTabletMode ? `
+        <div class="bgs-row">
+          <div class="bgs-form-group">
+            <label class="bgs-label">班級</label>
+            <select class="bgs-select" id="bgsClassSelect">${classOpts}</select>
+          </div>
+          <div class="bgs-form-group">
+            <label class="bgs-label">組別</label>
+            <select class="bgs-select" id="bgsGroupSelect">${groupOpts}</select>
+          </div>
+        </div>
+        <div class="bgs-form-group">
+          <label class="bgs-label">保管組長座號</label>
+          <select class="bgs-select" id="bgsSeatSelect">${seatOpts}</select>
+        </div>
+        ` : `
         <div class="bgs-row">
           <div class="bgs-form-group">
             <label class="bgs-label">班級</label>
@@ -1617,10 +1662,11 @@
             <select class="bgs-select" id="bgsSeatSelect">${seatOpts}</select>
           </div>
         </div>
+        `}
 
         <div class="bgs-form-group">
-          <label class="bgs-label" for="bgsNameInput">* 姓名 <strong class="bgs-name-warning">（⚠️ 填寫錯誤將酌扣成績）</strong></label>
-          <input type="text" class="bgs-input" id="bgsNameInput" placeholder="請填寫真實姓名（如：陳小美）" maxlength="10" autocomplete="off" required />
+          <label class="bgs-label" for="bgsNameInput">${isGroupTabletMode ? '* 平板保管組長姓名' : '* 姓名'} <strong class="bgs-name-warning">（⚠️ 填寫錯誤將酌扣成績）</strong></label>
+          <input type="text" class="bgs-input" id="bgsNameInput" placeholder="${isGroupTabletMode ? '請組長填寫真實姓名（如：陳小美）' : '請填寫真實姓名（如：陳小美）'}" maxlength="10" autocomplete="off" required />
           <div id="bgsNameHint" style="font-size:0.78rem; margin-top:5px; color:#94a3b8; transition:all 0.2s ease;">
             ✍️ 請填寫 2～5 字中文真實全名 (單名如「陳立」亦可)
           </div>
@@ -1659,6 +1705,7 @@
 
     const btnNext = overlay.querySelector('#bgsBtnNext');
     const classSel = overlay.querySelector('#bgsClassSelect');
+    const groupSel = overlay.querySelector('#bgsGroupSelect');
     const seatSel = overlay.querySelector('#bgsSeatSelect');
     const nameInp = overlay.querySelector('#bgsNameInput');
     const nameHint = overlay.querySelector('#bgsNameHint');
@@ -1757,6 +1804,7 @@
 
     btnNext.addEventListener('click', (e) => {
       const cls = classSel.value;
+      const groupVal = groupSel ? groupSel.value : '';
       const seat = seatSel.value;
       const name = nameInp.value.trim().replace(/\s+/g, '');
 
@@ -1772,6 +1820,7 @@
 
       currentStudent = {
         class: cls,
+        group: groupVal,
         seat: seat,
         name: name,
         unit: chosenUnit,
@@ -1781,6 +1830,7 @@
       };
 
       localStorage.setItem('bgs_last_class', cls);
+      if (groupVal) localStorage.setItem('bgs_last_group', groupVal);
       tabletVerified = true;
       saveTablet(currentStudent, tabletSession?.result);
 
@@ -1807,16 +1857,16 @@
         <p class="bgs-subtitle">${theme.confirmSubtitle}</p>
 
         <div style="background:${theme.badgeBg}; border:2px solid ${theme.cardBorder}; border-radius:16px; padding:14px; text-align:center; margin-bottom:14px; box-shadow: 0 4px 12px rgba(0,0,0,0.05);">
-          <div style="font-size:0.82rem; color:#64748b; font-weight:700; letter-spacing:1px;">課堂身分確認</div>
+          <div style="font-size:0.82rem; color:#64748b; font-weight:700; letter-spacing:1px;">${currentStudent.group ? '小組共用平板確認' : '課堂身分確認'}</div>
           <div style="font-size:1.35rem; font-weight:900; color:${theme.accentColor}; margin:4px 0;">
-            ${currentStudent.class} 班　${currentStudent.seat} 號
+            ${currentStudent.group ? `${displayClass(currentStudent.class)} 班　${currentStudent.group}` : `${displayClass(currentStudent.class)} 班　${currentStudent.seat} 號`}
           </div>
           <div style="margin:8px 0; padding:6px 16px; background:rgba(255,255,255,0.9); border-radius:12px; border:1.5px dashed ${theme.cardBorder}; display:inline-block;">
-            <span style="font-size:0.88rem; color:#64748b; font-weight:700;">學生姓名：</span>
+            <span style="font-size:0.88rem; color:#64748b; font-weight:700;">${currentStudent.group ? `👑 保管組長（${currentStudent.seat} 號）：` : '學生姓名：'}</span>
             <span style="font-size:1.6rem; font-weight:900; color:#0f172a; letter-spacing:3px;">${currentStudent.name}</span>
           </div>
           <div style="font-size:0.75rem; color:#94a3b8; margin-top:2px;">
-            ⚠️ 本次成績將以此真實姓名直接登錄點名冊
+            ${currentStudent.group ? '⚠️ 本組載具保管責任與挑戰紀錄將登錄於組長名下' : '⚠️ 本次成績將以此真實姓名直接登錄點名冊'}
           </div>
           ${options.hideUnit ? '' : `
             <div style="font-size:0.85rem; font-weight:700; color:${theme.accentColor}; margin-top:6px;">
@@ -1862,6 +1912,7 @@
 
     overlay.querySelector('#bgsBtnStart').addEventListener('click', () => {
       overlay.remove();
+      unlockPreloginShield();
       isGameActive = true;
       isScoreSubmitted = false;
       lastRoundSubmission = undefined;
@@ -2042,7 +2093,7 @@
 
         <div style="background:${theme.badgeBg}; border:1.5px solid ${theme.cardBorder}; border-radius:14px; padding:12px; text-align:center; margin-bottom:14px;">
           <div style="font-size:0.85rem; color:#475569; font-weight:700;">
-            選手：${displayClass(currentStudent.class)} - ${currentStudent.seat} ${currentStudent.name}
+            ${currentStudent.group ? `組別：${displayClass(currentStudent.class)} ${currentStudent.group}（組長：${currentStudent.seat} ${currentStudent.name}）` : `選手：${displayClass(currentStudent.class)} - ${currentStudent.seat} ${currentStudent.name}`}
           </div>
           <div style="font-size:1.9rem; font-weight:900; color:${theme.accentColor}; margin:4px 0;">
             ${scoreDisplay}
@@ -2158,6 +2209,8 @@
       topic: chosenUnitTitle,
       errorCount: options.errorCount !== undefined ? options.errorCount : 0,
       keywords: options.keywords || '全對無錯題',
+      group: currentStudent.group || '',
+      note: currentStudent.group ? `[${currentStudent.group} 組長代表]` : (options.note || ''),
       timestamp: new Date().toISOString()
     };
 
@@ -2245,8 +2298,12 @@
       if (synced) window.dispatchEvent(new CustomEvent('biogame:submitted', { detail: payload }));
     }
 
-    if (pond && options.restored) completeSubmission(false);
-    else submitResult();
+    if (pond && options.restored) {
+      unlockPreloginShield();
+      completeSubmission(false);
+    } else {
+      submitResult();
+    }
 
     // 🔹 階段二雙軌按鈕控制
     btnExtra.addEventListener('click', () => {
@@ -2395,6 +2452,8 @@
     showResult: showResult,
     getStudent: () => currentStudent,
     disableExitGuard: disableExitGuard,
+    unlockPreloginShield: unlockPreloginShield,
+    updateLoginUnitTitle: updateLoginUnitTitle,
     resolveStudentProfile: resolveStudentProfile,
     syncStudentToDom: syncStudentToDom,
     resolveTheme: resolveTheme,

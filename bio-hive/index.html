@@ -7,6 +7,35 @@
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🧪</text></svg>" />
   <link rel="stylesheet" href="style.css?v=hive13" />
   <script>window.BGS_THEME = 'scifi'; window.BGS_GAME_ICON = '🧪';</script>
+  <style id="bgsZeroFlashShield">
+    html.bgs-prelogin-locked, html.bgs-prelogin-locked body {
+      background: #f0f9ff !important;
+      overflow: hidden !important;
+    }
+    html.bgs-prelogin-locked body > *:not(#bgsLoginOverlay):not(#bgsConfirmOverlay):not(#identityVerifyModal):not(#bgsPromptIdOverlay):not(#resultModal):not(#dispatch-gate):not(#dispatchGate):not(#pinModal):not(#teacher-pin-modal) {
+      visibility: hidden !important;
+      opacity: 0 !important;
+      pointer-events: none !important;
+    }
+  </style>
+  <script>
+    (function bgsPreLockZeroFlash() {
+      try {
+        var p = new URLSearchParams(location.search);
+        var isPreview = p.get('preview') === 'teacher' && p.get('student') !== '1';
+        if (!isPreview) {
+          document.documentElement.classList.add('bgs-prelogin-locked');
+          window.addEventListener('load', function () {
+            setTimeout(function () {
+              if (!document.querySelector('#bgsLoginOverlay, #bgsConfirmOverlay, #identityVerifyModal, #dispatch-gate:not(.hidden), #dispatchGate:not(.hidden)')) {
+                document.documentElement.classList.remove('bgs-prelogin-locked');
+              }
+            }, 3500);
+          }, { once: true });
+        }
+      } catch (e) {}
+    })();
+  </script>
 </head>
 <body class="hive-body">
   <!-- 全域紅光警戒邊緣閃爍層 -->
@@ -391,7 +420,7 @@
   </div>
 
   <!-- 大廳一標準身分登入 / 教師預覽 / 三階段結算中介外殼 -->
-  <script src="../score-submit-modal.js?v=20261226_v1"></script>
+  <script src="../score-submit-modal.js?v=20270102_zf1"></script>
   <!-- 60fps 全螢幕實景氛圍、閃電弧與 UV 手電筒特效引擎 -->
   <script src="renderer.js?v=hive13"></script>
   <!-- 全螢幕點選式密室逃脫主引擎 -->
