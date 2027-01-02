@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>貪吃河豚 99｜小組 iPad 控制器</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🐡</text></svg>" />
+  <link rel="stylesheet" href="style.css?v=puffer4" />
+  <!-- Firebase Compat SDK（離線自動退回同機 Demo 模式） -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+  <script src="shared.js?v=puffer4"></script>
+  <script src="renderer.js?v=puffer4"></script>
+</head>
+<body class="pad-body">
+  <div id="toastFloat" class="toast-float" role="status" aria-live="polite"></div>
+
+  <!-- 遊戲內確認彈窗（取代原生 alert / confirm） -->
+  <div id="padConfirmModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card compact">
+      <h3 id="padConfirmTitle" style="margin:0 0 8px;font-size:22px;">確認操作</h3>
+      <p id="padConfirmDesc" style="margin:0 0 16px;font-size:16px;font-weight:700;color:#4b6366;"></p>
+      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+        <button type="button" id="padConfirmCancel" class="btn">取消</button>
+        <button type="button" id="padConfirmOk" class="btn btn-gold">確定</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="pad-wrap">
+    <!-- 1. 入房與選組畫面 -->
+    <section id="joinScreen" class="pad-card join-hero">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px;">
+        <div id="padHeroIcon" style="width:74px;flex-shrink:0;"></div>
+        <div>
+          <h1 style="margin:0;font-size:26px;">🐡 貪吃河豚 99</h1>
+          <div style="font-size:14px;color:#bcffe0;font-weight:800;">小組私密暗牌與作答控制器</div>
+        </div>
+      </div>
+      <div id="padSyncPill" class="mode-pill" style="margin-bottom:10px;">偵測連線模式…</div>
+      <div style="font-weight:700;color:#e2f5f2;margin-bottom:10px;">輸入大螢幕上的 4 碼房號，再選擇你們的組別：</div>
+      <div style="display:flex;gap:8px;margin-bottom:8px;">
+        <input id="roomInput" type="text" maxlength="4" placeholder="4 碼房號" style="flex:1;font-size:24px;font-weight:900;text-transform:uppercase;text-align:center;letter-spacing:4px;" />
+        <button type="button" id="btnCheckRoom" class="btn btn-gold">連線</button>
+      </div>
+      <div id="joinStatus" style="font-weight:800;color:#fde68a;min-height:22px;"></div>
+      <div id="teamPickWrap" class="hidden">
+        <div style="font-weight:900;margin-top:8px;color:#ffffff;">點選你們這組的隊名：</div>
+        <div id="teamPickGrid" class="team-grid"></div>
+      </div>
+    </section>
+
+    <!-- 2. 遊戲主控制畫面 -->
+    <div id="playScreen" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
+      <header class="pad-topbar">
+        <span id="padTeamLabel">第 ? 組</span>
+        <span id="padFeedPill" class="mode-pill">0 / 20</span>
+        <div style="display:flex;gap:6px;">
+          <button type="button" id="btnPadMute" class="btn btn-sm btn-slate">🔊</button>
+          <button type="button" id="btnSwitchTeam" class="btn btn-sm">換房</button>
+        </div>
+        <div class="pad-balloon-bar" style="width:100%;">
+          <div id="padBalloonFill" class="pad-balloon-fill" style="width:0%;"></div>
+        </div>
+      </header>
+
+      <section id="mainActionCard" class="pad-card"></section>
+
+      <!-- 私密手牌常駐區（自動 6 秒蓋回防偷窺 + 雙擊確認防誤觸） -->
+      <section class="pad-card hand-zone">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <div>
+            <div style="font-size:17px;font-weight:900;">🔒 本組私密暗牌（別組看不到）</div>
+            <div id="energyRow" style="font-size:13px;font-weight:700;color:#93e9be;margin-top:2px;"></div>
+          </div>
+          <button type="button" id="btnTogglePeek" class="btn btn-gold btn-sm">👁 看暗牌</button>
+        </div>
+        <div id="privateHandArea"></div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+  (function () {
+    'use strict';
+    const S = window.PufferShared;
+    const R = window.PufferRenderer;
+    const sync = S.createSyncClient();
+    const $ = (id) => document.getElementById(id);
+
+    const BIND_KEY = 'bio_puffer99_pad_bind_v2';
+    const BIND_TTL = 12 * 60 * 60 * 1000;
+
+    let roomCode = '';
+    let teamId = '';
+    let myToken = '';
+    let state = null;
+    let myHand = { cards: [] };
+    let isPeeking = false;
+    let autoHideTimer = null;
+    let pendingCardUid = null;
+    let swapChoice = null;
+    let lockGuard = '';
+    let guess = null;
+    let unsubState = null;
+    let unsubHand = null;
+    let clockTimer = null;
+
+    $('padHeroIcon').innerHTML = R.stageFace(1);
+    $('padSyncPill').textContent = sync.modeName === 'firebase' ? '🟢 Firebase 跨機即時連線' : '🟡 同機多分頁 Demo 模式';
+    $('padSyncPill').classList.add(sync.modeName === 'firebase' ? 'online' : 'local');
+
+    function toast(msg, ms = 2200) {
+      const el = $('toastFloat');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => el.classList.remove('show'), ms);
+    }
+
+    function padConfirm(title, desc) {
+      return new Promise((resolve) => {
+        $('padConfirmTitle').textContent = title;
+        $('padConfirmDesc').textContent = desc;
+        $('padConfirmModal').classList.remove('hidden');
+        const done = (ok) => {
+          $('padConfirmModal').classList.add('hidden');
+          $('padConfirmOk').onclick = null;
+          $('padConfirmCancel').onclick = null;
+          resolve(ok);
+        };
+        $('padConfirmOk').onclick = () => done(true);
+        $('padConfirmCancel').onclick = () => done(false);
+      });
+    }
+
+    function loadBinding() {
+      try {
+        const raw = localStorage.getItem(BIND_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!parsed.savedAt || Date.now() - parsed.savedAt > BIND_TTL) {
+          localStorage.removeItem(BIND_KEY);
+          return null;
+        }
+        return parsed;
+      } catch (_e) { return null; }
+    }
+
+    function saveBinding() {
+      try {
+        localStorage.setItem(BIND_KEY, JSON.stringify({ roomCode, teamId, myToken, savedAt: Date.now() }));
+      } catch (_e) {}
+    }
+
+    function clearBinding() {
+      try { localStorage.removeItem(BIND_KEY); } catch (_e) {}
+    }
+
+    function sendAction(type, extra) {
+      if (!state) return;
+      const gKey = [state.roundNumber, state.questionNo, state.phase, state.turnKey, type].join('|');
+      if (lockGuard === gKey) return;
+      lockGuard = gKey;
+      setTimeout(() => { if (lockGuard === gKey) lockGuard = ''; }, 550);
+      S.SoundFX.unlock();
+      sync.pushAction(roomCode, Object.assign({
+        reqId: S.makeId(),
+        teamId,
+        token: myToken,
+        type,
+        turnKey: state.turnKey,
+        phase: state.phase,
+        ts: Date.now()
+      }, extra || {}));
+    }
+
+    function forecastKey() {
+      return [roomCode, teamId, state?.roundNumber, state?.questionNo, state?.turnKey].join('|');
+    }
+
+    function startPeekAutoHide() {
+      clearTimeout(autoHideTimer);
+      if (!isPeeking) return;
+      autoHideTimer = setTimeout(() => {
+        isPeeking = false;
+        pendingCardUid = null;
+        updatePeekBtn();
+        renderPrivateHand();
+      }, 6000);
+    }
+
+    function updatePeekBtn() {
+      $('btnTogglePeek').textContent = isPeeking ? '🙈 蓋回暗牌' : '👁 看暗牌 (6秒)';
+    }
+
+    function isMyTurn() {
+      if (!state || !teamId) return false;
+      const cur = state.teams[state.turnIndex];
+      return cur && cur.id === teamId;
+    }
+
+    async function init() {
+      document.addEventListener('pointerdown', () => S.SoundFX.unlock(), { once: true });
+      const params = new URLSearchParams(window.location.search);
+      const urlRoom = (params.get('room') || '').trim().toUpperCase();
+      const saved = loadBinding();
+
+      $('btnCheckRoom').onclick = () => { S.SoundFX.unlock(); connectToRoom($('roomInput').value.trim().toUpperCase()); };
+      $('roomInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('btnCheckRoom').click(); });
+
+      $('btnPadMute').onclick = () => {
+        const m = S.SoundFX.toggleMute();
+        $('btnPadMute').textContent = m ? '🔇' : '🔊';
+      };
+
+      $('btnSwitchTeam').onclick = async () => {
+        const ok = await padConfirm('離開目前房間？', '離開後需要重新掃碼或輸入房號選擇組別。');
+        if (!ok) return;
+        clearBinding();
+        if (unsubState) unsubState();
+        if (unsubHand) unsubHand();
+        roomCode = '';
+        teamId = '';
+        state = null;
+        $('playScreen').classList.add('hidden');
+        $('joinScreen').classList.remove('hidden');
+      };
+
+      $('btnTogglePeek').onclick = () => {
+        isPeeking = !isPeeking;
+        if (!isPeeking) pendingCardUid = null;
+        updatePeekBtn();
+        startPeekAutoHide();
+        renderPrivateHand();
+      };
+
+      if (saved && (!urlRoom || urlRoom === saved.roomCode)) {
+        roomCode = saved.roomCode;
+        teamId = saved.teamId;
+        myToken = saved.myToken;
+        $('roomInput').value = roomCode;
+        try {
+          const exists = await sync.roomExists(roomCode);
+          if (exists) {
+            toast('已自動重連回原組別！');
+            subscribeAndEnter();
+            return;
+          }
+        } catch (_e) {}
+      }
+
+      if (urlRoom) {
+        $('roomInput').value = urlRoom;
+        connectToRoom(urlRoom);
+      }
+    }
+
+    async function connectToRoom(code) {
+      if (!/^[A-Z0-9]{4,6}$/.test(code)) {
+        $('joinStatus').textContent = '請輸入大螢幕上的 4 碼英數房號。';
+        return;
+      }
+      $('joinStatus').textContent = '連線搜尋房間中…';
+      try {
+        const exists = await sync.roomExists(code);
+        if (!exists) {
+          $('joinStatus').textContent = '找不到此房號，請確認大螢幕是否已開啟房間。';
+          return;
+        }
+      } catch (err) {
+        $('joinStatus').textContent = `連線失敗（${err.message || '網路異常'}），請稍後再試。`;
+        return;
+      }
+      roomCode = code;
+      $('joinStatus').textContent = '✅ 已連上講台！請點選你們這組：';
+      if (unsubState) unsubState();
+      unsubState = sync.subscribeState(roomCode, (newState) => {
+        state = newState;
+        if (!teamId) renderTeamPicker();
+        else renderPlayUI();
+      });
+    }
+
+    function renderTeamPicker() {
+      if (!state) return;
+      $('teamPickWrap').classList.remove('hidden');
+      const grid = $('teamPickGrid');
+      grid.innerHTML = state.teams.map((t) => {
+        const taken = Boolean(t.boundToken && t.boundToken !== myToken);
+        return `<button type="button" class="btn ${taken ? '' : 'btn-teal'}" data-pick="${t.id}" ${taken ? 'disabled' : ''} style="flex-direction:column;padding:12px;">
+          <span style="font-size:20px;">${S.escapeHtml(t.emoji || '🐠')} ${S.escapeHtml(t.name)}</span>
+          <small style="font-size:12px;">${taken ? '已由其他平板綁定' : '點此加入'}</small>
+        </button>`;
+      }).join('');
+
+      grid.querySelectorAll('[data-pick]').forEach((btn) => {
+        btn.onclick = async () => {
+          const picked = state.teams.find((t) => t.id === btn.dataset.pick);
+          if (!picked) return;
+          const ok = await padConfirm(`確認加入【${picked.emoji || ''} ${picked.name}】？`, '確認後將綁定這台平板為本組私密暗牌控制器。');
+          if (!ok) return;
+          teamId = picked.id;
+          myToken = myToken || S.makeId();
+          saveBinding();
+          sync.pushAction(roomCode, { reqId: S.makeId(), teamId, token: myToken, type: 'JOIN', ts: Date.now() });
+          subscribeAndEnter();
+        };
+      });
+    }
+
+    function subscribeAndEnter() {
+      $('joinScreen').classList.add('hidden');
+      $('playScreen').classList.remove('hidden');
+      updatePeekBtn();
+
+      if (unsubState) unsubState();
+      unsubState = sync.subscribeState(roomCode, (newState) => {
+        state = newState;
+        const me = state.teams.find((t) => t.id === teamId);
+        if (!me) return;
+        if (me.boundToken && me.boundToken !== myToken) {
+          toast('此組別已被老師解綁或由另一台平板接手', 3000);
+          clearBinding();
+          teamId = '';
+          $('playScreen').classList.add('hidden');
+          $('joinScreen').classList.remove('hidden');
+          renderTeamPicker();
+          return;
+        }
+        if (!me.boundToken) {
+          sync.pushAction(roomCode, { reqId: S.makeId(), teamId, token: myToken, type: 'JOIN', ts: Date.now() });
+        }
+        if (state.phase !== 'ACTION_CHOICE') {
+          pendingCardUid = null;
+          swapChoice = null;
+        }
+        renderPlayUI();
+      });
+
+      if (unsubHand) unsubHand();
+      unsubHand = sync.subscribePrivateHand(roomCode, teamId, (handObj) => {
+        myHand = { cards: S.normalizeArray(handObj && handObj.cards) };
+        renderPrivateHand();
+        if (state && state.phase === 'ACTION_CHOICE' && isMyTurn()) renderMainArea();
+      });
+    }
+
+    function tickClocks() {
+      clearInterval(clockTimer);
+      if (!state || !['QUESTION', 'RESCUE'].includes(state.phase) || !state.phaseEndsAt) return;
+      const update = () => {
+        const el = document.querySelector('[data-pad-clock]');
+        if (!el || !state) { clearInterval(clockTimer); return; }
+        const left = Math.max(0, Math.ceil((state.phaseEndsAt - Date.now()) / 1000));
+        el.textContent = `${left}s`;
+      };
+      update();
+      clockTimer = setInterval(update, 250);
+    }
+
+    function renderPlayUI() {
+      if (!state) return;
+      const me = state.teams.find((t) => t.id === teamId);
+      if (!me) return;
+      const cap = S.getDisplayCap(state.mode, state.limit);
+      $('padTeamLabel').textContent = `${me.emoji || ''} ${me.name}｜房號 ${roomCode}`;
+      const remain = state.limit - state.feedCount;
+      $('padFeedPill').textContent = remain <= 4 && remain > 0
+        ? `${state.feedCount}/${cap}・差${remain}爆!`
+        : `${state.feedCount} / ${cap}`;
+      const fill = $('padBalloonFill');
+      if (fill) fill.style.width = `${Math.min(100, (state.feedCount / Math.max(1, state.limit)) * 100)}%`;
+      $('energyRow').innerHTML = me.usedPower
+        ? '⚡ 本局已使用過消氣能量'
+        : `🔋 研究能量 ${R.energyCells(me)}（${me.energy || 0}/5 集滿可消氣）`;
+
+      renderMainArea();
+      renderPrivateHand();
+      R.decorateStage(state, false);
+      tickClocks();
+
+      if (['WRONG_EXPLAIN', 'ACTION_CHOICE'].includes(state.phase) && guess?.key === forecastKey() && !isMyTurn() && state.currentQuestion) {
+        const right = state.lastResult?.correctIndex;
+        if (typeof right === 'number') {
+          const hit = guess.index === right;
+          const note = document.createElement('div');
+          note.className = 'forecast-note';
+          note.textContent = hit
+            ? `🎯 預測命中！+1 研究能量（正解 ${'ABCD'[right]}）`
+            : `這次押 ${'ABCD'[guess.index]} 沒中，正解是 ${'ABCD'[right]}：${state.currentQuestion.options[right]}`;
+          $('mainActionCard').prepend(note);
+        }
+      }
+    }
+
+    function renderMainArea() {
+      const box = $('mainActionCard');
+      if (!state) return;
+      const mine = isMyTurn();
+      const cur = state.teams[state.turnIndex];
+      const me = state.teams.find((t) => t.id === teamId);
+      box.classList.toggle('my-turn-glow', mine && ['QUESTION', 'ACTION_CHOICE', 'RESCUE'].includes(state.phase));
+
+      if (state.paused) {
+        box.innerHTML = `<div style="text-align:center;padding:28px 10px;">
+          <div style="font-size:44px;">👨‍🏫</div>
+          <div style="font-size:24px;font-weight:900;margin-top:8px;">老師講解中，請看黑板！</div>
+        </div>`;
+        return;
+      }
+
+      if (state.phase === 'LOBBY') {
+        box.innerHTML = `<div style="text-align:center;padding:20px 0;">
+          <div style="width:128px;margin:0 auto;">${R.stageFace(1)}</div>
+          <div style="font-size:24px;font-weight:900;margin-top:8px;">已入房準備就緒！</div>
+          <div style="font-weight:700;color:#4b6366;margin-top:4px;">等待老師在大螢幕按下「開始餵河豚」</div>
+        </div>`;
+        return;
+      }
+
+      if (state.phase === 'RESCUE' && state.currentQuestion) {
+        const q = state.currentQuestion;
+        const ventAmt = state.mode === '99' ? 10 : 3;
+        box.innerHTML = `
+          <div class="sos">
+            <b>⚡ 最後救援・${S.escapeHtml(cur.name)}</b>
+            <span class="timer-badge" data-pad-clock>10s</span>
+          </div>
+          <div style="font-size:20px;font-weight:900;line-height:1.4;margin-bottom:10px;">${S.escapeHtml(q.text)}</div>
+          <div class="pad-opt-grid">
+            ${q.options.map((opt, i) => `<button type="button" class="opt-btn" ${mine ? `data-rescue="${i}"` : 'disabled'}>
+              <span class="opt-letter">${'ABCD'[i]}</span><span>${S.escapeHtml(opt)}</span>
+            </button>`).join('')}
+          </div>
+          <small class="tip">答對立刻打嗝消氣 ${ventAmt}，答錯或超時直接撐爆！</small>`;
+        box.querySelectorAll('[data-rescue]').forEach((b) => {
+          b.onclick = () => sendAction('RESCUE', { index: Number(b.dataset.rescue) });
+        });
+        return;
+      }
+
+      if (state.phase === 'QUESTION' && state.currentQuestion) {
+        const q = state.currentQuestion;
+        const readLocked = state.readLockUntil && Date.now() < state.readLockUntil;
+        box.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-weight:900;font-size:16px;color:${mine ? '#9b2226' : '#0c4a6e'};">
+            <span>${mine ? '🔔 輪到你們組答題！' : `🔮 預測 ${S.escapeHtml(cur.name)} 會選哪個？`}</span>
+            ${state.timerOff ? '<span class="timer-badge">♾️ 不限時</span>' : '<span class="timer-badge" data-pad-clock>--s</span>'}
+          </div>
+          ${readLocked && mine ? '<div class="forecast-note" style="background:#fef3c7;border-color:#d97706;color:#78350f;margin-top:8px;">👀 讀題保護中…先和組員討論再作答！</div>' : ''}
+          <div style="font-size:21px;font-weight:900;line-height:1.4;margin-top:8px;">${S.escapeHtml(q.text)}</div>
+          <div class="pad-opt-grid">
+            ${q.options.map((opt, i) => `<button type="button" class="opt-btn" ${mine ? `data-ans="${i}"` : `data-guess="${i}"`}>
+              <span class="opt-letter">${'ABCD'[i]}</span><span>${S.escapeHtml(opt)}</span>
+            </button>`).join('')}
+          </div>`;
+        if (mine) {
+          box.querySelectorAll('[data-ans]').forEach((b) => {
+            b.onclick = () => {
+              if (state.readLockUntil && Date.now() < state.readLockUntil) {
+                toast('先看清楚題目，馬上開放作答！', 1200);
+                return;
+              }
+              sendAction('ANSWER', { optionIndex: Number(b.dataset.ans) });
+            };
+          });
+        } else {
+          const fk = forecastKey();
+          const paint = () => box.querySelectorAll('[data-guess]').forEach((b) => {
+            b.setAttribute('aria-pressed', String(guess?.key === fk && guess.index === Number(b.dataset.guess)));
+          });
+          box.querySelectorAll('[data-guess]').forEach((b) => {
+            b.onclick = () => {
+              guess = { key: fk, index: Number(b.dataset.guess) };
+              paint();
+              S.SoundFX.unlock();
+              sync.pushAction(roomCode, {
+                reqId: S.makeId(), teamId, token: myToken,
+                type: 'PREDICT', phase: state.phase, turnKey: state.turnKey,
+                index: guess.index, ts: Date.now()
+              });
+              toast(`已預測 ${'ABCD'[guess.index]}！`, 1000);
+            };
+          });
+          paint();
+        }
+        return;
+      }
+
+      if (state.phase === 'WRONG_EXPLAIN' && state.lastResult) {
+        const lr = state.lastResult;
+        box.innerHTML = `<div class="explain-box">
+          <div style="font-size:20px;color:#9b2226;margin-bottom:6px;">❌ ${S.escapeHtml(lr.message)}</div>
+          <div style="color:#0b674f;margin-bottom:4px;">正解：${S.escapeHtml(lr.correctOption)}</div>
+          <div style="font-size:16px;">解析：${S.escapeHtml(lr.explanation)}</div>
+        </div>`;
+        return;
+      }
+
+      if (state.phase === 'ACTION_CHOICE') {
+        if (!mine) {
+          box.innerHTML = `<div style="text-align:center;font-weight:900;font-size:20px;padding:18px 0;">
+            ${S.escapeHtml(cur.emoji || '')} ${S.escapeHtml(cur.name)} 答對了！正在決定要餵河豚還是甩暗牌…
+          </div>`;
+          return;
+        }
+        const maxSlots = state.handLimitMode === '2' || (me && me.slot2Unlocked) ? 2 : 1;
+        const deckLeft = state.remainingDeckCount || 0;
+        const isFull = myHand.cards.length >= maxSlots;
+        const feedOpts = S.getFeedOptions(state.feedCount, state.mode, state.limit);
+        const ventAmt = state.mode === '99' ? 10 : 3;
+
+        let drawHint = '';
+        let swapHtml = '';
+        if (deckLeft === 0) {
+          drawHint = '<div style="font-size:14px;font-weight:800;color:#0c4a6e;">📦 牌庫已抽空，答對餵食改集 +1 研究能量！</div>';
+        } else if (!isFull) {
+          drawHint = '<div style="font-size:15px;font-weight:900;color:#0b674f;">✨ 餵食存活後自動秘密抽 1 張暗牌！</div>';
+        } else {
+          drawHint = '<div style="font-size:14px;font-weight:900;color:#9b2226;">手牌已滿！餵食時可選「棄舊換新（舊牌會當場翻開）」：</div>';
+          swapHtml = `<div class="swap-bar">
+            <button type="button" class="swap-chip ${swapChoice === null ? 'active' : ''}" data-swap="">保留原牌</button>
+            ${myHand.cards.map((_, i) => `<button type="button" class="swap-chip ${swapChoice === i ? 'active' : ''}" data-swap="${i}">棄第 ${i + 1} 張換新</button>`).join('')}
+          </div>`;
+        }
+
+        let valveHtml = '';
+        if (me && me.energy === 5 && !me.usedPower && state.feedCount > 0) {
+          valveHtml += `<button type="button" class="btn valve" data-valve="power">⚡ 消耗 5 點能量：消氣 ${Math.min(state.feedCount, ventAmt)} 並交棒</button>`;
+        }
+        if (state.limit - state.feedCount === 1 && me && !me.rescueUsed && myHand.cards.length === 0) {
+          valveHtml += `<button type="button" class="btn valve" data-valve="rescue">🛟 最後救援：挑戰 10 秒快答消氣</button>`;
+        }
+
+        box.innerHTML = `
+          <div style="font-size:21px;font-weight:900;color:#0b674f;margin-bottom:6px;">✅ 答對了！請選擇行動</div>
+          ${drawHint}
+          ${swapHtml}
+          <div class="feed-grid">
+            ${feedOpts.map((o) => `<button type="button" class="btn ${o.isBoom ? 'btn-red' : 'btn-amber'}" data-feed="${o.delta}">
+              +${o.delta}<small>→ ${state.feedCount + o.delta}${o.isBoom ? ' 爆！' : ''}</small>
+            </button>`).join('')}
+          </div>
+          ${valveHtml}
+          <div style="font-size:13px;font-weight:700;color:#4b6366;margin-top:8px;text-align:center;">
+            ${myHand.cards.length ? '也可點下方「看暗牌」打出一張深海特牌代替餵食！' : ''}
+          </div>`;
+
+        box.querySelectorAll('[data-valve]').forEach((b) => {
+          b.onclick = () => sendAction('VALVE', { kind: b.dataset.valve });
+        });
+        box.querySelectorAll('[data-swap]').forEach((b) => {
+          b.onclick = () => {
+            swapChoice = b.dataset.swap === '' ? null : Number(b.dataset.swap);
+            renderMainArea();
+          };
+        });
+        box.querySelectorAll('[data-feed]').forEach((b) => {
+          b.onclick = async () => {
+            const delta = Number(b.dataset.feed);
+            if (state.feedCount + delta >= state.limit) {
+              const ok = await padConfirm('⚠️ 這會直接撐爆河豚！', `確定要餵 +${delta} 讓河豚爆裂嗎？`);
+              if (!ok) return;
+            }
+            sendAction('FEED', { delta, swapIndex: swapChoice });
+          };
+        });
+        return;
+      }
+
+      if (state.phase === 'ANIMATING' && state.lastResult) {
+        box.innerHTML = `<div style="text-align:center;font-size:20px;font-weight:900;padding:18px 0;">${S.escapeHtml(state.lastResult.message)}</div>`;
+        return;
+      }
+
+      if (state.phase === 'BOOM') {
+        const lost = state.loserTeamId === teamId;
+        box.innerHTML = `<div style="text-align:center;padding:16px 0;">
+          <div style="font-size:48px;">${lost ? '💥' : '🎉'}</div>
+          <div style="font-size:24px;font-weight:900;">${lost ? '你們把河豚撐爆了！' : '太神啦！本組安全存活！'}</div>
+          <div style="font-weight:700;color:#4b6366;margin-top:6px;">看大螢幕抽出爆笑收尾任務，或等老師開啟下一隻河豚！</div>
+        </div>`;
+      }
+    }
+
+    function renderPrivateHand() {
+      const area = $('privateHandArea');
+      if (!state) return;
+      if (myHand.cards.length === 0) {
+        area.innerHTML = '<div style="opacity:.82;font-weight:700;padding:12px 0;text-align:center;">目前沒有暗牌，答對餵河豚就能秘密抽牌！</div>';
+        return;
+      }
+
+      const canPlayNow = isMyTurn() && state.phase === 'ACTION_CHOICE';
+      area.innerHTML = myHand.cards.map((c, idx) => {
+        if (!isPeeking) {
+          return `<div class="hand-card peek-hidden" data-peek-open="1">
+            <div style="font-size:19px;font-weight:900;">🎴 暗牌 #${idx + 1}（已防偷窺遮蔽）</div>
+            <div style="font-size:13px;color:#fde68a;margin-top:4px;">點一下偷看 6 秒</div>
+          </div>`;
+        }
+        const meta = S.CARD_DEFS[c.cardId];
+        const expanded = pendingCardUid === c.uid && canPlayNow;
+        let extra = '';
+
+        if (expanded && c.cardId === 'FLEX2') {
+          const amt = state.mode === '99' ? 10 : 2;
+          extra = `<div style="display:flex;gap:8px;">
+            <button type="button" class="btn btn-amber" style="flex:1;" data-flex="plus" data-uid="${c.uid}">確認 +${amt}</button>
+            <button type="button" class="btn btn-teal" style="flex:1;" data-flex="minus" data-uid="${c.uid}">確認 -${amt}</button>
+          </div>`;
+        } else if (expanded && c.cardId === 'TARGET') {
+          const others = state.teams.filter((t) => t.id !== teamId);
+          extra = `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            ${others.map((t) => `<button type="button" class="btn btn-gold btn-sm" data-target="${t.id}" data-uid="${c.uid}">👉 ${S.escapeHtml(t.emoji || '')} ${S.escapeHtml(t.name)}</button>`).join('')}
+          </div>`;
+        } else if (expanded) {
+          extra = `<button type="button" class="btn btn-red" style="width:100%;" data-confirm-play="${c.uid}">✅ 確認打出【${meta.name}】！</button>`;
+        }
+
+        return `<div class="hand-card" style="border-color:${meta.color};">
+          <div class="hand-card-row">
+            ${R.cardArt(c.cardId)}
+            <div style="flex:1;min-width:0;">
+              <div style="font-size:20px;font-weight:900;">${meta.icon} ${meta.name}</div>
+              <div style="font-size:13px;color:#fde68a;font-weight:700;">${meta.getLabel(state.mode, state.limit)}｜${S.escapeHtml(meta.getDesc(state.mode, state.limit))}</div>
+            </div>
+            <button type="button" class="btn ${expanded ? '' : 'btn-gold'} btn-sm" data-select-card="${c.uid}" ${canPlayNow ? '' : 'disabled'}>
+              ${canPlayNow ? (expanded ? '取消' : '選取') : '待命'}
+            </button>
+          </div>
+          ${extra}
+        </div>`;
+      }).join('');
+
+      area.querySelectorAll('[data-peek-open]').forEach((el) => {
+        el.onclick = () => {
+          isPeeking = true;
+          updatePeekBtn();
+          startPeekAutoHide();
+          renderPrivateHand();
+        };
+      });
+      area.querySelectorAll('[data-select-card]').forEach((b) => {
+        b.onclick = () => {
+          const uid = b.dataset.selectCard;
+          pendingCardUid = pendingCardUid === uid ? null : uid;
+          startPeekAutoHide();
+          renderPrivateHand();
+        };
+      });
+      area.querySelectorAll('[data-confirm-play]').forEach((b) => {
+        b.onclick = () => {
+          pendingCardUid = null;
+          isPeeking = false;
+          updatePeekBtn();
+          sendAction('PLAY_CARD', { cardUid: b.dataset.confirmPlay });
+        };
+      });
+      area.querySelectorAll('[data-flex]').forEach((b) => {
+        b.onclick = () => {
+          pendingCardUid = null;
+          isPeeking = false;
+          updatePeekBtn();
+          sendAction('PLAY_CARD', { cardUid: b.dataset.uid, option: b.dataset.flex });
+        };
+      });
+      area.querySelectorAll('[data-target]').forEach((b) => {
+        b.onclick = () => {
+          pendingCardUid = null;
+          isPeeking = false;
+          updatePeekBtn();
+          sendAction('PLAY_CARD', { cardUid: b.dataset.uid, targetTeamId: b.dataset.target });
+        };
+      });
+    }
+
+    init();
+  })();
+  </script>
+</body>
+</html>

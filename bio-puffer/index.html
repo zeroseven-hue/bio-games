@@ -1,0 +1,1918 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>貪吃河豚 99：深海九九心理戰 | Bio-Puffer 99</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🐡</text></svg>" />
+  <link rel="stylesheet" href="style.css?v=puffer4" />
+  <script>
+    window.BGS_THEME = 'scifi';
+    window.BGS_GAME_ICON = '🐡';
+    window.__DISABLE_BGS_AUTO_LOGIN__ = true;
+  </script>
+  <!-- Firebase Compat SDK（離線自動退回同機 Demo 模式） -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+  <!-- 本地優先 QR Code 產生器 -->
+  <script src="../qrcode.min.js?v=1.0"></script>
+  <script src="shared.js?v=puffer4"></script>
+  <script src="renderer.js?v=puffer4"></script>
+</head>
+<body>
+  <div id="toastFloat" class="toast-float" role="status" aria-live="polite"></div>
+
+  <!-- 教師預覽提示浮動條 -->
+  <div id="previewRibbon" class="preview-ribbon hidden">
+    <span>👩‍🏫 教師預覽／講台主持模式（免登入・不誤傳個人成績）</span>
+    <button type="button" id="btnClosePreviewRibbon" aria-label="關閉提示">×</button>
+  </div>
+
+  <!-- 課堂派卷守門員（無 preview=teacher 且無 unit 且非已登入教師時阻擋） -->
+  <div id="dispatchGate" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card compact">
+      <div style="font-size:48px;margin-bottom:8px;">🔒</div>
+      <h2 style="margin:0 0 8px;font-size:26px;">課堂專屬測驗任務</h2>
+      <p style="font-weight:700;color:#4b6366;line-height:1.5;margin:0 0 14px;">
+        本遊戲僅限課堂測驗使用，請掃描老師白板上的 <strong>QR Code</strong> 進入作答。
+      </p>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <button type="button" id="btnGateTeacherUnlock" class="btn btn-gold">🔑 教師講台解鎖（輸入管理密碼）</button>
+        <a href="../index.html" class="btn">← 返回大廳一</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- 教師管理 PIN 密碼鎖（**** 遮罩，絕不外洩密碼） -->
+  <div id="pinModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="pin-card">
+      <div style="font-size:40px;margin-bottom:6px;">🔐</div>
+      <h3 style="margin:0 0 6px;font-size:22px;">教師講台管理鎖</h3>
+      <p style="margin:0;color:#94a3b8;font-size:14px;">請輸入教師管理密碼以開啟講台設定與開房功能：</p>
+      <input type="password" id="pinInput" placeholder="請輸入密碼" maxlength="10" autocomplete="off" />
+      <div id="pinError" class="pin-error"></div>
+      <div style="display:flex;gap:8px;justify-content:center;">
+        <button type="button" id="btnPinCancel" class="btn btn-slate">取消</button>
+        <button type="button" id="btnPinUnlock" class="btn btn-gold">🔓 解鎖</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 遊戲內確認對話框（取代原生 alert / confirm） -->
+  <div id="confirmModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" style="z-index:6500;">
+    <div class="modal-card compact">
+      <h3 id="confirmTitle" style="margin:0 0 8px;font-size:22px;">確認操作</h3>
+      <p id="confirmDesc" style="margin:0 0 16px;font-weight:700;color:#4b6366;line-height:1.5;"></p>
+      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+        <button type="button" id="confirmCancel" class="btn">取消</button>
+        <button type="button" id="confirmOk" class="btn btn-gold">確認</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 教師一鍵緊急暫停（空白鍵 Space） -->
+  <div id="pauseModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" style="z-index:6000;">
+    <div class="modal-card compact">
+      <div style="font-size:56px;">👨‍🏫</div>
+      <h2 style="margin:8px 0;font-size:30px;">老師講解中，請看黑板</h2>
+      <p style="font-weight:700;color:#4b6366;margin:0 0 16px;">倒數計時、音效與各組作答已全面凍結。</p>
+      <button type="button" id="btnResumeGame" class="btn btn-gold" style="font-size:20px;width:100%;">▶ 繼續餵河豚</button>
+    </div>
+  </div>
+
+  <!-- 課堂總時間到期提示 -->
+  <div id="classTimeUpModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" style="z-index:6200;">
+    <div class="modal-card compact">
+      <div style="font-size:46px;">⏰</div>
+      <h2 style="margin:6px 0;font-size:26px;">預設課堂時間已到！</h2>
+      <p style="font-weight:700;color:#4b6366;margin:0 0 16px;">請選擇接下來的收尾節奏（準時下課不拖堂）：</p>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <button type="button" id="btnSuddenDeath" class="btn btn-red">🔥 最後一擊驟死（河豚直衝臨界點！）</button>
+        <button type="button" id="btnExtend3Min" class="btn btn-teal">➕ 延長 3 分鐘繼續玩</button>
+        <button type="button" id="btnEndNow" class="btn btn-gold">🏁 立即結算頒獎＆抽收尾任務</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 講台斷線救援：組長偷看／代出暗牌視窗 -->
+  <div id="proxyHandModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" style="z-index:6100;">
+    <div class="modal-card compact" style="width:min(540px,100%);text-align:left;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
+        <h3 id="proxyHandTitle" style="margin:0;font-size:22px;">🛟 平板斷線救援・代出暗牌</h3>
+        <button type="button" id="btnCloseProxyHand" class="btn btn-sm">關閉</button>
+      </div>
+      <p style="margin:0 0 10px;font-size:14px;font-weight:700;color:#9b2226;">請其他組先別偷看！組長可直接於講台點選打出本組暗牌：</p>
+      <div id="proxyHandList"></div>
+    </div>
+  </div>
+
+  <!-- ========== 1. 講台開局設定畫面 ========== -->
+  <main id="setupScreen" class="setup-screen">
+    <header class="setup-header">
+      <div id="heroMascot"></div>
+      <h1 class="setup-title"><small>大廳一 · 全班分組競賽 · 雙螢幕心理戰</small>貪吃河豚 <em>99</em></h1>
+      <div class="header-pills">
+        <span id="syncModeBadge" class="mode-pill">偵測連線模式…</span>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <a href="../index.html" class="btn btn-sm btn-slate">← 回大廳一</a>
+          <button type="button" id="btnToggleScript" class="btn btn-sm btn-gold">🎤 30 秒開場台詞</button>
+        </div>
+      </div>
+    </header>
+
+    <div id="scriptPreviewBox" class="script-preview-box hidden" style="margin-bottom:12px;"></div>
+
+    <div class="setup-grid">
+      <!-- 左欄：題庫與分組 -->
+      <div>
+        <div class="cfg-box">
+          <div class="cfg-label">
+            <span>01　生物題庫單元（對接大廳一共用題庫）</span>
+            <button type="button" id="btnAddUnit" class="btn btn-sm btn-teal">＋ 加入混題</button>
+          </div>
+          <div class="inline-row">
+            <select id="unitSelect" style="flex:1;min-width:220px;">
+              <option value="">載入大廳一題庫索引中…</option>
+            </select>
+          </div>
+          <div id="selectedUnitsList" class="unit-selected-list"></div>
+          <small style="display:block;color:#4b6366;font-weight:700;margin-top:6px;">
+            💡 若不加入自選單元，預設採用上方目前選取的單元；若離線則自動切換精選 20 題生物快答。
+          </small>
+        </div>
+
+        <div class="cfg-box">
+          <div class="cfg-label">
+            <span>02　班級與分組（支援 2 ～ 8 組）</span>
+            <div style="display:flex;gap:6px;">
+              <button type="button" id="btnOceanNames" class="btn btn-sm">🐋 海洋隊名</button>
+              <button type="button" id="btnNumberNames" class="btn btn-sm">第1～N組</button>
+            </div>
+          </div>
+          <div class="inline-row">
+            <label style="font-weight:800;">班級：
+              <select id="classSelect"></select>
+            </label>
+            <label style="font-weight:800;">組數：
+              <select id="teamCountSelect">
+                <option value="2">2 組對決</option>
+                <option value="3">3 組競賽</option>
+                <option value="4" selected>4 組標準</option>
+                <option value="5">5 組競賽</option>
+                <option value="6">6 組推薦</option>
+                <option value="7">7 組大班</option>
+                <option value="8">8 組全開</option>
+              </select>
+            </label>
+          </div>
+          <div id="seatInputs" class="seat-inputs"></div>
+        </div>
+      </div>
+
+      <!-- 右欄：課堂彈性時間與九九規則 -->
+      <div>
+        <div class="cfg-box">
+          <div class="cfg-label">
+            <span>03　⏱️ 本節課可用時間（老師自由掌控）</span>
+            <span id="recHint" style="font-size:13px;color:#0284c7;font-weight:800;"></span>
+          </div>
+          <div class="time-presets" id="timePresetGrid">
+            <button type="button" class="time-chip" data-mins="8">⚡ 8 分鐘快閃<small>下課前 1 隻</small></button>
+            <button type="button" class="time-chip active" data-mins="12">🔥 12 分鐘緊湊<small>標準 1～2 隻</small></button>
+            <button type="button" class="time-chip" data-mins="18">🏆 18 分鐘激戰<small>適合 6～8 組</small></button>
+            <button type="button" class="time-chip" data-mins="25">👑 25 分鐘以上<small>正統 0→99</small></button>
+            <button type="button" class="time-chip" data-mins="0">♾️ 不限總時間<small>老師隨時收尾</small></button>
+            <button type="button" class="time-chip" data-mins="custom">✏️ 自訂分鐘<small>3～45 分鐘</small></button>
+          </div>
+          <div id="customMinsWrap" class="inline-row hidden" style="margin-bottom:8px;">
+            <label style="font-weight:800;">自訂可用時間：
+              <input id="customMinsInput" type="number" min="3" max="45" value="15" style="width:82px;" /> 分鐘
+            </label>
+          </div>
+          <div class="inline-row">
+            <label style="font-weight:800;">爆炸刻度：
+              <select id="gameModeSelect">
+                <option value="15">0 → 15 顆（閃電快閃）</option>
+                <option value="20" selected>0 → 20 顆（標準節奏）</option>
+                <option value="30">0 → 30 顆（6～8 組推薦）</option>
+                <option value="99">0 → 99 大數（達 100 爆）</option>
+              </select>
+            </label>
+            <label style="font-weight:800;">單題限時：
+              <select id="qSecSelect">
+                <option value="20">20 秒</option>
+                <option value="25">25 秒</option>
+                <option value="30" selected>30 秒</option>
+                <option value="45">45 秒</option>
+                <option value="0">♾️ 不限時</option>
+              </select>
+            </label>
+          </div>
+        </div>
+
+        <div class="cfg-box">
+          <div class="cfg-label"><span>04　九九心理戰規則與防拖戲</span></div>
+          <div class="inline-row" style="margin-bottom:8px;">
+            <label style="font-weight:800;">暗牌上限：
+              <select id="handLimitSelect">
+                <option value="1" selected>每組 1 張（推薦防拖戲）</option>
+                <option value="2">每組 2 張（高段博弈）</option>
+                <option value="streak2">預設 1 張（連對 2 題解鎖第 2 格）</option>
+              </select>
+            </label>
+            <label style="font-weight:800;">前幾題不出 99% 極限：
+              <input id="safeFirstN" type="number" min="0" max="10" value="4" style="width:68px;" />
+            </label>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:7px;font-weight:700;font-size:14px;">
+            <label><input id="wasabiToggle" type="checkbox" /> 加入「🌶️ 地獄芥末辣蝦」（取代 1 張消氣，抽到噴火不鎖上限）</label>
+            <label><input id="readLockToggle" type="checkbox" checked /> 開啟「3 秒讀題防秒猜保護鎖」（防止組員誤戳 A）</label>
+            <label><input id="scoreSubmitToggle" type="checkbox" /> 爆裂結算時自動同步 1 次至 Google 試算表 (GAS)</label>
+          </div>
+        </div>
+
+        <button type="button" id="btnCreateRoom" class="btn btn-gold" style="width:100%;font-size:23px;padding:15px;">
+          🚀 開啟大螢幕雙螢幕房間
+        </button>
+      </div>
+    </div>
+  </main>
+
+  <!-- ========== 2. 主戰場 16:9 畫面 ========== -->
+  <div id="gameScreen" class="game-shell hidden">
+    <header class="topbar">
+      <div class="topbar-left">
+        <span id="roomCodeBadge" class="room-badge">房號 ----</span>
+        <span id="roundBadge" class="mode-pill">第 1 隻</span>
+        <span id="turnBanner" class="turn-banner">等待小組加入</span>
+        <span id="dirBadge" class="dir-pill">↻ 順時針</span>
+        <span id="classClockPill" class="class-clock-pill hidden" title="點一下可延長 2 分鐘">⏳ --:--</span>
+        <span id="bankSourceTag" style="font-size:13px;font-weight:700;color:#fde68a;"></span>
+      </div>
+      <div class="topbar-right">
+        <button type="button" id="btnZoom" class="btn btn-sm btn-slate">🔍 大字</button>
+        <button type="button" id="btnMute" class="btn btn-sm btn-slate">🔊 音效</button>
+        <button type="button" id="btnPause" class="btn btn-sm btn-slate" title="快捷鍵 Space">⏸ 暫停</button>
+        <button type="button" id="btnUndo" class="btn btn-sm btn-slate">↩ 復原</button>
+        <button type="button" id="btnReroll" class="btn btn-sm btn-slate">🔀 換題</button>
+        <button type="button" id="btnSkip" class="btn btn-sm btn-slate">⏭ 跳組</button>
+        <button type="button" id="btnForceEnd" class="btn btn-sm btn-red">💥 結算</button>
+        <button type="button" id="btnBackSetup" class="btn btn-sm btn-slate">⚙ 新局</button>
+      </div>
+    </header>
+
+    <div class="arena">
+      <section id="stagePanel" class="stage-panel">
+        <div class="meter-wrap">
+          <span id="meterNum" class="meter-num">0</span>
+          <span id="meterMax" class="meter-max">/ 20</span>
+        </div>
+        <div class="meter-bar"><div id="meterFill" class="meter-fill"></div></div>
+        <div id="pufferBox">
+          <div class="burst-ring" aria-hidden="true"></div>
+          <div id="previewRing" class="preview-ring" aria-hidden="true"></div>
+          <div id="pufferActor"></div>
+        </div>
+        <strong id="gap">再餵 20 就爆！</strong>
+        <div id="stageOverlay" class="stage-overlay"></div>
+      </section>
+
+      <aside class="tracker-panel">
+        <h2 class="tracker-title">📊 剩餘神卡算牌板</h2>
+        <div id="trackerFormula" class="tracker-formula">🎴 未曝光共 10 張<br/>＝ 📦 牌庫 10 ＋ 🕵️ 暗藏 0</div>
+        <div id="trackerList" style="display:flex;flex-direction:column;gap:6px;"></div>
+        <div id="deckCounter" class="deck-counter">牌庫未抽：10 張</div>
+      </aside>
+    </div>
+
+    <footer id="teamsBar" class="teams-bar"></footer>
+  </div>
+
+  <!-- ========== 3. 爆裂結算視窗 ========== -->
+  <div id="boomModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <h2 id="boomTitle" style="font-size:32px;margin:0 0 10px;text-align:center;">💥 河豚撐爆了！</h2>
+
+      <div class="finale-task-box">
+        <div class="finale-task-head">
+          <strong style="font-size:16px;color:#92400e;">🎭 本局 0～20 秒爆笑收尾任務</strong>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <select id="finaleTaskSelect" style="font-size:14px;padding:4px 8px;"></select>
+            <button type="button" id="btnSpinTask" class="btn btn-sm btn-gold">🎲 隨機抽一個</button>
+          </div>
+        </div>
+        <div id="finaleTaskText" class="finale-task-text"></div>
+      </div>
+
+      <div id="boomStats" class="stats-grid"></div>
+      <div id="scoreStatusBox" style="font-weight:800;margin-bottom:12px;color:#0c4a6e;text-align:center;"></div>
+
+      <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:12px;">
+        <button type="button" id="btnNextRound" class="btn btn-gold" style="font-size:18px;">🐡 再養一隻新河豚（保留房間與組員）</button>
+        <button type="button" id="btnCopyScore" class="btn btn-teal">📋 複製成績</button>
+        <button type="button" id="btnExportCsv" class="btn btn-sm">📊 匯出 CSV</button>
+        <button type="button" id="btnExportTxt" class="btn btn-sm">📄 匯出 TXT</button>
+        <button type="button" id="btnToggleWrong" class="btn btn-sm">📘 錯題回顧</button>
+        <button type="button" id="btnCloseBoom" class="btn btn-sm">關閉視窗</button>
+      </div>
+      <div id="wrongReviewBox" class="hidden" style="border-top:2px dashed #b8d3c6;padding-top:12px;"></div>
+    </div>
+  </div>
+
+  <!-- 載入大廳一標準跑班平板車與成績結算外殼 -->
+  <script src="../score-submit-modal.js?v=20270102_puffer1"></script>
+  <script>
+  (function () {
+    'use strict';
+    const S = window.PufferShared;
+    const R = window.PufferRenderer;
+    const sync = S.createSyncClient();
+    const $ = (id) => document.getElementById(id);
+
+    const params = new URLSearchParams(location.search);
+    const urlUnit = params.get('unit') || params.get('file') || '';
+    const urlMode = params.get('mode') || '';
+    const urlTimerOff = params.get('timer') === 'off';
+    const isTeacherPreview = params.get('preview') === 'teacher' && params.get('student') !== '1';
+    const isStudentSolo = params.get('student') === '1' || urlMode === 'solo';
+    const hasTeacherAuth = () => isTeacherPreview || sessionStorage.getItem('bio_teacher_auth_passed') === 'true';
+
+    // Host 權威狀態（正解與牌堆永不寫入公開 state / Firebase）
+    let roomCode = '';
+    let state = null;
+    let deck = [];
+    let privateHands = {};
+    let questionPool = [];
+    let questionCursor = 0;
+    let currentFullQ = null;
+    let wrongLog = [];
+    let usedDemoBank = false;
+    let unitLabel = '';
+    let selectedUnits = [];
+    let processedReqIds = new Set();
+    let undoStack = [];
+    let scoreSubmittedRound = 0;
+    let predictions = new Map();
+    let pendingPinAction = null;
+    let activeFinaleTaskId = S.FINALE_TASKS[0].id;
+    let soloModeActive = false;
+    let soloPlayerProfile = null;
+    let selectedClassMins = 12;
+
+    let unsubActions = null;
+    let qIntervalId = null;
+    let wrongTimerId = null;
+    let wrongDeadline = 0;
+    let wrongRemainingMs = 0;
+    let wrongPaused = false;
+    let animTimerId = null;
+    let heartbeatTimerId = null;
+    let heartbeatMs = 0;
+    let classClockTimerId = null;
+    let classRemainingSec = 0;
+    let classWarned60 = false;
+    let aiTimerId = null;
+
+    function toast(msg, ms = 2400) {
+      const el = $('toastFloat');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => el.classList.remove('show'), ms);
+    }
+
+    function showConfirm(title, desc) {
+      return new Promise((resolve) => {
+        $('confirmTitle').textContent = title;
+        $('confirmDesc').textContent = desc;
+        $('confirmModal').classList.remove('hidden');
+        const done = (ok) => {
+          $('confirmModal').classList.add('hidden');
+          $('confirmOk').onclick = null;
+          $('confirmCancel').onclick = null;
+          resolve(ok);
+        };
+        $('confirmOk').onclick = () => done(true);
+        $('confirmCancel').onclick = () => done(false);
+      });
+    }
+
+    function openPinModal(onSuccess) {
+      pendingPinAction = onSuccess;
+      $('pinInput').value = '';
+      $('pinError').textContent = '';
+      $('pinModal').classList.remove('hidden');
+      setTimeout(() => $('pinInput').focus(), 60);
+    }
+
+    function verifyPin() {
+      const expected = localStorage.getItem('teacher_global_pin') || '8088';
+      const val = $('pinInput').value.trim();
+      if (val === expected) {
+        sessionStorage.setItem('bio_teacher_auth_passed', 'true');
+        $('pinModal').classList.add('hidden');
+        if (pendingPinAction) { const fn = pendingPinAction; pendingPinAction = null; fn(); }
+      } else {
+        $('pinError').textContent = '❌ 密碼不正確，請重新輸入！';
+        $('pinInput').value = '';
+        $('pinInput').focus();
+      }
+    }
+
+    /* ---------------- 初始化開局 UI ---------------- */
+    async function init() {
+      document.addEventListener('pointerdown', () => S.SoundFX.unlock(), { once: true });
+      $('heroMascot').innerHTML = R.stageFace(1);
+
+      const badge = $('syncModeBadge');
+      if (sync.modeName === 'firebase') {
+        badge.textContent = '🟢 Firebase 跨機即時連線（asia-southeast1）';
+        badge.classList.add('online');
+      } else {
+        badge.textContent = '🟡 本機多分頁 Demo 模式（未連雲端）';
+        badge.classList.add('local');
+      }
+
+      // 班級選單（對齊大廳一：701~710 + 7甲~7丙）
+      $('classSelect').innerHTML = S.CONFIG.STANDARD_CLASSES
+        .map((c) => `<option value="${c}">${c}</option>`).join('');
+
+      // 爆笑收尾任務下拉
+      $('finaleTaskSelect').innerHTML = S.FINALE_TASKS
+        .map((t) => `<option value="${t.id}">${S.escapeHtml(t.title)}（${t.duration}）</option>`).join('');
+
+      if (urlTimerOff) $('qSecSelect').value = '0';
+
+      bindSetupEvents();
+      bindGameEvents();
+      renderTeamInputs(false);
+      await initUnitsDropdown();
+      refreshScriptBox();
+
+      // 路由判斷
+      if (isStudentSolo) {
+        $('setupScreen').classList.add('hidden');
+        launchStudentSoloLogin();
+      } else if (hasTeacherAuth()) {
+        if (isTeacherPreview) $('previewRibbon').classList.remove('hidden');
+      } else {
+        $('setupScreen').classList.add('hidden');
+        $('dispatchGate').classList.remove('hidden');
+      }
+    }
+
+    async function initUnitsDropdown() {
+      const sel = $('unitSelect');
+      try {
+        const groups = await S.loadManifestUnits();
+        sel.innerHTML = '';
+        groups.forEach((g) => {
+          const og = document.createElement('optgroup');
+          og.label = g.label;
+          g.units.forEach((u) => og.appendChild(new Option(`${u.title} (${u.count}題)`, u.file)));
+          sel.appendChild(og);
+        });
+        if (urlUnit && Array.from(sel.options).some((o) => o.value === urlUnit)) {
+          sel.value = urlUnit;
+          addUnitTag(urlUnit, sel.selectedOptions[0]?.textContent || urlUnit);
+        }
+      } catch (_e) {
+        sel.innerHTML = '<option value="">🎯 離線精選快問快答（20 題生物核心）</option>';
+      }
+    }
+
+    function addUnitTag(file, title) {
+      if (!file || selectedUnits.some((u) => u.file === file)) return;
+      selectedUnits.push({ file, title: title.replace(/\s*\(\d+題\)$/, '') });
+      renderSelectedUnitTags();
+    }
+
+    function renderSelectedUnitTags() {
+      const box = $('selectedUnitsList');
+      box.innerHTML = selectedUnits.map((u, idx) => `
+        <span class="unit-pill-tag">${S.escapeHtml(u.title)}
+          <button type="button" data-rm-unit="${idx}" aria-label="移除單元">×</button>
+        </span>`).join('');
+      box.querySelectorAll('[data-rm-unit]').forEach((b) => {
+        b.onclick = () => { selectedUnits.splice(Number(b.dataset.rmUnit), 1); renderSelectedUnitTags(); };
+      });
+    }
+
+    function renderTeamInputs(useOceanNames) {
+      const count = Number($('teamCountSelect').value) || 4;
+      const box = $('seatInputs');
+      const oldValues = {};
+      box.querySelectorAll('input').forEach((inp) => { oldValues[inp.dataset.idx] = inp.value; });
+      box.innerHTML = '';
+      for (let i = 0; i < count; i++) {
+        const preset = S.TEAM_PRESETS[i];
+        const row = document.createElement('div');
+        row.className = 'seat-row';
+        const defaultName = useOceanNames ? preset.name : `第 ${i + 1} 組`;
+        const val = useOceanNames !== undefined && useOceanNames !== 'preserve' ? defaultName : (oldValues[i] || preset.name);
+        row.innerHTML = `<span>${preset.emoji} 第 ${i + 1} 組</span>
+          <input type="text" data-idx="${i}" data-name="${i}" value="${S.escapeHtml(val)}" maxlength="12" placeholder="隊名" />`;
+        box.appendChild(row);
+      }
+      applyRecommendedPace();
+    }
+
+    function applyRecommendedPace() {
+      const count = Number($('teamCountSelect').value) || 4;
+      const mins = selectedClassMins === 'custom' ? Number($('customMinsInput').value) || 15 : Number(selectedClassMins);
+      const rec = S.recommendSettings(mins, count);
+      $('recHint').textContent = `推薦：${rec.label}`;
+      if (!$('gameModeSelect').dataset.manual) $('gameModeSelect').value = rec.mode;
+      if (!$('qSecSelect').dataset.manual && !urlTimerOff) $('qSecSelect').value = String(rec.qSec);
+      refreshScriptBox();
+    }
+
+    function refreshScriptBox() {
+      const mode = $('gameModeSelect').value;
+      const limit = S.getLimitByMode(mode);
+      const wasabiEnabled = $('wasabiToggle').checked;
+      const lines = S.getOpeningScript({ mode, limit, wasabiEnabled });
+      $('scriptPreviewBox').innerHTML = lines.map((l) => `<p>${S.escapeHtml(l)}</p>`).join('');
+    }
+
+    function bindSetupEvents() {
+      $('btnClosePreviewRibbon').onclick = () => $('previewRibbon').classList.add('hidden');
+      $('btnGateTeacherUnlock').onclick = () => openPinModal(() => {
+        $('dispatchGate').classList.add('hidden');
+        $('setupScreen').classList.remove('hidden');
+      });
+      $('btnPinCancel').onclick = () => $('pinModal').classList.add('hidden');
+      $('btnPinUnlock').onclick = verifyPin;
+      $('pinInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') verifyPin(); });
+
+      $('btnToggleScript').onclick = () => $('scriptPreviewBox').classList.toggle('hidden');
+      $('btnAddUnit').onclick = () => {
+        const sel = $('unitSelect');
+        if (sel.value) addUnitTag(sel.value, sel.selectedOptions[0]?.textContent || sel.value);
+      };
+      $('teamCountSelect').onchange = () => renderTeamInputs('preserve');
+      $('btnOceanNames').onclick = () => renderTeamInputs(true);
+      $('btnNumberNames').onclick = () => renderTeamInputs(false);
+
+      $('timePresetGrid').querySelectorAll('.time-chip').forEach((chip) => {
+        chip.onclick = () => {
+          $('timePresetGrid').querySelectorAll('.time-chip').forEach((c) => c.classList.remove('active'));
+          chip.classList.add('active');
+          const v = chip.dataset.mins;
+          selectedClassMins = v === 'custom' ? 'custom' : Number(v);
+          $('customMinsWrap').classList.toggle('hidden', v !== 'custom');
+          delete $('gameModeSelect').dataset.manual;
+          delete $('qSecSelect').dataset.manual;
+          applyRecommendedPace();
+        };
+      });
+      $('customMinsInput').oninput = applyRecommendedPace;
+      $('gameModeSelect').onchange = () => { $('gameModeSelect').dataset.manual = '1'; refreshScriptBox(); };
+      $('qSecSelect').onchange = () => { $('qSecSelect').dataset.manual = '1'; };
+      $('wasabiToggle').onchange = refreshScriptBox;
+
+      $('btnCreateRoom').onclick = () => handleCreateRoom(false);
+    }
+
+    function bindGameEvents() {
+      $('btnZoom').onclick = () => {
+        document.body.classList.toggle('has-zoom');
+        toast(document.body.classList.contains('has-zoom') ? '🔍 已放大題目字體' : '🔍 已恢復標準字體', 1200);
+      };
+      $('btnMute').onclick = () => {
+        const m = S.SoundFX.toggleMute();
+        $('btnMute').textContent = m ? '🔇 靜音' : '🔊 音效';
+      };
+      $('btnPause').onclick = togglePause;
+      $('btnResumeGame').onclick = togglePause;
+      document.addEventListener('keydown', (e) => {
+        if (e.code === 'Space' && state && state.phase !== 'LOBBY' && !$('gameScreen').classList.contains('hidden')) {
+          if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
+          e.preventDefault();
+          togglePause();
+        }
+      });
+
+      $('classClockPill').onclick = () => {
+        if (!state || classRemainingSec <= 0) return;
+        classRemainingSec += 120;
+        classWarned60 = false;
+        updateClassClockUI();
+        toast('➕ 課堂倒數已延長 2 分鐘！', 1800);
+      };
+
+      $('btnSuddenDeath').onclick = async () => {
+        $('classTimeUpModal').classList.add('hidden');
+        if (!state || state.phase === 'BOOM') return;
+        state.feedCount = Math.max(state.feedCount, state.limit - 1);
+        S.SoundFX.wasabi();
+        toast('🔥 最後一擊驟死！河豚直衝臨界點！', 2500);
+        await pushFullSync([]);
+      };
+      $('btnExtend3Min').onclick = () => {
+        $('classTimeUpModal').classList.add('hidden');
+        classRemainingSec = 180;
+        classWarned60 = false;
+        startClassClock();
+        toast('➕ 已延長 3 分鐘！', 1800);
+      };
+      $('btnEndNow').onclick = () => {
+        $('classTimeUpModal').classList.add('hidden');
+        if (state && state.phase !== 'BOOM') triggerBoom(state.teams[state.turnIndex].id, '時間到・準時收尾結算');
+      };
+
+      $('btnUndo').onclick = handleUndo;
+      $('btnReroll').onclick = handleRerollQuestion;
+      $('btnSkip').onclick = handleSkipTurn;
+      $('btnForceEnd').onclick = async () => {
+        if (!state || state.phase === 'BOOM') return;
+        const ok = await showConfirm('立即引爆並結算？', '將直接顯示爆笑收尾任務與全組錯題戰報。');
+        if (!ok) return;
+        saveUndoSnapshot();
+        triggerBoom(state.teams[state.turnIndex].id, '老師手動結算收尾');
+      };
+      $('btnBackSetup').onclick = async () => {
+        const ok = await showConfirm('返回開局設定？', '目前房間連線將會結束，如需留存戰報請先匯出。');
+        if (!ok) return;
+        clearAllTimers();
+        if (unsubActions) unsubActions();
+        if (roomCode && !soloModeActive) sync.deleteRoom(roomCode);
+        $('gameScreen').classList.add('hidden');
+        $('boomModal').classList.add('hidden');
+        if (soloModeActive) { location.reload(); return; }
+        $('setupScreen').classList.remove('hidden');
+      };
+
+      $('btnCloseProxyHand').onclick = () => $('proxyHandModal').classList.add('hidden');
+      $('btnNextRound').onclick = startNextRound;
+      $('btnCloseBoom').onclick = () => $('boomModal').classList.add('hidden');
+      $('btnToggleWrong').onclick = () => $('wrongReviewBox').classList.toggle('hidden');
+      $('btnCopyScore').onclick = copyScoreText;
+      $('btnExportCsv').onclick = exportCsv;
+      $('btnExportTxt').onclick = exportTxt;
+
+      $('finaleTaskSelect').onchange = () => {
+        activeFinaleTaskId = $('finaleTaskSelect').value;
+        renderFinaleTask();
+      };
+      $('btnSpinTask').onclick = () => {
+        const others = S.FINALE_TASKS.filter((t) => t.id !== activeFinaleTaskId);
+        const pick = others[Math.floor(Math.random() * others.length)] || S.FINALE_TASKS[0];
+        activeFinaleTaskId = pick.id;
+        $('finaleTaskSelect').value = pick.id;
+        S.SoundFX.chime();
+        renderFinaleTask();
+      };
+    }
+
+    /* ---------------- 學生個人模式（對接 ScoreSubmitModal 與 3 位 AI） ---------------- */
+    function launchStudentSoloLogin() {
+      if (!window.BioGameSuite || typeof window.BioGameSuite.showLogin !== 'function') {
+        handleCreateRoom(true);
+        return;
+      }
+      window.BioGameSuite.showLogin({
+        gameTitle: S.CONFIG.GAME_TITLE,
+        gameIcon: '🐡',
+        theme: 'scifi',
+        hideUnit: false,
+        onStart: (student) => {
+          soloPlayerProfile = student;
+          handleCreateRoom(true);
+        }
+      });
+    }
+
+    /* ---------------- 建立房間 ---------------- */
+    async function handleCreateRoom(isSolo) {
+      soloModeActive = Boolean(isSolo);
+      S.SoundFX.unlock();
+      const btn = $('btnCreateRoom');
+      if (!isSolo) { btn.disabled = true; btn.textContent = '載入題庫與建立房間中…'; }
+
+      const unitFiles = isSolo
+        ? [urlUnit || $('unitSelect').value].filter(Boolean)
+        : (selectedUnits.length > 0 ? selectedUnits.map((u) => u.file) : [$('unitSelect').value].filter(Boolean));
+      const bank = await S.loadQuestionBank(unitFiles);
+      questionPool = bank.questions;
+      questionCursor = 0;
+      usedDemoBank = bank.usedDemo;
+      unitLabel = bank.loadedLabels.join(' + ');
+
+      const mode = isSolo ? '20' : $('gameModeSelect').value;
+      const limit = S.getLimitByMode(mode);
+      const qSec = isSolo ? (urlTimerOff ? 0 : 30) : Number($('qSecSelect').value);
+      const handLimitMode = isSolo ? '1' : $('handLimitSelect').value;
+      const wasabiEnabled = isSolo ? false : $('wasabiToggle').checked;
+      const readLockEnabled = isSolo ? false : $('readLockToggle').checked;
+      const safeFirstN = isSolo ? 3 : Math.max(0, Math.min(10, Number($('safeFirstN').value) || 0));
+      const className = isSolo ? (soloPlayerProfile?.class || '701') : $('classSelect').value;
+      const enableScoreSubmit = isSolo ? false : $('scoreSubmitToggle').checked;
+
+      const teams = [];
+      privateHands = {};
+
+      if (isSolo) {
+        const myName = soloPlayerProfile?.name || '挑戰同學';
+        teams.push({
+          id: 't1', emoji: '🧑‍🚀', name: myName, isAI: false,
+          boundToken: 'solo_local', connected: true,
+          cardCount: 0, hasCard: false, streak: 0, slot2Unlocked: false, maxSlots: 1,
+          energy: 0, usedPower: false, rescueUsed: false, saved: false, correct: 0, total: 0, hits: 0, attempts: 0
+        });
+        privateHands.t1 = { cards: [] };
+        S.AI_RIVALS.forEach((ai, i) => {
+          const tid = `t${i + 2}`;
+          teams.push({
+            id: tid, emoji: ai.emoji, name: ai.name, isAI: true, aiStyle: ai.style, accuracy: ai.accuracy,
+            boundToken: 'ai', connected: true,
+            cardCount: 0, hasCard: false, streak: 0, slot2Unlocked: false, maxSlots: 1,
+            energy: 0, usedPower: false, rescueUsed: false, saved: false, correct: 0, total: 0, hits: 0, attempts: 0
+          });
+          privateHands[tid] = { cards: [] };
+        });
+      } else {
+        const count = Number($('teamCountSelect').value) || 4;
+        const nameInputs = document.querySelectorAll('#seatInputs input[data-name]');
+        for (let i = 0; i < count; i++) {
+          const id = `t${i + 1}`;
+          const preset = S.TEAM_PRESETS[i];
+          const customName = nameInputs[i]?.value.trim() || preset.name;
+          teams.push({
+            id, emoji: preset.emoji, name: customName, isAI: false, memberSeats: '',
+            boundToken: '', connected: false,
+            cardCount: 0, hasCard: false, streak: 0, slot2Unlocked: handLimitMode === '2',
+            maxSlots: handLimitMode === '2' ? 2 : 1,
+            energy: 0, usedPower: false, rescueUsed: false, saved: false, correct: 0, total: 0, hits: 0, attempts: 0
+          });
+          privateHands[id] = { cards: [] };
+        }
+      }
+
+      let code = S.generateRoomCode();
+      if (!isSolo) {
+        try {
+          for (let i = 0; i < 4; i++) {
+            if (!(await sync.roomExists(code))) break;
+            code = S.generateRoomCode();
+          }
+        } catch (_e) {}
+      }
+      roomCode = code;
+
+      deck = S.buildInitialDeck(wasabiEnabled);
+      wrongLog = [];
+      undoStack = [];
+      processedReqIds = new Set();
+      scoreSubmittedRound = 0;
+      predictions.clear();
+
+      const totalMins = isSolo ? 0 : (selectedClassMins === 'custom' ? Number($('customMinsInput').value) || 15 : Number(selectedClassMins));
+      classRemainingSec = totalMins > 0 ? totalMins * 60 : 0;
+      classWarned60 = false;
+
+      state = {
+        version: 1,
+        roomCode,
+        phase: isSolo ? 'QUESTION' : 'LOBBY',
+        paused: false,
+        roundNumber: 1,
+        mode,
+        limit,
+        qSec,
+        timerOff: qSec === 0,
+        readLockEnabled,
+        readLockUntil: 0,
+        feedCount: 0,
+        turnIndex: 0,
+        direction: 1,
+        questionNo: 0,
+        handLimitMode,
+        wasabiEnabled,
+        safeFirstN,
+        className,
+        enableScoreSubmit,
+        currentQuestion: null,
+        phaseEndsAt: 0,
+        lastResult: null,
+        remainingDeckCount: deck.length,
+        discardCounts: S.createEmptyDiscardCounts(),
+        teams,
+        loserTeamId: null,
+        turnKey: S.makeId()
+      };
+
+      if (!isSolo) {
+        await sync.setRoomMeta(roomCode, { className, mode, limit, createdAt: Date.now() });
+        await pushFullSync();
+        if (unsubActions) unsubActions();
+        unsubActions = sync.subscribeActions(roomCode, handleIncomingAction);
+      }
+
+      $('setupScreen').classList.add('hidden');
+      $('gameScreen').classList.remove('hidden');
+      $('bankSourceTag').textContent = usedDemoBank ? '🎯 精選生物20題' : `📚 ${unitLabel}`;
+      if (!isSolo) { btn.disabled = false; btn.textContent = '🚀 開啟大螢幕雙螢幕房間'; }
+
+      if (isSolo) {
+        state.turnIndex = 0;
+        await beginQuestionPhase();
+      } else {
+        renderAll();
+      }
+      updateClassClockUI();
+    }
+
+    function clearAllTimers() {
+      clearInterval(qIntervalId); qIntervalId = null;
+      clearTimeout(wrongTimerId); wrongTimerId = null;
+      clearTimeout(animTimerId); animTimerId = null;
+      clearInterval(heartbeatTimerId); heartbeatTimerId = null;
+      clearTimeout(aiTimerId); aiTimerId = null;
+    }
+
+    async function pushFullSync(handIds) {
+      state.version = (state.version || 0) + 1;
+      state.remainingDeckCount = deck.length;
+      state.teams.forEach((t) => {
+        const cards = privateHands[t.id]?.cards || [];
+        t.cardCount = cards.length;
+        t.hasCard = cards.length > 0;
+        t.maxSlots = state.handLimitMode === '2' || t.slot2Unlocked ? 2 : 1;
+      });
+      if (!soloModeActive) {
+        await sync.setState(roomCode, state);
+        const ids = handIds || state.teams.map((t) => t.id);
+        for (const tid of ids) {
+          await sync.setPrivateHand(roomCode, tid, privateHands[tid] || { cards: [] });
+        }
+      }
+      renderAll();
+      updateHeartbeatLoop();
+    }
+
+    /* ---------------- 課堂總時間倒數 ---------------- */
+    function startClassClock() {
+      clearInterval(classClockTimerId);
+      if (classRemainingSec <= 0) { updateClassClockUI(); return; }
+      classClockTimerId = setInterval(() => {
+        if (!state || state.paused || state.phase === 'LOBBY' || state.phase === 'BOOM') return;
+        classRemainingSec = Math.max(0, classRemainingSec - 1);
+        updateClassClockUI();
+        if (classRemainingSec === 60 && !classWarned60) {
+          classWarned60 = true;
+          S.SoundFX.chime();
+          toast('🔔 距離預設下課時間剩 1 分鐘！準備收尾！', 3200);
+        }
+        if (classRemainingSec === 0) {
+          clearInterval(classClockTimerId);
+          classClockTimerId = null;
+          $('classTimeUpModal').classList.remove('hidden');
+        }
+      }, 1000);
+      updateClassClockUI();
+    }
+
+    function updateClassClockUI() {
+      const el = $('classClockPill');
+      if (classRemainingSec <= 0 && !classClockTimerId) { el.classList.add('hidden'); return; }
+      el.classList.remove('hidden');
+      el.textContent = `⏳ 課堂 ${S.formatMMSS(classRemainingSec)}`;
+      el.classList.toggle('warn', classRemainingSec <= 60);
+    }
+
+    function updateHeartbeatLoop() {
+      const remain = state ? state.limit - state.feedCount : 99;
+      const shouldBeat = state && !state.paused && state.phase !== 'LOBBY' && state.phase !== 'BOOM' && remain <= (state.mode === '99' ? 6 : 4);
+      const pace = R.paceMs(remain);
+      if (shouldBeat && (!heartbeatTimerId || heartbeatMs !== pace)) {
+        clearInterval(heartbeatTimerId);
+        heartbeatMs = pace;
+        S.SoundFX.heartbeat();
+        heartbeatTimerId = setInterval(() => S.SoundFX.heartbeat(), pace);
+      } else if (!shouldBeat && heartbeatTimerId) {
+        clearInterval(heartbeatTimerId);
+        heartbeatTimerId = null;
+      }
+    }
+
+    async function togglePause() {
+      if (!state || state.phase === 'LOBBY' || state.phase === 'BOOM') return;
+      state.paused = !state.paused;
+      $('pauseModal').classList.toggle('hidden', !state.paused);
+      if (state.paused) {
+        S.SoundFX.setMuted(true);
+        if (state.phase === 'WRONG_EXPLAIN' && wrongTimerId) {
+          clearTimeout(wrongTimerId);
+          wrongTimerId = null;
+          wrongRemainingMs = Math.max(1000, wrongDeadline - Date.now());
+        }
+      } else {
+        S.SoundFX.setMuted($('btnMute').textContent.includes('靜音'));
+        if (state.phase === 'WRONG_EXPLAIN' && !wrongPaused && wrongRemainingMs > 0) {
+          scheduleWrongAdvance(wrongRemainingMs);
+        }
+      }
+      await pushFullSync([]);
+    }
+
+    /* ---------------- 處理來自 iPad 的操作 ---------------- */
+    async function handleIncomingAction(key, act) {
+      await sync.removeAction(roomCode, key);
+      if (!act || !state) return;
+      if (act.reqId && processedReqIds.has(act.reqId)) return;
+      if (act.reqId) processedReqIds.add(act.reqId);
+
+      const tIdx = state.teams.findIndex((t) => t.id === act.teamId);
+      if (tIdx < 0) return;
+      const team = state.teams[tIdx];
+
+      if (act.type === 'JOIN') {
+        if (!team.boundToken || team.boundToken === act.token) {
+          team.boundToken = act.token;
+          team.connected = true;
+          toast(`${team.emoji || ''} ${team.name} 已連線入房！`, 1500);
+          await pushFullSync([team.id]);
+        }
+        return;
+      }
+
+      if (!team.boundToken || act.token !== team.boundToken || state.paused) return;
+      team.connected = true;
+      if (act.turnKey !== state.turnKey || act.phase !== state.phase) return;
+
+      if (act.type === 'PREDICT' && tIdx !== state.turnIndex && state.phase === 'QUESTION') {
+        if (Number.isInteger(act.index) && act.index >= 0 && act.index < currentFullQ.options.length) {
+          predictions.set(team.id, act.index);
+        }
+        return;
+      }
+
+      if (tIdx !== state.turnIndex) return;
+      if (act.type === 'VALVE') return useValve(act.kind);
+      if (act.type === 'RESCUE' && state.phase === 'RESCUE') return resolveRescue(act.index);
+      if (act.type === 'ANSWER' && state.phase === 'QUESTION') {
+        if (state.readLockUntil && Date.now() < state.readLockUntil) return;
+        saveUndoSnapshot();
+        await handleAnswer(Number(act.optionIndex));
+      } else if (act.type === 'FEED' && state.phase === 'ACTION_CHOICE') {
+        saveUndoSnapshot();
+        const swapIdx = act.swapIndex === 0 || act.swapIndex === 1 ? act.swapIndex : null;
+        await handleFeed(Number(act.delta), swapIdx);
+      } else if (act.type === 'PLAY_CARD' && state.phase === 'ACTION_CHOICE') {
+        saveUndoSnapshot();
+        await handlePlayCard(act.cardUid, act.option, act.targetTeamId);
+      }
+    }
+
+    function nextQuestionObject() {
+      if (questionCursor >= questionPool.length) {
+        questionPool = S.shuffle(questionPool);
+        questionCursor = 0;
+      }
+      return S.shuffleQuestionOptions(questionPool[questionCursor++]);
+    }
+
+    function saveUndoSnapshot() {
+      undoStack.push({
+        state: S.deepClone(state),
+        deck: S.deepClone(deck),
+        privateHands: S.deepClone(privateHands),
+        currentFullQ: S.deepClone(currentFullQ),
+        wrongLog: S.deepClone(wrongLog),
+        questionCursor,
+        votes: Array.from(predictions)
+      });
+      if (undoStack.length > 8) undoStack.shift();
+    }
+
+    async function handleUndo() {
+      if (undoStack.length === 0) { toast('目前沒有可復原的步驟', 1400); return; }
+      clearAllTimers();
+      const snap = undoStack.pop();
+      state = snap.state;
+      deck = snap.deck;
+      privateHands = snap.privateHands;
+      currentFullQ = snap.currentFullQ;
+      wrongLog = snap.wrongLog;
+      questionCursor = snap.questionCursor;
+      predictions = new Map(snap.votes);
+      state.turnKey = S.makeId();
+      state.paused = false;
+      wrongPaused = false;
+      $('boomModal').classList.add('hidden');
+      $('pauseModal').classList.add('hidden');
+      if (state.phase === 'QUESTION' && !state.timerOff) {
+        state.phaseEndsAt = Date.now() + state.qSec * 1000;
+        startQuestionTimer();
+      }
+      await pushFullSync();
+      toast('↩ 已復原上一步！', 1200);
+    }
+
+    async function startGameFromLobby() {
+      S.SoundFX.unlock();
+      saveUndoSnapshot();
+      state.turnIndex = Math.floor(Math.random() * state.teams.length);
+      state.direction = 1;
+      startClassClock();
+      await beginQuestionPhase();
+    }
+
+    async function beginQuestionPhase() {
+      clearAllTimers();
+      predictions.clear();
+      wrongPaused = false;
+      currentFullQ = nextQuestionObject();
+      state.questionNo = (state.questionNo || 0) + 1;
+      state.phase = 'QUESTION';
+      state.turnKey = S.makeId();
+      state.readLockUntil = state.readLockEnabled ? Date.now() + 3000 : 0;
+      state.phaseEndsAt = state.timerOff ? 0 : Date.now() + state.qSec * 1000;
+      // 絕不把正解與詳解寫入公開 currentQuestion
+      state.currentQuestion = {
+        id: currentFullQ.id,
+        unit: currentFullQ.unit,
+        text: currentFullQ.text,
+        options: currentFullQ.options
+      };
+      state.lastResult = null;
+      await pushFullSync();
+      if (!state.timerOff) startQuestionTimer();
+
+      const cur = state.teams[state.turnIndex];
+      if (soloModeActive && cur.isAI) {
+        aiTimerId = setTimeout(() => {
+          const hit = Math.random() < (cur.accuracy || 0.72);
+          const pick = hit ? currentFullQ.answerIndex : (currentFullQ.answerIndex + 1) % currentFullQ.options.length;
+          handleAnswer(pick);
+        }, 1200);
+      }
+    }
+
+    function startQuestionTimer() {
+      clearInterval(qIntervalId);
+      qIntervalId = setInterval(() => {
+        if (!state || state.phase !== 'QUESTION' || state.paused || state.timerOff) return;
+        const left = Math.max(0, Math.ceil((state.phaseEndsAt - Date.now()) / 1000));
+        const el = $('qTimerText');
+        if (el) el.textContent = `${left}s`;
+        if (left <= 0) {
+          clearInterval(qIntervalId);
+          qIntervalId = null;
+          saveUndoSnapshot();
+          handleAnswer(-1);
+        }
+      }, 250);
+    }
+
+    async function handleRerollQuestion() {
+      if (!state || state.phase !== 'QUESTION') return;
+      saveUndoSnapshot();
+      await beginQuestionPhase();
+      toast('🔀 已重新抽換新題目！', 1200);
+    }
+
+    async function handleSkipTurn() {
+      if (!state || !['QUESTION', 'ACTION_CHOICE'].includes(state.phase)) return;
+      clearAllTimers();
+      saveUndoSnapshot();
+      advanceTurnIndex();
+      await beginQuestionPhase();
+    }
+
+    function finishPredictions() {
+      const counts = currentFullQ.options.map(() => 0);
+      state.teams.forEach((t, i) => {
+        if (i === state.turnIndex || !predictions.has(t.id)) return;
+        const v = predictions.get(t.id);
+        counts[v]++;
+        t.attempts = (t.attempts || 0) + 1;
+        if (v === currentFullQ.answerIndex) {
+          t.hits = (t.hits || 0) + 1;
+          if (!t.usedPower) t.energy = Math.min(5, (t.energy || 0) + 1);
+        }
+      });
+      state.poll = { counts, right: currentFullQ.answerIndex };
+      predictions.clear();
+    }
+
+    async function handleAnswer(selectedIndex) {
+      if (state.phase !== 'QUESTION') return;
+      clearInterval(qIntervalId); qIntervalId = null;
+      const team = state.teams[state.turnIndex];
+      finishPredictions();
+      team.total = (team.total || 0) + 1;
+      const isCorrect = selectedIndex === currentFullQ.answerIndex;
+
+      if (isCorrect) {
+        S.SoundFX.correct();
+        team.correct = (team.correct || 0) + 1;
+        team.streak = (team.streak || 0) + 1;
+        let msg = `${team.emoji || ''} ${team.name} 答對了！`;
+        if (state.handLimitMode === 'streak2' && team.streak >= 2 && !team.slot2Unlocked) {
+          team.slot2Unlocked = true;
+          msg += ' 🎉 連對 2 題解鎖第 2 個暗牌格！';
+        }
+        state.phase = 'ACTION_CHOICE';
+        state.phaseEndsAt = 0;
+        state.turnKey = S.makeId();
+        state.lastResult = { type: 'CORRECT', teamId: team.id, teamName: team.name, selectedIndex, correctIndex: currentFullQ.answerIndex, message: msg };
+        await pushFullSync();
+
+        if (soloModeActive && team.isAI) {
+          aiTimerId = setTimeout(() => runAiAction(team), 1100);
+        }
+      } else {
+        S.SoundFX.wrong();
+        team.streak = 0;
+        if (team.energy > 0) team.energy -= 1; // 答錯扣 1 點能量，防止故意亂猜擺爛
+        const delta = S.getForcedWrongDelta(state.feedCount, state.mode, state.limit);
+        wrongLog.push({
+          unit: currentFullQ.unit,
+          text: currentFullQ.text,
+          correctOption: currentFullQ.options[currentFullQ.answerIndex],
+          explanation: currentFullQ.explanation,
+          teamName: team.name
+        });
+        state.phase = 'WRONG_EXPLAIN';
+        state.turnKey = S.makeId();
+        state.lastResult = {
+          type: 'WRONG',
+          teamId: team.id,
+          teamName: team.name,
+          selectedIndex,
+          correctIndex: currentFullQ.answerIndex,
+          correctOption: currentFullQ.options[currentFullQ.answerIndex],
+          explanation: currentFullQ.explanation,
+          forcedDelta: delta,
+          message: selectedIndex === -1
+            ? `${team.name} 作答超時！強制餵食 +${delta}`
+            : `${team.name} 答錯了！強制餵食 +${delta}`
+        };
+        await pushFullSync();
+        scheduleWrongAdvance(S.CONFIG.DEFAULT_WRONG_LOCK_SECONDS * 1000);
+      }
+    }
+
+    function scheduleWrongAdvance(ms) {
+      clearTimeout(wrongTimerId);
+      wrongDeadline = Date.now() + ms;
+      wrongRemainingMs = ms;
+      wrongTimerId = setTimeout(() => applyWrongPenalty(), ms);
+    }
+
+    async function applyWrongPenalty() {
+      if (!state || state.phase !== 'WRONG_EXPLAIN') return;
+      clearTimeout(wrongTimerId);
+      wrongTimerId = null;
+      const team = state.teams[state.turnIndex];
+      const delta = state.lastResult?.forcedDelta || 1;
+      const fromCount = state.feedCount;
+      state.feedCount += delta;
+      state.phase = 'ANIMATING';
+      state.lastResult = { type: 'FEED', teamId: team.id, teamName: team.name, delta, message: `${team.name} 強制餵食 +${delta}…` };
+      renderAll();
+      R.applyScale(fromCount, state.limit);
+      R.pumpFeedSteps({
+        from: fromCount,
+        to: state.feedCount,
+        limit: state.limit,
+        onComplete: async () => {
+          if (state.feedCount >= state.limit) {
+            await triggerBoom(team.id, `${team.name} 答錯強制餵食 +${delta}，河豚撐爆了！`);
+          } else {
+            advanceTurnIndex();
+            await beginQuestionPhase();
+          }
+        }
+      });
+    }
+
+    function runAiAction(team) {
+      const hand = privateHands[team.id]?.cards || [];
+      const remain = state.limit - state.feedCount;
+      if (hand.length > 0 && (remain <= 3 || Math.random() < 0.35)) {
+        const c = hand[0];
+        const other = state.teams.find((t) => t.id !== team.id);
+        handlePlayCard(c.uid, state.feedCount > state.limit - 4 ? 'minus' : 'plus', other?.id);
+        return;
+      }
+      const opts = S.getFeedOptions(state.feedCount, state.mode, state.limit).filter((o) => !o.isBoom);
+      const pick = opts.length > 0 ? opts[Math.floor(Math.random() * opts.length)].delta : 1;
+      handleFeed(pick, null);
+    }
+
+    function drawFromDeckWithProtection() {
+      if (deck.length === 0) return null;
+      if (state.questionNo <= state.safeFirstN && deck[0] === 'SET99') {
+        const alt = deck.findIndex((id) => id !== 'SET99');
+        if (alt > 0) [deck[0], deck[alt]] = [deck[alt], deck[0]];
+      }
+      return deck.shift();
+    }
+
+    function checkExtinctAlert(cardId) {
+      if (!cardId) return;
+      const remain = S.computeRemainingCounts(state.wasabiEnabled, state.discardCounts);
+      if (remain[cardId] === 0) {
+        const meta = S.CARD_DEFS[cardId];
+        toast(`⚠️ 全場【${meta.icon} ${meta.name}】已絕版！`, 3400);
+      }
+    }
+
+    async function handleFeed(delta, swapIndex) {
+      const team = state.teams[state.turnIndex];
+      const valid = S.getFeedOptions(state.feedCount, state.mode, state.limit).map((o) => o.delta);
+      if (!valid.includes(delta)) return;
+
+      const fromCount = state.feedCount;
+      state.feedCount += delta;
+      R.setPreviewDelta(fromCount, state.limit, 0);
+
+      if (state.feedCount >= state.limit) {
+        state.phase = 'ANIMATING';
+        state.lastResult = { type: 'FEED', teamId: team.id, teamName: team.name, delta, message: `${team.name} 狂塞 +${delta}！！` };
+        renderAll();
+        R.pumpFeedSteps({
+          from: fromCount,
+          to: state.feedCount,
+          limit: state.limit,
+          onComplete: async () => {
+            await triggerBoom(team.id, `${team.name} 餵入 +${delta}，河豚正式撐爆！`);
+          }
+        });
+        return;
+      }
+
+      const hand = privateHands[team.id] || { cards: [] };
+      const maxSlots = state.handLimitMode === '2' || team.slot2Unlocked ? 2 : 1;
+      let extraMsg = '';
+      let discardedCard = null;
+      let wasabiTriggered = false;
+      const afterFeedCount = state.feedCount;
+
+      if (deck.length > 0) {
+        const canDraw = hand.cards.length < maxSlots;
+        const shouldSwap = !canDraw && swapIndex !== null && swapIndex >= 0 && swapIndex < hand.cards.length;
+        if (canDraw || shouldSwap) {
+          if (shouldSwap) {
+            const removed = hand.cards.splice(swapIndex, 1)[0];
+            discardedCard = removed.cardId;
+            state.discardCounts[discardedCard] = (state.discardCounts[discardedCard] || 0) + 1;
+            const meta = S.CARD_DEFS[discardedCard];
+            extraMsg += ` 棄掉舊牌【${meta.icon} ${meta.name}】（全場公開）！`;
+            S.SoundFX.flip();
+            checkExtinctAlert(discardedCard);
+          }
+          const drawnId = drawFromDeckWithProtection();
+          if (drawnId === 'WASABI') {
+            wasabiTriggered = true;
+            state.discardCounts.WASABI = (state.discardCounts.WASABI || 0) + 1;
+            const wDelta = state.mode === '99' ? 5 : 1;
+            state.feedCount += wDelta;
+            extraMsg += ` 🌶️ 抽中地獄芥末辣蝦！噴火再 +${wDelta}！`;
+          } else if (drawnId) {
+            hand.cards.push({ uid: S.makeId(), cardId: drawnId });
+            privateHands[team.id] = hand;
+            extraMsg += shouldSwap ? ' 已秘密換入 1 張新暗牌！' : ' 已秘密抽入 1 張暗牌！';
+          }
+        }
+      } else if (!team.usedPower) {
+        team.energy = Math.min(5, (team.energy || 0) + 1);
+        extraMsg += '（牌庫已空，獲得 +1 研究能量！）';
+      }
+
+      state.phase = 'ANIMATING';
+      state.turnKey = S.makeId();
+      state.lastResult = { type: 'FEED', teamId: team.id, teamName: team.name, delta, discardedCard, wasabiTriggered, message: `${team.name} 餵食 +${delta}！${extraMsg}` };
+      await pushFullSync([team.id]);
+      R.applyScale(fromCount, state.limit);
+
+      R.pumpFeedSteps({
+        from: fromCount,
+        to: afterFeedCount,
+        limit: state.limit,
+        onComplete: () => {
+          if (wasabiTriggered) {
+            S.SoundFX.wasabi();
+            R.pumpFeedSteps({
+              from: afterFeedCount,
+              to: state.feedCount,
+              limit: state.limit,
+              onComplete: async () => {
+                if (state.feedCount >= state.limit) {
+                  await triggerBoom(team.id, `${team.name} 抽中地獄芥末辣蝦噴火，河豚撐爆！`);
+                } else {
+                  advanceTurnIndex();
+                  await beginQuestionPhase();
+                }
+              }
+            });
+          } else {
+            animTimerId = setTimeout(async () => {
+              animTimerId = null;
+              advanceTurnIndex();
+              await beginQuestionPhase();
+            }, 680);
+          }
+        }
+      });
+    }
+
+    async function handlePlayCard(cardUid, option, targetTeamId) {
+      const team = state.teams[state.turnIndex];
+      const hand = privateHands[team.id] || { cards: [] };
+      const idx = hand.cards.findIndex((c) => c.uid === cardUid);
+      if (idx < 0) return;
+
+      const cardId = hand.cards[idx].cardId;
+      const meta = S.CARD_DEFS[cardId];
+      hand.cards.splice(idx, 1);
+      privateHands[team.id] = hand;
+      state.discardCounts[cardId] = (state.discardCounts[cardId] || 0) + 1;
+
+      const maxSafe = state.limit - 1;
+      const fromCount = state.feedCount;
+      let msg = `${team.name} 打出【${meta.icon} ${meta.name}】！`;
+      let nextTurnCustom = null;
+      let isBurp = false;
+
+      if (cardId === 'PLUS4') {
+        const add = state.mode === '99' ? 20 : 4;
+        state.feedCount = Math.min(maxSafe, state.feedCount + add);
+        msg += state.feedCount === maxSafe ? ` 安全卡在 ${maxSafe}，免餵過關！` : ` 河豚暴衝到 ${state.feedCount}！`;
+        S.SoundFX.flip();
+      } else if (cardId === 'MINUS3') {
+        const sub = state.mode === '99' ? 20 : 3;
+        state.feedCount = Math.max(0, state.feedCount - sub);
+        msg += ` 嗝——！消氣退回 ${state.feedCount}！`;
+        isBurp = true;
+        S.SoundFX.burp();
+      } else if (cardId === 'FLEX2') {
+        const amt = state.mode === '99' ? 10 : 2;
+        if (option === 'minus') {
+          state.feedCount = Math.max(0, state.feedCount - amt);
+          msg += ` 選擇 -${amt}，退回 ${state.feedCount}！`;
+          isBurp = true;
+          S.SoundFX.burp();
+        } else {
+          state.feedCount = Math.min(maxSafe, state.feedCount + amt);
+          msg += ` 選擇 +${amt}，來到 ${state.feedCount}！`;
+          S.SoundFX.flip();
+        }
+      } else if (cardId === 'PASS') {
+        msg += ' 河豚裝睡免餵，安全下莊！';
+        S.SoundFX.flip();
+      } else if (cardId === 'REVERSE') {
+        state.direction *= -1;
+        msg += ' 順序瞬間反轉！甩回上一組！';
+        S.SoundFX.flip();
+      } else if (cardId === 'TARGET') {
+        const tIdx = state.teams.findIndex((t) => t.id === targetTeamId && t.id !== team.id);
+        if (tIdx >= 0) {
+          nextTurnCustom = tIdx;
+          msg += ` 點名「${state.teams[tIdx].name}」立刻接棒！`;
+        }
+        S.SoundFX.flip();
+      } else if (cardId === 'SET99') {
+        state.feedCount = maxSafe;
+        msg += ` 直衝極限 ${maxSafe}！只差最後 1 下就爆！`;
+        S.SoundFX.wasabi();
+      }
+
+      checkExtinctAlert(cardId);
+      state.phase = 'ANIMATING';
+      state.turnKey = S.makeId();
+      state.lastResult = { type: 'CARD', teamId: team.id, teamName: team.name, cardId, isBurp, message: msg };
+      await pushFullSync([team.id]);
+
+      const advanceAfter = () => {
+        animTimerId = setTimeout(async () => {
+          animTimerId = null;
+          if (nextTurnCustom !== null) state.turnIndex = nextTurnCustom;
+          else advanceTurnIndex();
+          await beginQuestionPhase();
+        }, 1200);
+      };
+
+      if (state.feedCount > fromCount) {
+        R.applyScale(fromCount, state.limit);
+        R.pumpFeedSteps({ from: fromCount, to: state.feedCount, limit: state.limit, onComplete: advanceAfter });
+      } else if (state.feedCount < fromCount) {
+        R.applyScale(fromCount, state.limit);
+        R.deflateSteps({ from: fromCount, to: state.feedCount, limit: state.limit, onComplete: advanceAfter });
+      } else {
+        animTimerId = setTimeout(async () => {
+          animTimerId = null;
+          if (nextTurnCustom !== null) state.turnIndex = nextTurnCustom;
+          else advanceTurnIndex();
+          await beginQuestionPhase();
+        }, S.CONFIG.ANIM_MS + 250);
+      }
+    }
+
+    async function useValve(kind) {
+      if (state.phase !== 'ACTION_CHOICE') return;
+      const t = state.teams[state.turnIndex];
+      const ventAmt = state.mode === '99' ? 10 : 3;
+      if (kind === 'power' && t.energy === 5 && !t.usedPower && state.feedCount > 0) {
+        saveUndoSnapshot();
+        t.energy = 0;
+        t.usedPower = true;
+        return releaseAir(t, false, ventAmt);
+      }
+      if (kind === 'rescue' && !t.rescueUsed && state.limit - state.feedCount === 1 && !(privateHands[t.id]?.cards?.length)) {
+        saveUndoSnapshot();
+        t.rescueUsed = true;
+        currentFullQ = nextQuestionObject();
+        state.currentQuestion = { id: currentFullQ.id, unit: currentFullQ.unit, text: currentFullQ.text, options: currentFullQ.options };
+        state.phase = 'RESCUE';
+        state.turnKey = S.makeId();
+        state.phaseEndsAt = Date.now() + 10000;
+        await pushFullSync([]);
+        animTimerId = setTimeout(() => resolveRescue(-1), 10050);
+      }
+    }
+
+    async function resolveRescue(index) {
+      if (state.phase !== 'RESCUE') return;
+      clearTimeout(animTimerId); animTimerId = null;
+      const t = state.teams[state.turnIndex];
+      const ventAmt = state.mode === '99' ? 10 : 3;
+      if (index === currentFullQ.answerIndex) {
+        t.saved = true;
+        return releaseAir(t, true, ventAmt);
+      }
+      S.SoundFX.wrong();
+      wrongLog.push({ unit: currentFullQ.unit, text: currentFullQ.text, correctOption: currentFullQ.options[currentFullQ.answerIndex], explanation: currentFullQ.explanation, teamName: `${t.name}(救援)` });
+      await triggerBoom(t.id, `${t.name} 10 秒救援失敗，河豚撐爆！`);
+    }
+
+    async function releaseAir(t, rescued, ventAmt) {
+      const fromCount = state.feedCount;
+      const amount = Math.min(state.feedCount, ventAmt);
+      state.feedCount -= amount;
+      state.phase = 'ANIMATING';
+      state.turnKey = S.makeId();
+      state.lastResult = { type: 'VENT', message: `${t.name} ${rescued ? '10 秒救援成功！' : '消耗研究能量！'}消氣 ${amount}，回到 ${state.feedCount}。` };
+      S.SoundFX.burp();
+      await pushFullSync([]);
+      R.applyScale(fromCount, state.limit);
+      R.deflateSteps({
+        from: fromCount,
+        to: state.feedCount,
+        limit: state.limit,
+        onComplete: () => {
+          animTimerId = setTimeout(() => { advanceTurnIndex(); beginQuestionPhase(); }, 800);
+        }
+      });
+    }
+
+    function advanceTurnIndex() {
+      const n = state.teams.length;
+      state.turnIndex = (state.turnIndex + state.direction + n) % n;
+    }
+
+    /* ---------------- 爆裂結算與收尾任務 ---------------- */
+    async function triggerBoom(loserTeamId, reasonMsg) {
+      clearAllTimers();
+      state.phase = 'BOOM';
+      state.paused = false;
+      state.loserTeamId = loserTeamId;
+      state.feedCount = Math.max(state.feedCount, state.limit);
+      state.lastResult = { type: 'BOOM', message: reasonMsg, loserTeamId };
+      await pushFullSync();
+
+      const loser = state.teams.find((t) => t.id === loserTeamId);
+      const showResults = async () => {
+        if (soloModeActive && window.BioGameSuite && typeof window.BioGameSuite.showResult === 'function') {
+          const me = state.teams[0];
+          const won = loserTeamId !== 't1';
+          window.BioGameSuite.showResult({
+            gameTitle: S.CONFIG.GAME_TITLE,
+            score: (me.correct || 0) * 15 + (won ? 40 : 0),
+            correct: me.correct || 0,
+            total: Math.max(1, me.total || 1),
+            unit: unitLabel,
+            status: won ? '闖關成功存活！' : '河豚撐爆挑戰完成',
+            skipUpload: isTeacherPreview
+          });
+          return;
+        }
+        showBoomModal(reasonMsg);
+        if (state.enableScoreSubmit && scoreSubmittedRound !== state.roundNumber) {
+          scoreSubmittedRound = state.roundNumber;
+          $('scoreStatusBox').textContent = '📡 正在同步組別成績至 Google 試算表…';
+          const res = await S.submitScoreToGas(buildSummary());
+          $('scoreStatusBox').textContent = res.ok ? `✅ ${res.message}` : `ℹ️ ${res.message}`;
+        } else {
+          $('scoreStatusBox').textContent = '（未啟用自動寫入試算表；可點擊「複製成績」或「匯出 CSV」保存戰報）';
+        }
+      };
+
+      R.playBurstFinale(loser ? `${loser.emoji || ''} ${loser.name}` : '河豚泡泡', reasonMsg, showResults);
+    }
+
+    function buildSummary() {
+      return {
+        roomCode,
+        className: state.className,
+        roundNumber: state.roundNumber,
+        mode: state.mode,
+        limit: state.limit,
+        unitLabel,
+        loserTeamId: state.loserTeamId,
+        teams: state.teams.map((t) => ({
+          id: t.id, emoji: t.emoji, name: t.name, memberSeats: t.memberSeats,
+          correct: t.correct || 0, total: t.total || 0, hits: t.hits || 0
+        }))
+      };
+    }
+
+    function renderFinaleTask() {
+      const task = S.FINALE_TASKS.find((t) => t.id === activeFinaleTaskId) || S.FINALE_TASKS[0];
+      $('finaleTaskText').textContent = S.resolveFinaleTaskText(task, wrongLog);
+    }
+
+    function showBoomModal() {
+      const loser = state.teams.find((t) => t.id === state.loserTeamId);
+      $('boomTitle').textContent = `💥 砰！${loser ? `${loser.emoji || ''} ${loser.name}` : ''} 把河豚撐爆了！`;
+      renderFinaleTask();
+      $('boomStats').innerHTML = state.teams.map((t) => {
+        const isL = t.id === state.loserTeamId;
+        return `<div class="stat-tile ${isL ? 'lose' : 'win'}">
+          <div style="font-size:19px;">${t.emoji || ''} ${S.escapeHtml(t.name)}</div>
+          <div style="font-size:14px;margin:4px 0;">答對 ${t.correct || 0} / ${t.total || 0} 題</div>
+          <div style="font-size:13px;color:#0c4a6e;">預測命中 ${t.hits || 0} 次</div>
+          <div style="margin-top:4px;">${isL ? '💥 爆裂苦主' : '✅ 安全存活'}</div>
+        </div>`;
+      }).join('');
+
+      const wBox = $('wrongReviewBox');
+      if (wrongLog.length === 0) {
+        wBox.innerHTML = '<div style="font-weight:800;text-align:center;">🎉 本局全班超強，零錯題！</div>';
+      } else {
+        wBox.innerHTML = wrongLog.map((w, i) => `
+          <div class="wrong-item">
+            <div style="font-weight:900;">${i + 1}. [${S.escapeHtml(w.teamName)}] ${S.escapeHtml(w.text)}</div>
+            <div style="color:#0b674f;font-weight:900;">正解：${S.escapeHtml(w.correctOption)}</div>
+            <div style="color:#4b6366;">解析：${S.escapeHtml(w.explanation)}</div>
+          </div>`).join('');
+      }
+      wBox.classList.add('hidden');
+      $('boomModal').classList.remove('hidden');
+    }
+
+    async function copyScoreText() {
+      const txt = S.formatScoreText(buildSummary());
+      try {
+        await navigator.clipboard.writeText(txt);
+        toast('📋 已複製本局組別成績！', 1800);
+      } catch (_e) {
+        toast('無法自動複製，請改用「匯出 TXT」', 2200);
+      }
+    }
+
+    function downloadFile(filename, content, type) {
+      const blob = new Blob(['\uFEFF' + content], { type });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+    }
+
+    function exportCsv() {
+      const lines = ['班級,第幾隻,組別,答對,總作答,預測命中,結果'];
+      state.teams.forEach((t) => {
+        lines.push(`${state.className},${state.roundNumber},${t.name},${t.correct || 0},${t.total || 0},${t.hits || 0},${t.id === state.loserTeamId ? '爆裂落敗' : '安全存活'}`);
+      });
+      downloadFile(`貪吃河豚99_${state.className}_第${state.roundNumber}隻.csv`, lines.join('\n'), 'text/csv;charset=utf-8');
+    }
+
+    function exportTxt() {
+      let txt = S.formatScoreText(buildSummary()) + '\n\n【本局錯題回顧】\n';
+      if (wrongLog.length === 0) txt += '全班零錯題！\n';
+      wrongLog.forEach((w, i) => {
+        txt += `${i + 1}. [${w.teamName}] ${w.text}\n   正解：${w.correctOption}\n   解析：${w.explanation}\n`;
+      });
+      downloadFile(`貪吃河豚99_錯題戰報_${state.className}.txt`, txt, 'text/plain;charset=utf-8');
+    }
+
+    async function startNextRound() {
+      clearAllTimers();
+      $('boomModal').classList.add('hidden');
+      const lastLoserIdx = state.teams.findIndex((t) => t.id === state.loserTeamId);
+      // 公平輪轉：從上一局爆裂組的下一組開局
+      const nextStarter = lastLoserIdx >= 0 ? (lastLoserIdx + 1) % state.teams.length : (state.turnIndex + 1) % state.teams.length;
+
+      deck = S.buildInitialDeck(state.wasabiEnabled);
+      wrongLog = [];
+      undoStack = [];
+      state.roundNumber += 1;
+      state.feedCount = 0;
+      state.loserTeamId = null;
+      state.direction = 1;
+      state.questionNo = 0;
+      state.discardCounts = S.createEmptyDiscardCounts();
+      state.teams.forEach((t) => {
+        Object.assign(t, { hits: 0, attempts: 0, energy: 0, usedPower: false, saved: false, rescueUsed: false, streak: 0, correct: 0, total: 0 });
+        t.slot2Unlocked = state.handLimitMode === '2';
+        t.maxSlots = state.handLimitMode === '2' ? 2 : 1;
+        privateHands[t.id] = { cards: [] };
+      });
+      state.turnIndex = nextStarter;
+      await beginQuestionPhase();
+      toast(`🐡 第 ${state.roundNumber} 隻河豚登場！由 ${state.teams[nextStarter].name} 先開餵！`, 2200);
+    }
+
+    /* ---------------- 斷線救援：講台代出暗牌 ---------------- */
+    function openProxyHand(teamId) {
+      const team = state.teams.find((t) => t.id === teamId);
+      if (!team) return;
+      const cards = privateHands[teamId]?.cards || [];
+      $('proxyHandTitle').textContent = `🛟 ${team.emoji || ''} ${team.name} 講台代出暗牌`;
+      if (cards.length === 0) {
+        $('proxyHandList').innerHTML = '<p style="font-weight:700;text-align:center;">這組目前沒有暗牌。</p>';
+      } else {
+        $('proxyHandList').innerHTML = cards.map((c) => {
+          const meta = S.CARD_DEFS[c.cardId];
+          let btns = '';
+          if (c.cardId === 'FLEX2') {
+            const amt = state.mode === '99' ? 10 : 2;
+            btns = `<button type="button" class="btn btn-amber btn-sm" data-pflex="plus" data-puid="${c.uid}">+${amt}</button>
+                    <button type="button" class="btn btn-teal btn-sm" data-pflex="minus" data-puid="${c.uid}">-${amt}</button>`;
+          } else if (c.cardId === 'TARGET') {
+            btns = state.teams.filter((x) => x.id !== teamId).map((x) => `<button type="button" class="btn btn-gold btn-sm" data-ptarget="${x.id}" data-puid="${c.uid}">👉 ${S.escapeHtml(x.name)}</button>`).join('');
+          } else {
+            btns = `<button type="button" class="btn btn-red btn-sm" data-pplay="${c.uid}">打出！</button>`;
+          }
+          return `<div class="wrong-item" style="display:flex;flex-direction:column;gap:8px;">
+            <div style="display:flex;align-items:center;gap:10px;">
+              ${R.cardArt(c.cardId)}
+              <div><strong>${meta.icon} ${meta.name}</strong><br/><small>${meta.getDesc(state.mode, state.limit)}</small></div>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">${btns}</div>
+          </div>`;
+        }).join('');
+        $('proxyHandList').querySelectorAll('[data-pplay]').forEach((b) => b.onclick = () => { $('proxyHandModal').classList.add('hidden'); saveUndoSnapshot(); handlePlayCard(b.dataset.pplay); });
+        $('proxyHandList').querySelectorAll('[data-pflex]').forEach((b) => b.onclick = () => { $('proxyHandModal').classList.add('hidden'); saveUndoSnapshot(); handlePlayCard(b.dataset.puid, b.dataset.pflex); });
+        $('proxyHandList').querySelectorAll('[data-ptarget]').forEach((b) => b.onclick = () => { $('proxyHandModal').classList.add('hidden'); saveUndoSnapshot(); handlePlayCard(b.dataset.puid, null, b.dataset.ptarget); });
+      }
+      $('proxyHandModal').classList.remove('hidden');
+    }
+
+    /* ---------------- 渲染講台大螢幕 ---------------- */
+    function renderAll() {
+      if (!state) return;
+      $('btnSkip').disabled = !['QUESTION', 'ACTION_CHOICE'].includes(state.phase);
+      $('btnReroll').disabled = state.phase !== 'QUESTION';
+      $('btnUndo').disabled = undoStack.length === 0;
+      $('btnForceEnd').disabled = state.phase === 'BOOM';
+
+      $('roomCodeBadge').textContent = soloModeActive ? '個人對戰 AI' : `房號 ${roomCode}`;
+      $('roundBadge').textContent = `第 ${state.roundNumber} 隻`;
+      const curTeam = state.teams[state.turnIndex];
+      $('turnBanner').textContent = state.phase === 'LOBBY' ? '等待小組入房' : state.phase === 'BOOM' ? '本局結束！' : `輪到：${curTeam.emoji || ''} ${curTeam.name}`;
+      $('dirBadge').textContent = state.direction === 1 ? '↻ 順時針' : '↺ 逆時針';
+
+      const cap = S.getDisplayCap(state.mode, state.limit);
+      $('meterNum').textContent = state.feedCount;
+      $('meterMax').textContent = state.mode === '99' ? '/ 99 (100爆)' : `/ ${cap} 爆`;
+      const remain = state.limit - state.feedCount;
+      $('gap').textContent = remain <= 0 ? '撐爆了！' : remain === 1 ? '⚠️ 最後 1 點！' : `再餵 ${remain} 就爆！`;
+
+      const pct = Math.min(100, (state.feedCount / state.limit) * 100);
+      const fill = $('meterFill');
+      fill.style.width = `${pct}%`;
+      const stage = S.getPufferStage(state.feedCount, state.limit, state.phase === 'BOOM');
+      fill.style.background = stage === 1 ? '#4ecdc4' : stage === 2 ? '#f4a261' : '#e63946';
+
+      $('pufferActor').innerHTML = R.stageFace(stage);
+      R.setPreviewDelta(state.feedCount, state.limit, 0);
+      renderOverlay();
+      renderTracker();
+      renderTeamsBar();
+      R.decorateStage(state, true);
+      R.animateMascot(state);
+    }
+
+    function renderOverlay() {
+      const box = $('stageOverlay');
+      box.dataset.phase = state.phase;
+
+      if (state.phase === 'LOBBY') {
+        const padUrl = new URL(`./pad.html?room=${encodeURIComponent(roomCode)}`, window.location.href).href;
+        const joined = state.teams.filter((t) => t.boundToken).length;
+        box.innerHTML = `
+          <div class="lobby-join-card">
+            <div id="qrcode"></div>
+            <div style="max-width:440px;">
+              <div style="font-size:28px;font-weight:900;margin-bottom:6px;">iPad 掃碼入房（房號 <span style="color:#e63946;">${roomCode}</span>）</div>
+              <div style="font-size:15px;font-weight:700;color:#4b6366;margin-bottom:8px;">
+                ${sync.modeName === 'firebase' ? '✅ 已啟用 Firebase 跨機即時連線！各組用 iPad 掃碼即可同步答題與藏牌。' : '目前為本機 Demo 模式，可開新分頁測試。'}
+              </div>
+              <div style="font-weight:900;font-size:18px;margin-bottom:12px;">已加入：${joined} / ${state.teams.length} 組</div>
+              <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                <button type="button" id="btnStartPlay" class="btn btn-gold" style="font-size:20px;padding:12px 24px;">▶ 開始餵河豚！</button>
+                <a class="btn btn-teal" href="${S.escapeHtml(padUrl)}" target="_blank" rel="noopener">開啟測試小組頁 ↗</a>
+              </div>
+            </div>
+          </div>`;
+        const qrEl = $('qrcode');
+        if (typeof QRCode !== 'undefined') {
+          try {
+            new QRCode(qrEl, { text: padUrl, width: 168, height: 168, colorDark: '#0f2933', colorLight: '#ffffff' });
+          } catch (_e) {
+            qrEl.innerHTML = `<div class="qr-fallback-code">${roomCode}</div><small>手動輸入房號</small>`;
+          }
+        } else {
+          qrEl.innerHTML = `<div class="qr-fallback-code">${roomCode}</div><small>手動輸入房號</small>`;
+        }
+        $('btnStartPlay').onclick = startGameFromLobby;
+        return;
+      }
+
+      if (state.phase === 'RESCUE' && state.currentQuestion) {
+        const q = state.currentQuestion;
+        const canClick = soloModeActive && state.turnIndex === 0;
+        box.innerHTML = `
+          <div class="sos"><b>⚡ 最後救援・${S.escapeHtml(state.teams[state.turnIndex].name)}</b><span class="timer-badge" id="qTimerText">10s</span></div>
+          <p class="q-text">${S.escapeHtml(q.text)}</p>
+          <div class="q-options">
+            ${q.options.map((opt, i) => `<button type="button" class="q-opt" data-host-rescue="${i}" ${canClick || !soloModeActive ? '' : 'disabled'}><span class="q-opt-letter">${'ABCD'[i]}</span><span>${S.escapeHtml(opt)}</span></button>`).join('')}
+          </div>`;
+        box.querySelectorAll('[data-host-rescue]').forEach((b) => b.onclick = () => resolveRescue(Number(b.dataset.hostRescue)));
+        return;
+      }
+
+      if (state.phase === 'QUESTION' && state.currentQuestion) {
+        const q = state.currentQuestion;
+        const cur = state.teams[state.turnIndex];
+        const left = state.timerOff ? '♾️' : `${Math.max(0, Math.ceil((state.phaseEndsAt - Date.now()) / 1000))}s`;
+        const clickable = !cur.isAI;
+        box.innerHTML = `
+          <div class="q-meta">
+            <span>第 ${state.questionNo} 題　｜　${cur.emoji || ''} ${S.escapeHtml(cur.name)} 作答${!soloModeActive ? '（台下組別同步預測集氣中）' : ''}</span>
+            <span id="qTimerText" class="timer-badge">${left}</span>
+          </div>
+          <p class="q-text">${S.escapeHtml(q.text)}</p>
+          <div class="q-options">
+            ${q.options.map((opt, i) => `<button type="button" class="q-opt" ${clickable ? `data-host-ans="${i}"` : 'disabled'}><span class="q-opt-letter">${'ABCD'[i]}</span><span>${S.escapeHtml(opt)}</span></button>`).join('')}
+          </div>`;
+        if (clickable) {
+          box.querySelectorAll('[data-host-ans]').forEach((b) => {
+            b.onclick = () => {
+              if (state.readLockUntil && Date.now() < state.readLockUntil) { toast('讀題保護中，請先討論一下！', 1100); return; }
+              saveUndoSnapshot();
+              handleAnswer(Number(b.dataset.hostAns));
+            };
+          });
+        }
+        return;
+      }
+
+      if (state.phase === 'WRONG_EXPLAIN' && state.lastResult) {
+        const lr = state.lastResult;
+        box.innerHTML = `
+          <div class="explain-box">
+            <div style="font-size:24px;color:#9b2226;margin-bottom:6px;">❌ ${S.escapeHtml(lr.message)}</div>
+            <div style="color:#0b674f;font-size:22px;margin-bottom:6px;">正解：${S.escapeHtml(lr.correctOption)}</div>
+            <div>解析：${S.escapeHtml(lr.explanation)}</div>
+            <div class="explain-controls">
+              <button type="button" id="btnToggleWrongPause" class="btn btn-sm btn-slate">${wrongPaused ? '▶ 恢復倒數' : '⏸ 暫停講解'}</button>
+              <button type="button" id="btnSkipWrongNow" class="btn btn-sm btn-gold">⏭ 看懂了，立刻餵食下一題</button>
+            </div>
+          </div>`;
+        if (state.poll && state.poll.counts.some(Boolean)) {
+          box.insertAdjacentHTML('beforeend', `<div class="poll">🔮 台下預測：${state.poll.counts.map((n, i) => `<b class="${i === state.poll.right ? 'hit' : ''}">${'ABCD'[i]} ${n}組</b>`).join('')}</div>`);
+        }
+        $('btnToggleWrongPause').onclick = () => {
+          wrongPaused = !wrongPaused;
+          if (wrongPaused) {
+            clearTimeout(wrongTimerId); wrongTimerId = null;
+            wrongRemainingMs = Math.max(1000, wrongDeadline - Date.now());
+          } else {
+            scheduleWrongAdvance(wrongRemainingMs);
+          }
+          renderOverlay();
+        };
+        $('btnSkipWrongNow').onclick = () => applyWrongPenalty();
+        return;
+      }
+
+      if (state.phase === 'ACTION_CHOICE') {
+        const team = state.teams[state.turnIndex];
+        const opts = S.getFeedOptions(state.feedCount, state.mode, state.limit);
+        const ventAmt = state.mode === '99' ? 10 : 3;
+        const canControl = !team.isAI;
+        let extra = '';
+        if (canControl && team.cardCount > 0) {
+          extra += `<div class="rescue-proxy-box"><button type="button" id="btnOpenProxyHand" class="btn btn-sm btn-teal">${soloModeActive ? `🎴 查看／打出我的暗牌（${team.cardCount} 張）` : `🛟 平板斷線？組長上台代出暗牌（${team.cardCount} 張）`}</button></div>`;
+        }
+        if (canControl && team.energy === 5 && !team.usedPower && state.feedCount > 0) {
+          extra += `<button type="button" class="btn valve" data-hvalve="power">⚡ 消耗 5 點能量：消氣 ${Math.min(state.feedCount, ventAmt)} 並交棒</button>`;
+        }
+        if (canControl && state.limit - state.feedCount === 1 && !team.rescueUsed && !team.cardCount) {
+          extra += `<button type="button" class="btn valve" data-hvalve="rescue">🛟 最後救援：挑戰 10 秒快答消氣 ${ventAmt}</button>`;
+        }
+        box.innerHTML = `
+          <div style="text-align:center;">
+            <div style="font-size:24px;font-weight:900;margin-bottom:6px;">✅ ${S.escapeHtml(state.lastResult?.message || `${team.name} 答對了！`)}</div>
+            <div style="font-size:16px;font-weight:700;color:#4b6366;">${team.isAI ? '🤖 AI 思考決策中…' : '可在 iPad 出暗牌或餵食，也能直接點大螢幕按鈕：'}</div>
+            <div class="host-feed-btns">
+              ${opts.map((o) => `<button type="button" class="btn host-feed-btn ${o.isBoom ? 'btn-red' : 'btn-amber'}" data-host-feed="${o.delta}" ${canControl ? '' : 'disabled'}>+${o.delta}<small>→ ${state.feedCount + o.delta}${o.isBoom ? ' 爆！' : ''}</small></button>`).join('')}
+            </div>
+            ${extra}
+          </div>`;
+        if (state.poll && state.poll.counts.some(Boolean)) {
+          box.insertAdjacentHTML('beforeend', `<div class="poll">🔮 台下預測：${state.poll.counts.map((n, i) => `<b class="${i === state.poll.right ? 'hit' : ''}">${'ABCD'[i]} ${n}組</b>`).join('')}</div>`);
+        }
+        box.querySelectorAll('[data-host-feed]').forEach((b) => {
+          const d = Number(b.dataset.hostFeed);
+          b.addEventListener('mouseenter', () => R.setPreviewDelta(state.feedCount, state.limit, d));
+          b.addEventListener('mouseleave', () => R.setPreviewDelta(state.feedCount, state.limit, 0));
+          b.addEventListener('focus', () => R.setPreviewDelta(state.feedCount, state.limit, d));
+          b.addEventListener('blur', () => R.setPreviewDelta(state.feedCount, state.limit, 0));
+          b.onclick = () => {
+            R.setPreviewDelta(state.feedCount, state.limit, 0);
+            saveUndoSnapshot();
+            handleFeed(d, null);
+          };
+        });
+        box.querySelectorAll('[data-hvalve]').forEach((b) => b.onclick = () => useValve(b.dataset.hvalve));
+        const pBtn = $('btnOpenProxyHand');
+        if (pBtn) pBtn.onclick = () => openProxyHand(team.id);
+        return;
+      }
+
+      if (state.phase === 'ANIMATING' && state.lastResult) {
+        box.innerHTML = `<div style="text-align:center;font-size:24px;font-weight:900;padding:18px 0;">${S.escapeHtml(state.lastResult.message)}</div>`;
+        return;
+      }
+
+      box.innerHTML = '<div style="text-align:center;font-size:24px;font-weight:900;padding:18px 0;">💥 河豚已撐爆，請查看結算與爆笑收尾任務！</div>';
+    }
+
+    function renderTracker() {
+      const comp = S.getDeckComposition(state.wasabiEnabled);
+      const remain = S.computeRemainingCounts(state.wasabiEnabled, state.discardCounts);
+      const hiddenInHands = state.teams.reduce((sum, t) => sum + (t.cardCount || 0), 0);
+      const totalUnseen = deck.length + hiddenInHands;
+
+      $('trackerFormula').innerHTML = `🎴 未曝光神卡共 <strong>${totalUnseen}</strong> 張<br/>＝ 📦 牌庫 <strong>${deck.length}</strong> ＋ 🕵️ 暗藏 <strong>${hiddenInHands}</strong>`;
+      $('trackerList').innerHTML = S.CARD_ORDER.filter((id) => comp[id] > 0).map((id) => {
+        const meta = S.CARD_DEFS[id];
+        const tot = comp[id];
+        const rem = remain[id];
+        const dots = Array.from({ length: tot }, (_, i) => `<span class="dot ${i < rem ? '' : 'used'}"></span>`).join('');
+        return `<div class="tracker-row ${rem === 0 ? 'empty' : ''}" data-card-info="${id}" title="${S.escapeHtml(meta.getDesc(state.mode, state.limit))}">
+          <span class="codex-card">${R.cardArt(id)}<span>${meta.name}<small>${meta.getLabel(state.mode, state.limit)}</small></span></span>
+          <span class="dots">${dots}</span>
+        </div>`;
+      }).join('');
+      $('trackerList').querySelectorAll('[data-card-info]').forEach((row) => {
+        row.onclick = () => {
+          const m = S.CARD_DEFS[row.dataset.cardInfo];
+          toast(`${m.icon} ${m.name}：${m.getDesc(state.mode, state.limit)}`, 2800);
+        };
+      });
+      $('deckCounter').textContent = `牌庫未抽：${deck.length} 張`;
+    }
+
+    function renderTeamsBar() {
+      const bar = $('teamsBar');
+      bar.innerHTML = state.teams.map((t, i) => {
+        const isTurn = state.phase !== 'LOBBY' && i === state.turnIndex;
+        const pill = t.cardCount > 0 ? `<span class="card-back-pill">🎴 ×${t.cardCount}</span>` : '<span style="color:#6b7280;">無暗牌</span>';
+        const unbindBtn = (!soloModeActive && t.boundToken)
+          ? `<button type="button" class="btn btn-sm" style="min-height:30px;padding:2px 7px;font-size:12px;" data-unbind="${t.id}">解綁</button>`
+          : '';
+        return `<div class="team-card ${isTurn ? 'active' : ''} ${t.isAI ? 'ai-card' : ''}">
+          <div class="team-head">
+            <span><span class="conn-dot ${t.boundToken ? 'on' : ''}"></span>${t.emoji || ''} ${S.escapeHtml(t.name)}</span>
+            <span style="font-size:12px;color:#dc2626;">${t.streak >= 2 ? `🔥${t.streak}` : ''}</span>
+          </div>
+          <div class="team-cards-row">${pill}${unbindBtn}</div>
+          <div style="font-size:12px;font-weight:800;color:#4b6366;">對${t.correct || 0}/${t.total || 0}　${t.usedPower ? '能量已用' : R.energyCells(t)}</div>
+        </div>`;
+      }).join('');
+
+      bar.querySelectorAll('[data-unbind]').forEach((btn) => {
+        btn.onclick = async () => {
+          const t = state.teams.find((x) => x.id === btn.dataset.unbind);
+          if (!t) return;
+          t.boundToken = '';
+          t.connected = false;
+          await pushFullSync([t.id]);
+          toast(`🔄 已解除「${t.name}」綁定，可立即重選入房！`, 1800);
+        };
+      });
+    }
+
+    init();
+  })();
+  </script>
+</body>
+</html>

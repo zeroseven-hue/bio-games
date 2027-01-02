@@ -270,5 +270,22 @@
     "btnText": "🚀 直接進入遊戲",
     "btnColor": "#d97706",
     "url": "bio-gauntlet/index.html"
+  },
+  {
+    "id": "bio_puffer",
+    "title": "貪吃河豚 99：深海九九心理戰",
+    "category": "shared",
+    "badgeText": "V1.0 雙螢幕連線",
+    "badgeColor": "#0284c7",
+    "icon": "🐡",
+    "description": "講台 70～80 吋大螢幕 × 各組 iPad Firebase 跨機即時同步！支援 2～8 組心理博弈、老師自選課堂剩餘時間、10 張用完不洗回深海特牌算牌與 8+1 款爆笑收尾任務！",
+    "tags": [
+      "🐡 雙螢幕藏牌博弈",
+      "⏱️ 彈性課堂控時",
+      "🎭 爆笑收尾轉盤"
+    ],
+    "btnText": "🚀 直接進入遊戲",
+    "btnColor": "#0284c7",
+    "url": "bio-puffer/index.html"
   }
 ]
